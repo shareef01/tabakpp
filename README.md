@@ -354,7 +354,7 @@ downloadable artifact for each attempt — including failed ones.
 Maintained as a personal-use application. Releases are cut from `main` by a manual
 workflow that runs the full validation suite and is gated on a required reviewer.
 
-- **Current release:** [v1.0.20](https://github.com/shareef01/tabakpp/releases/latest) — Android APK with checksum, plus the web PWA at [tabakpp.web.app](https://tabakpp.web.app)
+- **Current release:** [v1.0.22](https://github.com/shareef01/tabakpp/releases/latest) — Android APK with checksum, plus the web PWA at [tabakpp.web.app](https://tabakpp.web.app)
 - **Deployed:** Firebase Authentication, Cloud Firestore (rules-enforced), Firebase Hosting — Spark plan, no billing
 - **Not deployed:** the Option B Cloud Functions (Blaze-only) and App Check (see [SECURITY.md](SECURITY.md))
 - **Engineering record:** [`docs/audits/PRODUCT_AUDIT.md`](docs/audits/PRODUCT_AUDIT.md) holds the full product, UI/UX, responsive, and cross-platform audit; [`docs/audit-2026-11-16.md`](docs/audit-2026-11-16.md) and [`docs/REPOSITORY_AUDIT.md`](docs/REPOSITORY_AUDIT.md) hold prior security/engineering audits; [`docs/PORTFOLIO_CASE_STUDY.md`](docs/PORTFOLIO_CASE_STUDY.md) explains the architecture and trade-offs as an interview-style case study

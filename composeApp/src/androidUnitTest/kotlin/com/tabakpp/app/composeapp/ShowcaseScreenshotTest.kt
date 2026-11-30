@@ -84,11 +84,11 @@ class ShowcaseScreenshotTest {
         LocalDate.parse(today).minus(n, DateTimeUnit.DAY).toString()
 
     private val configs = listOf(
-        TrackerConfig(id = "cig", name = "Cigarettes", limit = 20, order = 0, type = TrackerType.CIGARETTE, pricePerUnit = 0.55),
+        TrackerConfig(id = "cig", name = "Cigarettes", limit = 20, order = 0, type = TrackerType.CIGARETTE, pricePerUnit = 0.55, baseline = 25),
         TrackerConfig(id = "ryo", name = "Roll-ups", limit = 8, order = 1, type = TrackerType.RYO_ROLL, pricePerUnit = 0.22),
     )
     private val snapshots = mapOf(
-        "cig" to TrackerSnapshot(name = "Cigarettes", type = TrackerType.CIGARETTE, target = 20, unitPrice = 0.55),
+        "cig" to TrackerSnapshot(name = "Cigarettes", type = TrackerType.CIGARETTE, target = 20, baseline = 25, unitPrice = 0.55),
         "ryo" to TrackerSnapshot(name = "Roll-ups", type = TrackerType.RYO_ROLL, target = 8, unitPrice = 0.22),
     )
 
@@ -128,7 +128,7 @@ class ShowcaseScreenshotTest {
                 name = "Alex Rendine",
                 accent = "#FF5F5F",
                 unitPrice = 0.55,
-                lifetimeAggregates = LifetimeAggregates(saved = 384.2, wasted = 1250.0, smokingUnits = 4200.0),
+                lifetimeAggregates = LifetimeAggregates(saved = 384.2, baselineSaved = 384.2, wasted = 1250.0, smokingUnits = 4200.0),
             ),
         )
         startKoin {
