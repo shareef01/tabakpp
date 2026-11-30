@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, ShieldCheck, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -22,40 +22,56 @@ import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 
 const MIN_PASSWORD_LENGTH = 12;
 
-/**
- * BrandedAtmosphere - High Fidelity Industrial Visuals
- */
-const BrandedAtmosphere = React.memo(({ accent }) => (
-  <div className="relative flex flex-col items-center justify-center w-full group">
-    {/* Atmospheric Glow */}
-    <div
-      className="absolute inset-0 blur-[120px] rounded-full scale-150 opacity-20 transition-all duration-1000 group-hover:opacity-30"
-      style={{ backgroundColor: accent }}
-    />
+const BrandedShowcase = React.memo(({ accent }) => (
+  <div className="relative flex flex-col justify-between h-full w-full max-w-md mx-auto py-12 px-8">
+    <Logo size="md" />
 
-    <div className="relative z-10 w-full max-w-[440px] px-8">
-      <CigaretteGauge
-        count={7}
-        limit={20}
-        type="CIGARETTE"
-        isLarge
-        isLimitReached={false}
-      />
+    <div className="space-y-8 my-auto py-10">
+      <div className="space-y-3">
+        <h2 className="text-3xl xl:text-4xl font-bold tracking-[-0.03em] text-white leading-[1.15]">
+          The numbers that matter <span style={{ color: accent }}>today.</span>
+        </h2>
+        <p className="text-sm text-neutral-400 leading-relaxed max-w-sm">
+          Track daily counts, limits, spend, and streaks without clutter — private and synced in realtime across web and Android.
+        </p>
+      </div>
+
+      {/* Minimal live-style preview frame */}
+      <div className="p-5 rounded-card bg-bg-card border border-white/[0.08] space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold text-white">Cigarettes</span>
+          <span className="text-xs font-medium text-neutral-300 px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] tabular-nums">
+            20/day
+          </span>
+        </div>
+        <CigaretteGauge count={7} limit={20} type="CIGARETTE" size="md" isLimitReached={false} />
+        <div className="flex items-baseline justify-between text-xs pt-1">
+          <span className="font-bold text-lg text-white tabular-nums">
+            7 <span className="text-xs font-medium text-neutral-400">logged</span>
+          </span>
+          <span className="text-neutral-400 tabular-nums">13 left today</span>
+        </div>
+      </div>
+
+      <ul className="space-y-2.5 text-xs text-neutral-400">
+        <li className="flex items-center gap-2.5">
+          <SlidersHorizontal size={14} className="text-accent shrink-0" aria-hidden="true" />
+          Dated daily records with custom day-start rollover
+        </li>
+        <li className="flex items-center gap-2.5">
+          <RefreshCw size={14} className="text-accent shrink-0" aria-hidden="true" />
+          Realtime sync between PWA and native Android
+        </li>
+        <li className="flex items-center gap-2.5">
+          <ShieldCheck size={14} className="text-accent shrink-0" aria-hidden="true" />
+          Owner-only data isolation with JSON &amp; CSV export
+        </li>
+      </ul>
     </div>
 
-    <div className="text-center pt-12 relative z-10">
-      <motion.h2
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.2, duration: 0.8 }}
-        className="text-5xl md:text-7xl font-black tracking-tighter uppercase leading-tight"
-      >
-        EVERY SECOND <span style={{ color: accent }}>COUNTS.</span>
-      </motion.h2>
-      <p className="mt-8 text-xs md:text-sm font-black uppercase tracking-[0.18em] text-white/55 antialiased">
-        Reclaim behavioral control
-      </p>
-    </div>
+    <p className="text-xs text-neutral-400">
+      Private personal habit registry
+    </p>
   </div>
 ));
 
@@ -108,7 +124,6 @@ export const AuthScreen = React.memo(({ accent = '#FF5F5F' }) => {
       }
     } catch (err) {
       const ctx = mode === 'REGISTER' ? 'register' : mode === 'RESET' ? 'reset' : 'login';
-      // Password reset always shows the same success-style acknowledgment (anti-enumeration).
       if (mode === 'RESET') {
         setMsg({ t: 'SUCCESS', c: mapAuthError(null, 'reset') });
       } else {
@@ -130,7 +145,7 @@ export const AuthScreen = React.memo(({ accent = '#FF5F5F' }) => {
       if (prefersAuthRedirect()) {
         sessionStorage.setItem(AUTH_INTENT_KEY, 'google-login');
         await signInWithRedirect(auth, provider);
-        return; // navigation away — AuthContext completes via getRedirectResult
+        return;
       }
       const result = await signInWithPopup(auth, provider);
       await RegistryService.ensureUserDocument(result.user.uid, {
@@ -149,179 +164,214 @@ export const AuthScreen = React.memo(({ accent = '#FF5F5F' }) => {
 
   return (
     <main
-      className="flex flex-col items-stretch min-h-screen min-h-dvh relative overflow-x-clip bg-black text-white font-inter antialiased lg:flex-row"
-      style={{'--accent': accent}}
+      className="flex flex-col items-stretch min-h-screen min-h-dvh relative overflow-x-clip bg-bg-base text-white font-inter antialiased lg:flex-row"
+      style={{ '--accent': accent }}
     >
-      <h1 className="sr-only">{mode === 'LOGIN' ? 'Sign in' : mode === 'REGISTER' ? 'Create account' : 'Reset password'}</h1>
+      <h1 className="sr-only">
+        {mode === 'LOGIN' ? 'Sign in' : mode === 'REGISTER' ? 'Create account' : 'Reset password'}
+      </h1>
 
-      {/* STEALTH BRANDING LAYER */}
-      <div className="absolute top-[max(2rem,env(safe-area-inset-top))] left-[max(2rem,env(safe-area-inset-left))] md:top-12 md:left-12 lg:top-16 lg:left-16 z-100 pointer-events-none opacity-80">
-         <Logo size="md" />
+      {/* Left Column: Product Showcase (Desktop) */}
+      <div className="hidden lg:flex flex-1 flex-col bg-bg-panel relative border-r border-white/[0.08] overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full blur-[120px] opacity-[0.12]"
+          style={{ backgroundColor: accent }}
+        />
+        <BrandedShowcase accent={accent} />
       </div>
 
-      {/* LEFT COLUMN: Physical Component Visuals */}
-      <div className="hidden lg:flex flex-1 flex-col items-center justify-center bg-black relative border-r border-white/5 overflow-hidden">
-         <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-10 pointer-events-none mix-blend-overlay" />
-         <BrandedAtmosphere accent={accent} />
-      </div>
-
-      {/* RIGHT COLUMN: Command Input Center */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6 pt-[max(5rem,calc(env(safe-area-inset-top)+4rem))] relative z-10 bg-black lg:p-24" style={{ paddingBottom: `max(1.5rem, env(safe-area-inset-bottom), ${keyboardInset + 16}px)` }}>
-        <div className="w-full max-w-[480px]">
-
-          {/* Mobile Hero (Logo) */}
-          <div className="lg:hidden flex flex-col items-center mb-16">
+      {/* Right Column: Auth Form */}
+      <div
+        className="flex-1 flex flex-col items-center justify-center px-5 py-10 sm:p-10 relative z-10 bg-bg-base"
+        style={{ paddingBottom: `max(2rem, env(safe-area-inset-bottom), ${keyboardInset + 16}px)` }}
+      >
+        <div className="w-full max-w-[400px]">
+          {/* Mobile Brand Header */}
+          <div className="lg:hidden flex flex-col items-center text-center mb-8">
             <Logo size="lg" />
-            <span className="mt-4 text-[11px] font-black uppercase tracking-[0.18em] text-white/80">Habit Tracker</span>
+            <p className="mt-2 text-xs text-neutral-400">
+              Private tobacco &amp; daily habit tracker
+            </p>
           </div>
 
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
-            className={cn(UI.CARD, "p-10 md:p-14 w-full text-center relative overflow-hidden bg-bg-card shadow-[0_50px_100px_rgba(0,0,0,0.9)]")}
+            transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+            className={cn(UI.CARD, 'p-6 sm:p-7 w-full bg-bg-card')}
           >
-             {/* MODE TOGGLE (PWA High-Contrast) */}
-             {mode !== 'RESET' ? <div role="tablist" aria-label="Authentication mode" className="relative flex items-center h-14 w-full mb-12 p-1 rounded-full bg-black/60 border border-white/5 shadow-inner">
-                <button type="button" role="tab" aria-selected={mode === 'LOGIN'} onClick={() => setMode('LOGIN')} className={cn("relative flex-1 h-full z-20 text-xs font-black uppercase tracking-widest transition-all duration-500", mode === 'LOGIN' ? "text-black" : "text-white/55 hover:text-white/80")}>Sign in</button>
-                <button type="button" role="tab" aria-selected={mode === 'REGISTER'} onClick={() => setMode('REGISTER')} className={cn("relative flex-1 h-full z-20 text-xs font-black uppercase tracking-widest transition-all duration-500", mode === 'REGISTER' ? "text-black" : "text-white/55 hover:text-white/80")}>Create account</button>
-                <motion.div
-                   className="absolute left-1 h-[calc(100%-8px)] bg-accent rounded-full shadow-lg"
-                   animate={{ x: mode === 'LOGIN' ? 0 : '100%', left: mode === 'LOGIN' ? '4px' : '-4px' }}
-                   style={{ width: 'calc(50% - 4px)' }}
-                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
+            {mode !== 'RESET' ? (
+              <div
+                role="tablist"
+                aria-label="Authentication mode"
+                className="grid grid-cols-2 p-1 mb-6 rounded-xl bg-bg-elevated border border-white/[0.08]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'LOGIN'}
+                  onClick={() => { setMode('LOGIN'); setMsg({ t: '', c: '' }); }}
+                  className={cn(
+                    'min-h-10 h-10 rounded-lg text-xs font-semibold transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
+                    mode === 'LOGIN' ? 'bg-accent text-black' : 'text-neutral-400 hover:text-white'
+                  )}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'REGISTER'}
+                  onClick={() => { setMode('REGISTER'); setMsg({ t: '', c: '' }); }}
+                  className={cn(
+                    'min-h-10 h-10 rounded-lg text-xs font-semibold transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
+                    mode === 'REGISTER' ? 'bg-accent text-black' : 'text-neutral-400 hover:text-white'
+                  )}
+                >
+                  Create account
+                </button>
+              </div>
+            ) : (
+              <div className="mb-6">
+                <p className="text-lg font-bold tracking-tight text-white">Reset password</p>
+                <p className="mt-1 text-xs text-neutral-400">
+                  Enter your email and we&apos;ll send a reset link.
+                </p>
+              </div>
+            )}
+
+            <form
+              className="flex flex-col gap-5"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                if (!loading) handle();
+              }}
+            >
+              {msg.c && (
+                <div
+                  role={msg.t === 'FAULT' ? 'alert' : 'status'}
+                  aria-live={msg.t === 'FAULT' ? 'assertive' : 'polite'}
+                  className={cn(
+                    'px-3.5 py-2.5 rounded-lg text-xs font-medium border leading-relaxed',
+                    msg.t === 'FAULT'
+                      ? 'bg-red-500/12 text-rose-300 border-red-500/25'
+                      : 'bg-accent/12 text-accent border-accent/25'
+                  )}
+                >
+                  {msg.c}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-4 text-left">
+                {mode === 'REGISTER' && (
+                  <Input
+                    label="Name"
+                    value={n}
+                    onChange={setN}
+                    isDark
+                    placeholder="Your name"
+                    autoComplete="name"
+                    name="name"
+                    enterKeyHint="next"
+                  />
+                )}
+                <Input
+                  label="Email"
+                  type="email"
+                  value={e}
+                  onChange={setE}
+                  isDark
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  name="email"
+                  inputMode="email"
+                  enterKeyHint={mode === 'RESET' ? 'send' : 'next'}
                 />
-             </div> : (
-               <div className="mb-12 text-left">
-                 <p className="text-2xl font-black tracking-tight text-white">Reset password</p>
-                 <p className="mt-2 text-[11px] text-neutral-400">Enter your email and we’ll send a reset link.</p>
-               </div>
-             )}
-
-             <form
-               className="flex flex-col gap-10 relative z-10 text-center"
-               onSubmit={(ev) => {
-                 ev.preventDefault();
-                 if (!loading) handle();
-               }}
-             >
-               {msg.c && (
-                 <motion.div
-                   role={msg.t === 'FAULT' ? 'alert' : 'status'}
-                   aria-live={msg.t === 'FAULT' ? 'assertive' : 'polite'}
-                   initial={{ scale: 0.9, opacity: 0 }}
-                   animate={{ scale: 1, opacity: 1 }}
-                   className={cn("p-5 rounded-xl text-center font-black text-[11px] uppercase tracking-widest border shadow-2xl", msg.t === 'FAULT' ? "bg-danger/10 text-danger border-danger/20" : "bg-accent/10 text-accent border-accent/20")}
-                 >
-                   {msg.c}
-                 </motion.div>
-               )}
-
-               <div className="flex flex-col gap-6 text-left">
-                 {mode === 'REGISTER' && (
-                   <Input
-                     label="Name"
-                     value={n}
-                     onChange={setN}
-                     isDark
-                     placeholder="Full Name..."
-                     autoComplete="name"
-                     name="name"
-                     enterKeyHint="next"
-                   />
-                 )}
-                 <Input
-                   label="Email"
-                   type="email"
-                   value={e}
-                   onChange={setE}
-                   isDark
-                   placeholder="Email Address..."
-                   autoComplete="email"
-                   name="email"
-                   inputMode="email"
-                   enterKeyHint={mode === 'RESET' ? 'send' : 'next'}
-                 />
-                 {mode !== 'RESET' && (
-                   <div>
-                     <div className="relative">
-                       <Input
-                         label="Password"
-                         type={showPassword ? 'text' : 'password'}
-                         value={p}
-                         onChange={setP}
-                         isDark
-                         placeholder="••••••••••••"
-                         autoComplete={mode === 'REGISTER' ? 'new-password' : 'current-password'}
-                         name="password"
-                         enterKeyHint="go"
-                         className="[&_input]:pr-14"
-                         aria-describedby={mode === 'REGISTER' ? 'password-hint' : undefined}
-                       />
-                       <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-2 bottom-1.5 min-w-11 min-h-11 flex items-center justify-center text-neutral-400 hover:text-white">
-                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                       </button>
-                     </div>
-                     {mode === 'REGISTER' && <p id="password-hint" className="mt-2 text-[11px] text-neutral-400">Use at least 12 characters.</p>}
-                   </div>
-                 )}
-               </div>
+                {mode !== 'RESET' && (
+                  <div>
+                    <div className="relative">
+                      <Input
+                        label="Password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={p}
+                        onChange={setP}
+                        isDark
+                        placeholder="••••••••••••"
+                        autoComplete={mode === 'REGISTER' ? 'new-password' : 'current-password'}
+                        name="password"
+                        enterKeyHint="go"
+                        className="[&_input]:pr-12"
+                        aria-describedby={mode === 'REGISTER' ? 'password-hint' : undefined}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((value) => !value)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-0.5 bottom-0 min-w-11 min-h-11 flex items-center justify-center text-neutral-400 hover:text-white rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                    {mode === 'REGISTER' && (
+                      <p id="password-hint" className="mt-1.5 text-xs text-neutral-400">
+                        Use at least 12 characters.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
 
               <button
                 type="submit"
                 aria-busy={loading}
-                className="group relative flex items-center justify-center w-full h-16 md:h-20 mt-4 rounded-xl bg-accent text-black font-black uppercase tracking-[0.4em] text-[11px] shadow-2xl active:scale-[0.96] transition-all duration-500 overflow-hidden"
                 disabled={loading || !isOnline}
+                className="flex items-center justify-center w-full min-h-11 h-11 rounded-[10px] bg-accent text-black font-semibold text-sm hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-card"
               >
-                 <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                 <span className="relative z-10 flex items-center gap-3">
-                   {loading ? <Loader2 className="animate-spin" size={24} strokeWidth={4} /> : (mode === 'LOGIN' ? 'SIGN IN' : (mode === 'REGISTER' ? 'CREATE ACCOUNT' : 'SEND RESET LINK'))}
-                 </span>
-               </button>
+                {loading ? (
+                  <Loader2 className="animate-spin" size={18} strokeWidth={2.5} />
+                ) : mode === 'LOGIN' ? 'Sign in' : mode === 'REGISTER' ? 'Create account' : 'Send reset link'}
+              </button>
 
-               {mode !== 'RESET' && (
-                 <>
-                   <div className="flex items-center gap-4 my-1">
-                     <div className="flex-1 h-px bg-white/10" />
-                     <span className="text-[11px] font-black uppercase tracking-[0.18em] text-neutral-400">Or</span>
-                     <div className="flex-1 h-px bg-white/10" />
-                   </div>
-                   <button
-                     type="button"
-                     onClick={handleGoogle}
-                     disabled={loading || !isOnline}
-                     className="flex items-center justify-center w-full h-14 rounded-xl border border-white/10 bg-white/[0.03] text-white font-black uppercase tracking-[0.22em] text-[11px] hover:bg-white/[0.06] active:scale-[0.97] transition-all disabled:opacity-50"
-                   >
-                     Continue with Google
-                   </button>
-                 </>
-               )}
+              {mode !== 'RESET' && (
+                <>
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 h-px bg-white/[0.08]" />
+                    <span className="text-xs text-neutral-400">or</span>
+                    <div className="flex-1 h-px bg-white/[0.08]" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGoogle}
+                    disabled={loading || !isOnline}
+                    className="flex items-center justify-center w-full min-h-11 h-11 rounded-[10px] border border-white/[0.1] bg-white/[0.04] text-white font-semibold text-sm hover:bg-white/[0.08] active:scale-[0.98] transition-all disabled:opacity-40 outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    Continue with Google
+                  </button>
+                </>
+              )}
 
-               <div className="flex flex-col items-center gap-4 mt-2">
-                 {mode === 'LOGIN' && (
-                   <button
-                     type="button"
-                     onClick={() => setMode('RESET')}
-                     className="group inline-flex items-center justify-center min-h-11 px-5 rounded-xl text-[11px] font-black uppercase tracking-[0.22em] text-neutral-400 border border-transparent hover:text-accent hover:border-white/[0.08] hover:bg-white/[0.03] active:scale-[0.97] transition-all duration-300"
-                   >
-                     <span className="border-b border-neutral-600/80 group-hover:border-accent/60 pb-px transition-colors duration-300">
-                       Forgot password?
-                     </span>
-                   </button>
-                 )}
-                 {mode === 'RESET' && (
-                   <button
-                     type="button"
-                     onClick={() => setMode('LOGIN')}
-                     className="group inline-flex items-center justify-center min-h-11 px-5 rounded-xl text-[11px] font-black uppercase tracking-[0.22em] text-neutral-400 border border-transparent hover:text-white hover:border-white/[0.08] hover:bg-white/[0.03] active:scale-[0.97] transition-all duration-300"
-                   >
-                     <span className="border-b border-neutral-600/80 group-hover:border-white/50 pb-px transition-colors duration-300">
-                       Return to sign in
-                     </span>
-                   </button>
-                 )}
-               </div>
-             </form>
+              <div className="flex justify-center pt-1">
+                {mode === 'LOGIN' && (
+                  <button
+                    type="button"
+                    onClick={() => { setMode('RESET'); setMsg({ t: '', c: '' }); }}
+                    className="inline-flex items-center justify-center min-h-11 px-3 rounded-lg text-xs font-medium text-neutral-400 hover:text-white transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+                {mode === 'RESET' && (
+                  <button
+                    type="button"
+                    onClick={() => { setMode('LOGIN'); setMsg({ t: '', c: '' }); }}
+                    className="inline-flex items-center justify-center min-h-11 px-3 rounded-lg text-xs font-medium text-neutral-400 hover:text-white transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    Return to sign in
+                  </button>
+                )}
+              </div>
+            </form>
           </motion.div>
         </div>
       </div>

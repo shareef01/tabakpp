@@ -6,8 +6,8 @@ import { cn } from '../../utils/utils';
 export const UNDO_TOAST_MS = 5000;
 
 /**
- * Bottom undo snackbar — countdown strip, message + detail, dedicated Undo CTA.
- * Remount via `toastKey` when the actionable event refreshes so the timer resets.
+ * Undo snackbar — clean countdown strip, message + detail, dedicated Undo action.
+ * Sits cleanly above the mobile tab bar on small viewports and near the bottom on desktop.
  */
 export const UndoToast = ({
   open,
@@ -22,12 +22,6 @@ export const UndoToast = ({
 }) => {
   const [busy, setBusy] = useState(false);
 
-  // Hold onDismiss in a ref: callers pass a fresh inline arrow each render, so
-  // including it in the effect deps restarted the auto-dismiss timer on EVERY
-  // parent re-render (e.g. the matching day-doc snapshot arriving right after
-  // an increment) — the advertised UNDO_TOAST_MS window silently stretched.
-  // The countdown bar below is keyed on toastKey, so only toastKey/duration
-  // may restart the timer to keep bar and timer in lock-step.
   const onDismissRef = useRef(onDismiss);
   useEffect(() => {
     onDismissRef.current = onDismiss;
@@ -59,23 +53,18 @@ export const UndoToast = ({
           key={toastKey || 'undo-toast'}
           role="status"
           aria-live="polite"
-          initial={{ opacity: 0, y: 28, scale: 0.96 }}
+          initial={{ opacity: 0, y: 18, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 16, scale: 0.98 }}
-          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+          exit={{ opacity: 0, y: 12, scale: 0.98 }}
+          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
           className={cn(
-            // Clears the floating BottomNav pill on both breakpoints: the nav
-            // sits at max(1.25rem,safe-area)+3.5rem on mobile and
-            // max(2rem,safe-area)+4rem from md up. Without the md offset the
-            // toast overlapped the nav's top edge by ~4px on desktop.
-            'fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-[calc(7rem+env(safe-area-inset-bottom))] left-1/2 z-4000 -translate-x-1/2',
-            'w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl',
-            'bg-[#121214]/95 border border-white/[0.1] shadow-[0_24px_60px_rgba(0,0,0,0.75)]',
-            'backdrop-blur-xl ring-1 ring-white/[0.04]',
+            'fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 z-4000 -translate-x-1/2',
+            'w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl',
+            'bg-bg-elevated/95 border border-white/[0.12] shadow-[0_18px_48px_rgba(0,0,0,0.75)]',
+            'backdrop-blur-xl',
             className
           )}
         >
-          {/* Countdown */}
           <div className="absolute inset-x-0 top-0 h-[2px] bg-white/[0.06]">
             <motion.div
               key={`bar-${toastKey}`}
@@ -86,17 +75,17 @@ export const UndoToast = ({
             />
           </div>
 
-          <div className="flex items-center gap-3 px-3.5 py-3 pt-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 ring-1 ring-inset ring-accent/25">
-              <Undo2 size={16} className="text-accent" strokeWidth={2.75} aria-hidden />
+          <div className="flex items-center gap-3 px-3.5 py-2.5 pt-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/12 border border-accent/25">
+              <Undo2 size={15} className="text-accent" strokeWidth={2.25} aria-hidden />
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-bold tracking-tight text-white leading-snug truncate">
+              <p className="text-[13px] font-semibold text-white leading-snug truncate">
                 {message}
               </p>
               {detail ? (
-                <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400 truncate">
+                <p className="mt-0.5 text-[11px] text-neutral-400 truncate">
                   {detail}
                 </p>
               ) : null}
@@ -107,11 +96,11 @@ export const UndoToast = ({
               onClick={handleUndo}
               disabled={busy}
               className={cn(
-                'shrink-0 h-11 px-4 rounded-xl text-[11px] font-black uppercase tracking-[0.18em]',
-                'bg-white text-black hover:bg-neutral-100 active:scale-95',
-                'transition-all duration-150 touch-manipulation',
+                'shrink-0 min-h-11 h-11 px-3.5 rounded-lg text-xs font-semibold',
+                'bg-white text-black hover:bg-neutral-200 active:scale-[0.97]',
+                'transition-all duration-150 touch-manipulation outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
                 'disabled:opacity-50 disabled:pointer-events-none',
-                'inline-flex items-center justify-center gap-1.5 min-w-[4.5rem]'
+                'inline-flex items-center justify-center gap-1.5 min-w-[4.25rem]'
               )}
             >
               {busy ? (

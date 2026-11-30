@@ -273,14 +273,14 @@ fun EmptyDashboard(accentColor: Color, onAddClick: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(32.dp))
         Text(
-            "INITIALIZE TRACKING",
-            style = TabakTypography.headlineMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp),
+            "Start tracking",
+            style = TabakTypography.headlineMedium.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
             color = TextPrimary,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
-            "Deploy your first habit counter to start gathering behavioral intelligence.",
+            "Add a counter for cigarettes, rolls, or any habit you want to measure.",
             color = TextMuted,
             textAlign = TextAlign.Center,
             style = TabakTypography.bodyMedium.copy(lineHeight = 20.sp)

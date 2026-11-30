@@ -32,6 +32,7 @@ fun AppHeader(
     widgetSize: WidgetSize,
     onToggleGrid: (WidgetSize) -> Unit,
     onSignOutClick: () -> Unit,
+    showDensityToggle: Boolean = true,
     isCollapsed: Boolean = false
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -74,27 +75,28 @@ fun AppHeader(
                 )
             }
 
-            // THE ACTION ICONS (Grid Toggle & Profile)
+            // THE ACTION ICONS (Grid Toggle on Track + Profile)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // THE GRID TOGGLE BUTTON
-                IconButton(onClick = {
-                    haptics()
-                    val newSize = when (widgetSize) {
-                        WidgetSize.SMALL -> WidgetSize.MEDIUM
-                        WidgetSize.MEDIUM -> WidgetSize.LARGE
-                        WidgetSize.LARGE -> WidgetSize.SMALL
+                if (showDensityToggle) {
+                    // THE GRID TOGGLE BUTTON (relevant to Track cards only)
+                    IconButton(onClick = {
+                        haptics()
+                        val newSize = when (widgetSize) {
+                            WidgetSize.SMALL -> WidgetSize.MEDIUM
+                            WidgetSize.MEDIUM -> WidgetSize.LARGE
+                            WidgetSize.LARGE -> WidgetSize.SMALL
+                        }
+                        onToggleGrid(newSize)
+                    }, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = if (widgetSize == WidgetSize.LARGE) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
+                            contentDescription = "Change dashboard density. Current ${widgetSize.accessibleLabel()}",
+                            tint = TextMuted,
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
-                    onToggleGrid(newSize)
-                }, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        imageVector = if (widgetSize == WidgetSize.LARGE) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
-                        contentDescription = "Change dashboard density. Current ${widgetSize.accessibleLabel()}",
-                        tint = TextMuted,
-                        modifier = Modifier.size(26.dp)
-                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
-                
-                Spacer(modifier = Modifier.width(8.dp))
 
                 // Profile Button / Command Menu
                 Box {

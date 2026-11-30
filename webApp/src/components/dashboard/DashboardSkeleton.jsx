@@ -2,37 +2,29 @@ import React from 'react';
 import { cn } from '../../utils/utils';
 
 /**
- * DashboardSkeleton
- * High-fidelity placeholder that matches the 4-column grid layout perfectly.
- * Prevents layout shift during post-login data hydration.
+ * DashboardSkeleton — matches the card radius and grid rhythm to prevent layout shift.
  */
 export const DashboardSkeleton = React.memo(({ widgetSize }) => {
-  const gridClasses = {
-    SMALL: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4",
-    MEDIUM: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4",
-    LARGE: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4"
-  };
-
   const heights = {
-    SMALL: "min-h-[11.5rem]",
-    MEDIUM: "min-h-[13.5rem]",
-    LARGE: "min-h-[16rem]"
+    SMALL: 'min-h-[11rem]',
+    MEDIUM: 'min-h-[13rem]',
+    LARGE: 'min-h-[15rem]',
   };
 
   return (
-    <div role="status" aria-label="Loading screen" className="space-y-3 md:space-y-4 animate-pulse">
-      <div className={cn("grid", gridClasses[widgetSize] || gridClasses.LARGE)}>
-        {[...Array(4)].map((_, i) => (
+    <div role="status" aria-label="Loading screen" className="space-y-4 animate-pulse">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        {[0, 1].map((i) => (
           <div
             key={i}
             className={cn(
-              "bg-neutral-800/10 border border-white/5 rounded-3xl",
-              heights[widgetSize] || heights.LARGE
+              'bg-bg-card border border-white/[0.06] rounded-card',
+              heights[widgetSize] || heights.MEDIUM
             )}
           />
         ))}
       </div>
-      <div className="w-full h-40 bg-neutral-800/10 border border-white/5 rounded-[48px]" />
+      <div className="w-full h-44 bg-bg-card border border-white/[0.06] rounded-card" />
     </div>
   );
 });

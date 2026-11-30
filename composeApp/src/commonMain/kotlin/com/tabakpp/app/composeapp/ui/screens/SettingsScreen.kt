@@ -187,24 +187,39 @@ fun SettingsScreen(
                         }
                     }
                     
+                    val atTrackerCap = configs.size >= 8
                     Surface(
                         onClick = {
-                            savingTracker = false // reset latch — see onEdit above
-                            showAddTrackerSheet = true
+                            if (!atTrackerCap) {
+                                savingTracker = false // reset latch — see onEdit above
+                                showAddTrackerSheet = true
+                            }
                         },
+                        enabled = !atTrackerCap,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
-                            .tabakPressScale()
-                            .shadow(8.dp, MaterialTheme.shapes.small, ambientColor = accentColor.copy(alpha = 0.2f), spotColor = accentColor.copy(alpha = 0.2f)),
-                        color = accentColor,
+                            .height(52.dp)
+                            .tabakPressScale(),
+                        color = if (atTrackerCap) Color.White.copy(alpha = 0.06f) else accentColor,
                         shape = MaterialTheme.shapes.small
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.White)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text("ADD NEW TRACKER", style = TabakTypography.labelSmall.copy(color = Color.White, fontWeight = FontWeight.Black, letterSpacing = 1.sp))
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = if (atTrackerCap) TextMuted else Color.Black
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    if (atTrackerCap) "MAX 8 TRACKERS REACHED" else "ADD NEW TRACKER",
+                                    style = TabakTypography.labelSmall.copy(
+                                        color = if (atTrackerCap) TextMuted else Color.Black,
+                                        fontWeight = FontWeight.Black,
+                                        letterSpacing = 1.sp
+                                    )
+                                )
                             }
                         }
                     }

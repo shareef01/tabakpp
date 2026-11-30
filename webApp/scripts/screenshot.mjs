@@ -1,5 +1,5 @@
 // Captures PWA screenshots from the demo build (dist-demo/) for the README.
-// Desktop viewport + red accent only (no phone frames / theme matrix).
+// Works cross-platform on Linux, macOS, and Windows.
 //
 //   npm run build:demo && node scripts/screenshot.mjs
 //
@@ -20,10 +20,11 @@ const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2', '.woff': 'font/woff',
 };
 
-/** README product shots — red accent on a laptop-sized canvas. */
-const RED = '#F43F5E';
+/** Canonical Signal Red (ACCENTS[0] in src/constants/ui.js). */
+const RED = '#FF5F5F';
 const DESKTOP_VIEW = { width: 1440, height: 900, deviceScaleFactor: 2 };
 const MOBILE_VIEW = { width: 390, height: 844, deviceScaleFactor: 3 };
 
@@ -35,18 +36,44 @@ const SHOTS = [
 ];
 
 function findChrome() {
-  const roots = [process.env.LOCALAPPDATA, process.env.APPDATA]
+  const explicit = process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_BIN || process.env.CHROME_PATH;
+  if (explicit) {
+    if (!fs.existsSync(explicit)) throw new Error(`Browser path does not exist: ${explicit}`);
+    return explicit;
+  }
+
+  const layouts = {
+    win32: ['chrome-win64/chrome.exe', 'chrome-win/chrome.exe'],
+    darwin: ['chrome-mac/Chromium.app/Contents/MacOS/Chromium', 'chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium'],
+    linux: ['chrome-linux/chrome', 'chrome-linux64/chrome'],
+  }[process.platform] ?? ['chrome-linux/chrome'];
+
+  const roots = [process.env.LOCALAPPDATA, process.env.APPDATA, process.env.HOME && path.join(process.env.HOME, '.cache')]
     .filter(Boolean)
     .map((r) => path.join(r, 'ms-playwright'));
+
   for (const root of roots) {
     if (!fs.existsSync(root)) continue;
-    for (const entry of fs.readdirSync(root)) {
+    for (const entry of fs.readdirSync(root).sort().reverse()) {
       if (!entry.startsWith('chromium-')) continue;
-      const exe = path.join(root, entry, 'chrome-win64', 'chrome.exe');
-      if (fs.existsSync(exe)) return exe;
+      for (const layout of layouts) {
+        const exe = path.join(root, entry, layout);
+        if (fs.existsSync(exe)) return exe;
+      }
     }
   }
-  throw new Error('No cached Chromium found under ms-playwright.');
+
+  for (const candidate of [
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ]) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+
+  throw new Error('No Chromium found. Set CHROME_PATH or install Playwright Chromium.');
 }
 
 function startServer() {
@@ -97,15 +124,15 @@ async function run() {
         await page.setViewport(view);
         const url = shot.hash ? `${base}/${accentQ}${shot.hash}` : `${base}/${accentQ}`;
         await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-        await wait(1400);
+        await wait(1200);
         if (shot.nav) {
-          const selector = `[aria-label="${shot.nav}"]`;
+          const selector = `button[aria-label="${shot.nav}"]`;
           await page.waitForSelector(selector, { timeout: 8000 });
           await page.$eval(selector, (el) => el.click());
-          await wait(1600);
+          await wait(1200);
         }
         await page.evaluate(() => window.scrollTo(0, 0));
-        await wait(500);
+        await wait(400);
         if (runtimeErrors.length) {
           throw new Error(`${label}/${shot.name} runtime errors: ${runtimeErrors.join('\n')}`);
         }

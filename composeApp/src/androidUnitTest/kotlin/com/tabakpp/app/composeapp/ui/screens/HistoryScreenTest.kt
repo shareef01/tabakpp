@@ -243,6 +243,27 @@ class HistoryScreenTest {
         assertRowVisible("1 UNITS LOGGED") // most recent seeded row
         assertRowVisible("40 UNITS LOGGED") // oldest seeded row, reached by scrolling
     }
+
+    @Test
+    fun saved_tile_prompts_for_baseline_when_none_configured_and_shows_life_disclaimer() {
+        renderScreen(vm(
+            configs = listOf(TrackerConfig(id = "cig", name = "Cigarettes", limit = 20, order = 0, type = TrackerType.CIGARETTE, baseline = null)),
+            dayDocs = listOf(closedDay(dayBefore(1), "cig" to 5.0)),
+        ))
+        rule.onNodeWithText("Set a baseline on a tracker to calculate reduction.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("population-level life-expectancy estimates", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun saved_tile_shows_baseline_savings_when_baseline_configured() {
+        renderScreen(vm(
+            configs = listOf(TrackerConfig(id = "cig", name = "Cigarettes", limit = 10, baseline = 20, pricePerUnit = 1.0, order = 0, type = TrackerType.CIGARETTE)),
+            dayDocs = listOf(closedDay(today.toString(), "cig" to 20.0), closedDay(dayBefore(1), "cig" to 20.0)),
+            profile = UserProfile(name = "Tester", unitPrice = 1.0, lifetimeAggregates = LifetimeAggregates(saved = 4.0, baselineSaved = 15.0)),
+        ))
+        rule.onNodeWithText("VS. BASELINE", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("15,00 €", substring = true).assertIsDisplayed()
+    }
 }
 
 // --- Fakes (in-memory, no Firebase) ---------------------------------------

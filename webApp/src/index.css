@@ -21,47 +21,55 @@
 }
 
 :root {
-  /* MUST mirror webApp/src/constants/ui.js (ACCENTS[0]) and Color.kt. These are
-     only the pre-hydration values — App.jsx overrides --accent and
-     --accent-rgb inline from the user's profile. The previous values drifted
-     from every other definition (#D4FF5C here vs the shipped #FF5F5F default;
-     #020202 here vs Tailwind's #000000 base), which showed up as a colour
-     shift on OLED panels before the profile loaded.
+  /* MUST mirror webApp/src/constants/ui.js (ACCENTS[0]) and Color.kt.
      Guarded by src/theme.tokens.test.js. */
   --accent: #FF5F5F;
   --accent-rgb: 255, 95, 95;
   --surface-base: #000000;
   --danger: #FF1111;
+
+  /* Semantic design tokens — borders, radii, elevation */
+  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-interactive: rgba(255, 255, 255, 0.13);
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --shadow-popover: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
 }
 
 html {
-  scroll-padding-top: calc(6rem + env(safe-area-inset-top));
+  scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
+  text-rendering: optimizeLegibility;
 }
 
 body {
   background-color: var(--surface-base);
-  color: white;
+  color: #FAFAFA;
   -webkit-tap-highlight-color: transparent;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--accent) 45%, #444) rgba(255, 255, 255, 0.04);
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 999px;
+  background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--accent) 45%, #444);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {
