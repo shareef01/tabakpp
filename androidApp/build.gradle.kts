@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.androidApplication)
-    alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.google.services)
 }
@@ -214,7 +213,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
     implementation(libs.androidx.core.splashscreen)
-    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlin.test.junit)
 
     // Android instrumentation test dependencies
     androidTestImplementation(platform(libs.firebase.bom))
@@ -226,7 +225,7 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0") {
         exclude(group = "org.hamcrest", module = "hamcrest-core")
     }
-    androidTestImplementation(kotlin("test"))
+    androidTestImplementation(libs.kotlin.test.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation("com.google.firebase:firebase-firestore")
     androidTestImplementation("com.google.firebase:firebase-auth")
