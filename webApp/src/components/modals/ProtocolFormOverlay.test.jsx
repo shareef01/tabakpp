@@ -149,4 +149,14 @@ describe('ProtocolFormOverlay — F-09 rejected save', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
+
+  it('rejects out-of-range unit prices inline before submitting', async () => {
+    const onApply = vi.fn();
+    render(<ProtocolFormOverlay isOpen onClose={vi.fn()} onApply={onApply} title="Create Counter" />);
+    fireEvent.change(screen.getByLabelText(/counter name/i), { target: { value: 'Cigarettes' } });
+    fireEvent.change(screen.getByLabelText(/unit price/i), { target: { value: '1500' } });
+    fireEvent.submit(screen.getByLabelText(/counter name/i).closest('form'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/unit price must be between 0 and 1,000/i);
+    expect(onApply).not.toHaveBeenCalled();
+  });
 });

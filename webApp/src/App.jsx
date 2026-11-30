@@ -1,21 +1,25 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense, lazy } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
-import { AlertCircle, Loader2, Plus } from 'lucide-react';
-import { RegistryService } from './services/registryService';
+import { AlertCircle, Loader2, Plus, LayoutGrid, Columns2, Square } from 'lucide-react';
+import { RegistryService, MAX_TRACKERS } from './services/registryService';
 import { clearAppStorage, importWithRecovery } from './utils/appRecovery';
 import { auth } from './firebase';
 
 // --- CONSTANTS & UTILS ---
-import { hexToRgbValues } from './utils/formatters';
+import { hexToRgbValues, formatDateDisplay } from './utils/formatters';
 import { SmokingCalculator } from './utils/smokingCalculator';
 import { pathForTab, tabForPath } from './utils/routing';
 import { DEFAULT_ACCENT, CLOSE_DAY_CONFIRM_MESSAGE } from './constants/ui';
-const cn = (...classes) => classes.filter(Boolean).join(' ');
+import { cn } from './utils/utils';
 
-// Was a local '#FF5F5F' literal duplicated here and in ensureUserDocument's
-// bootstrap call, alongside index.css's conflicting #D4FF5C. One definition now
-// lives in constants/ui.js (ACCENTS[0]) and is guarded by theme.tokens.test.js.
 const FIRESTORE_ACCENT_DEFAULT = DEFAULT_ACCENT;
+const TRACKER_CAP = MAX_TRACKERS ?? 8;
+
+const DENSITY_OPTIONS = [
+  { id: 'SMALL', icon: LayoutGrid, label: 'Compact' },
+  { id: 'MEDIUM', icon: Columns2, label: 'Comfortable' },
+  { id: 'LARGE', icon: Square, label: 'Spacious' },
+];
 
 const loadInitialAccent = () => {
   try {
@@ -43,6 +47,7 @@ const defaultSettings = () => ({
 // --- CONTEXT & HOOKS ---
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { useRegistry } from './hooks/useRegistry';
+import { useMediaQuery } from './hooks/useMediaQuery';
 
 // --- SHARED COMPONENTS ---
 import { TopBanner } from './components/layout/TopBanner';
@@ -69,9 +74,9 @@ const SettingsScreen = lazyWithRetry(() => import('./components/settings/Setting
 // --- CORE SYSTEM COMPONENTS ---
 
 const LoadingView = React.memo(() => (
-  <div role="status" aria-live="polite" className="flex flex-col items-center justify-center min-h-screen min-h-dvh w-full space-y-12 bg-black text-white font-inter antialiased">
-    <Loader2 className="animate-spin text-accent" size={64} strokeWidth={3} aria-hidden />
-    <span className="text-[11px] font-black uppercase tracking-[0.35em] text-white/55 animate-pulse">Syncing</span>
+  <div role="status" aria-live="polite" className="flex flex-col items-center justify-center min-h-screen min-h-dvh w-full gap-4 bg-black text-white font-inter antialiased">
+    <Loader2 className="animate-spin text-accent" size={32} strokeWidth={2.5} aria-hidden />
+    <span className="text-xs font-medium text-neutral-400">Syncing your data…</span>
     <span className="sr-only">Loading your data</span>
   </div>
 ));
@@ -83,47 +88,41 @@ const OfflineBanner = ({ isOffline }) => (
         initial={{ height: 0, opacity: 0 }}
         animate={{ height: 'auto', opacity: 1 }}
         exit={{ height: 0, opacity: 0 }}
-        className="w-full bg-amber-500/10 border-b border-amber-500/20 overflow-hidden"
+        className="w-full bg-amber-500/12 border-b border-amber-500/25 overflow-hidden"
       >
-        <div className="flex items-center justify-center py-2 gap-3 text-amber-500">
-          <AlertCircle size={14} strokeWidth={3} />
-          <span className="text-[12px] font-black uppercase tracking-[0.2em]">Offline — live tracking requires a connection</span>
+        <div className="flex items-center justify-center py-2 px-4 gap-2 text-amber-300">
+          <AlertCircle size={14} strokeWidth={2.5} className="shrink-0" />
+          <span className="text-xs font-medium">Offline — live tracking requires a connection</span>
         </div>
       </motion.div>
     )}
   </AnimatePresence>
 );
 
-/**
- * Terminal sync failure. Shown instead of the dashboard skeleton when the
- * profile listener dies: previously that state was an indefinite skeleton with
- * only a "Dismiss" button, which hid the error and left the app unusable with
- * no way to retry. Retry re-mounts every Firestore listener (listenerEpoch).
- */
 const SyncFailedState = React.memo(({ onRetry }) => (
   <div
     role="alert"
-    className="min-h-[22rem] rounded-[2rem] border border-dashed border-red-500/25 bg-red-950/10 flex flex-col items-center justify-center text-center px-6 md:px-8"
+    className="min-h-[20rem] rounded-card border border-dashed border-red-500/30 bg-red-950/15 flex flex-col items-center justify-center text-center px-6 py-10"
   >
-    <div className="w-14 h-14 rounded-2xl bg-red-500/10 text-red-400 flex items-center justify-center ring-1 ring-red-500/20">
-      <AlertCircle size={26} aria-hidden />
+    <div className="w-12 h-12 rounded-xl bg-red-500/12 text-rose-400 flex items-center justify-center border border-red-500/25">
+      <AlertCircle size={22} aria-hidden />
     </div>
-    <h2 className="mt-5 text-xl md:text-2xl font-black tracking-tight text-white">We couldn't load your data</h2>
-    <p className="mt-2 max-w-sm text-sm text-neutral-400">
+    <h2 className="mt-4 text-lg font-bold tracking-tight text-white">We couldn&apos;t load your data</h2>
+    <p className="mt-1.5 max-w-sm text-sm text-neutral-400 leading-relaxed">
       Your counts are not lost — they live in your account. Retry the sync, or sign out and back in.
     </p>
-    <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
+    <div className="mt-5 flex flex-col sm:flex-row items-center gap-2.5">
       <button
         type="button"
         onClick={onRetry}
-        className="min-h-12 px-6 rounded-xl bg-accent text-black text-[11px] font-black uppercase tracking-widest focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+        className="min-h-11 px-5 rounded-[10px] bg-accent text-black text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black"
       >
         Retry sync
       </button>
       <button
         type="button"
         onClick={() => { auth?.signOut?.(); }}
-        className="min-h-12 px-6 rounded-xl border border-white/15 text-white text-[11px] font-black uppercase tracking-widest focus-visible:ring-2 focus-visible:ring-accent"
+        className="min-h-11 px-5 rounded-[10px] border border-white/15 text-white text-sm font-semibold hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-accent"
       >
         Sign out
       </button>
@@ -140,11 +139,17 @@ class GlobalErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex flex-col items-center justify-center min-h-screen min-h-dvh w-full p-12 text-center bg-black text-white font-inter antialiased">
-          <div className="p-8 mb-8 bg-red-600/10 rounded-[32px] text-red-500 border border-red-600/20 shadow-2xl"><AlertCircle size={48} /></div>
-          <h2 className="mb-4 text-3xl font-black uppercase tracking-tighter leading-none">Something went wrong</h2>
-          <p className="max-w-md mb-10 text-sm font-bold leading-relaxed text-white/60">{this.state.error?.toString() || "Sync error."}</p>
-          <button onClick={async () => { try { await auth.signOut(); } catch { /* ignore */ } clearAppStorage(); window.location.reload(); }} className="px-10 transition-all shadow-2xl h-18 rounded-full bg-white text-black font-black uppercase tracking-widest active:scale-95">Reset app</button>
+        <div className="flex flex-col items-center justify-center min-h-screen min-h-dvh w-full p-8 text-center bg-black text-white font-inter antialiased">
+          <div className="p-5 mb-5 bg-red-600/12 rounded-2xl text-rose-400 border border-red-500/25"><AlertCircle size={36} /></div>
+          <h2 className="mb-2 text-2xl font-bold tracking-tight">Something went wrong</h2>
+          <p className="max-w-md mb-6 text-sm leading-relaxed text-neutral-400">{this.state.error?.toString() || 'Sync error.'}</p>
+          <button
+            type="button"
+            onClick={async () => { try { await auth.signOut(); } catch { /* ignore */ } clearAppStorage(); window.location.reload(); }}
+            className="min-h-11 px-6 rounded-[10px] bg-white text-black text-sm font-semibold active:scale-95 transition-transform"
+          >
+            Reset app
+          </button>
         </div>
       );
     }
@@ -156,12 +161,8 @@ class GlobalErrorBoundary extends React.Component {
 
 const AppContent = () => {
   const { user, loading: isAuthLoading, deleteError, clearDeleteError } = useAuth();
+  const isDesktop = useMediaQuery('(min-width: 768px)', false);
 
-  // 1. BUILD ID — force a one-shot reload when a new deploy is detected.
-  // Service worker autoUpdate (virtual:pwa-register) handles subsequent SW swaps.
-  // localStorage can throw (Safari "block all cookies", embedded webviews) —
-  // an unguarded throw here would crash the whole app behind the error
-  // boundary, whose own Reset path then throws again before reloading.
   useEffect(() => {
     const serverBuildId = String(typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : 'initial');
     let localBuildId = null;
@@ -175,24 +176,14 @@ const AppContent = () => {
     }
   }, []);
 
-  // 2. STATE MANAGEMENT
   const [settings, setSettings] = useState(defaultSettings);
   const [isHydrated, setIsHydrated] = useState(false);
-  // Bumping this re-mounts every Firestore listener in useRegistry — the only
-  // recovery path when a listener dies with a non-retryable error (see
-  // SyncFailedState).
   const [listenerEpoch, setListenerEpoch] = useState(0);
-  // Tab state is seeded from the URL (item 8) so a direct load, refresh, or
-  // bookmark of /history or /settings lands on the right screen.
   const [activeTab, setActiveTab] = useState(() => tabForPath(window.location.pathname));
   const scrollPositions = useRef({ track: 0 });
   const activeTabRef = useRef(activeTab);
   const [incrementUndo, setIncrementUndo] = useState(null);
 
-  // Keep the URL in sync with the active tab: canonicalize an unrecognized
-  // path on load (without adding a history entry), and follow browser
-  // back/forward via popstate. handleTabChange (below) is the only other
-  // place that changes `activeTab`, and it pushes a matching history entry.
   useEffect(() => {
     const canonicalPath = pathForTab(activeTabRef.current);
     if (window.location.pathname !== canonicalPath) {
@@ -210,7 +201,6 @@ const AppContent = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Drop prior-user settings before the new profile listener hydrates.
   useEffect(() => {
     if (!user?.uid) {
       setIsHydrated(false);
@@ -231,19 +221,11 @@ const AppContent = () => {
   const [showEndDayConfirm, setShowEndDayConfirm] = useState(false);
   const [protocolToDelete, setProtocolToDelete] = useState(null);
 
-  // Tracking day in LOCAL time with the user's day-start hour (Android
-  // parity) — recomputed live so a tab left open rolls over correctly.
-  // Mutations additionally re-derive the date at tap time (useRegistry
-  // resolveTrackingDateForMutation) — this state is the UI reflection.
   const [today, setToday] = useState(() => SmokingCalculator.getTrackingDate());
   useEffect(() => {
     const tick = () => setToday(SmokingCalculator.getTrackingDate(new Date(), settings.dayStartHour));
     tick();
     const id = setInterval(tick, 30000);
-    // Background tabs throttle setInterval (Chrome intensive throttling: one
-    // run per minute or worse), so a tab resumed across a day boundary would
-    // keep the stale date until the next throttled tick. Recompute the moment
-    // the tab becomes visible again.
     const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', tick);
@@ -264,15 +246,12 @@ const AppContent = () => {
     canonical, ledgers
   } = registry || { configs: [], logs: [], dayDocs: [], metrics: {}, loading: true, isOnline: true, profileSettings: null, profileLoaded: false, avatar: null, configsHasPendingWrites: false, pendingConfigIds: [], canonical: null, ledgers: [] };
 
-  // Derive onboarding state from real product state (item 27 — no schema change).
   const onboardingState = SmokingCalculator.getFirstWeekGuidance(
     configs, logs, dayDocs, metrics.activeCounts || {}, today
   );
 
   const [bootstrapError, setBootstrapError] = useState(null);
 
-  // Bootstrap profile once per session (create-if-missing + smokingUnits migration).
-  // Settings hydration comes from useRegistry's single profile listener.
   useEffect(() => {
     if (!user) {
       setBootstrapError(null);
@@ -286,9 +265,6 @@ const AppContent = () => {
           accent: FIRESTORE_ACCENT_DEFAULT
         });
         if (!cancelled) await RegistryService.migrateSmokingUnitsIfNeeded(user.uid);
-        // One-time, idempotent, self-healing migrations (activeCounts -> days,
-        // avatar -> meta/profile). Safe to run every session: each is a no-op
-        // once already applied.
         if (!cancelled) await RegistryService.migrateLegacyActiveCounts(user.uid);
         if (!cancelled) await RegistryService.migrateAvatarToProfileMeta(user.uid);
         if (!cancelled) setBootstrapError(null);
@@ -323,13 +299,10 @@ const AppContent = () => {
     setIsHydrated(true);
   }, [profileSettings]);
 
-  // Avatar lives in its own low-frequency doc (item 12) — synced separately
-  // from the settings-only profile fields above.
   useEffect(() => {
     setSettings(prev => (prev.avatar === avatar ? prev : { ...prev, avatar }));
   }, [avatar]);
 
-  // 4. ACTION HANDLERS — allowlisted settings only (Android updateProfileSettings parity)
   const [settingsError, setSettingsError] = useState(null);
   const handleUpdateSettings = useCallback(async (upd) => {
     if (!user) return;
@@ -337,7 +310,7 @@ const AppContent = () => {
       await RegistryService.updateProfileSettings(user.uid, upd);
       setSettingsError(null);
     } catch (e) {
-      console.error("[SYS] Update failed", e);
+      console.error('[SYS] Update failed', e);
       setSettingsError('Could not save settings. Try again.');
       throw e;
     }
@@ -351,18 +324,12 @@ const AppContent = () => {
     try { await updateProtocol(editProtocol.id, data); setEditProtocol(null); } catch (e) { console.error(e); throw e; }
   };
 
-  // RegistryService.subscribeToConfigs uses includeMetadataChanges, so every
-  // write produces TWO snapshots (local estimate, then server ack) and a new
-  // `configs` array each time. Depending on `configs` here gave `onInc` a new
-  // identity twice per write, defeating React.memo on every TrackerCard. The
-  // ref keeps the callback stable; the name lookup still sees fresh data.
   const configsRef = useRef(configs);
   configsRef.current = configs;
 
   const handleIncrement = useCallback((id) => {
     increment(id).then((result) => {
       const config = configsRef.current.find((item) => item.id === id);
-      // Keep the date the increment landed on: Undo reverses THAT date (F-01).
       setIncrementUndo({ id, trackingDate: result?.trackingDate ?? null, name: config?.name || 'Counter', key: `${id}-${Date.now()}` });
     }).catch((e) => console.error('[SYS] Increment failed', e));
   }, [increment]);
@@ -382,15 +349,7 @@ const AppContent = () => {
     window.requestAnimationFrame(() => window.scrollTo({ top: scrollPositions.current[nextTab] ?? 0, behavior: 'auto' }));
   }, []);
 
-  // Only the tracker with an unsynced write shows a spinner. The query-level
-  // metadata flag is true when ANY config document is pending, which flagged
-  // every card for a single edit. Must stay above the isAuthLoading early
-  // return so hook order is unconditional.
   const pendingIds = useMemo(() => new Set(pendingConfigIds || []), [pendingConfigIds]);
-
-  // A listener that gave up leaves profileLoaded true with an error and no
-  // hydrated settings. Without this branch that state rendered an infinite
-  // skeleton whose only control was a "Dismiss" that hid the error.
   const syncFailed = profileLoaded && !isHydrated && !isRegistryLoading && !!registryError;
   const retrySync = useCallback(() => {
     setBootstrapError(null);
@@ -401,27 +360,22 @@ const AppContent = () => {
 
   if (isAuthLoading) return <LoadingView />;
 
-  /**
-   * VIEWPORT-AWARE GRID LOGIC
-   */
   const getAdaptiveGrid = (count) => {
-    if (count === 1) return "grid-cols-1";
-    if (count === 2) return "grid-cols-1 sm:grid-cols-2";
-    if (count === 3) return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
-    return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
+    if (count === 1) return 'grid-cols-1 max-w-xl';
+    if (count === 2) return 'grid-cols-1 sm:grid-cols-2';
+    if (count === 3) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+    return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
   };
 
-  const gridClasses = cn('grid gap-3 md:gap-4 w-full', getAdaptiveGrid(configs.length));
+  const gridClasses = cn('grid gap-3 sm:gap-4 w-full', getAdaptiveGrid(configs.length));
+  const activeDensity = DENSITY_OPTIONS.some((o) => o.id === settings.widgetSize) ? settings.widgetSize : 'MEDIUM';
+  const atTrackerCap = configs.length >= TRACKER_CAP;
 
   return (
-    <div className="flex flex-col min-h-screen min-h-dvh w-full bg-[#000000] text-white font-inter antialiased selection:bg-accent/30 overflow-x-clip relative" style={{ '--accent': settings.accent, '--accent-rgb': hexToRgbValues(settings.accent) }}>
-
-      {/* DEFINITIVE ATMOSPHERE LAYER */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-[0.05] mix-blend-overlay" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-size-[40px_40px] mask-[radial-gradient(ellipse:60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
-      </div>
-
+    <div
+      className="flex flex-col min-h-screen min-h-dvh w-full bg-bg-base text-white font-inter antialiased selection:bg-accent/30 overflow-x-clip relative"
+      style={{ '--accent': settings.accent, '--accent-rgb': hexToRgbValues(settings.accent) }}
+    >
       {!user ? (
         <Suspense fallback={<LoadingView />}>
           <AuthScreen accent={settings.accent} />
@@ -431,40 +385,54 @@ const AppContent = () => {
           <div className="sticky top-0 z-300 w-full bg-bg-panel pt-[env(safe-area-inset-top)]">
             <OfflineBanner isOffline={!isOnline} />
             {(bootstrapError || registryError || settingsError || deleteError) && (
-              <div className="w-full bg-red-500/10 border-b border-red-500/20">
-                <div className="flex items-center justify-center gap-3 py-2 px-4 text-red-400">
-                  <AlertCircle size={14} strokeWidth={3} />
-                  <span role="alert" className="text-xs font-black uppercase tracking-[0.14em]">{bootstrapError || registryError || settingsError || deleteError?.message || deleteError?.title || deleteError}</span>
+              <div className="w-full bg-red-500/12 border-b border-red-500/25">
+                <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-3 py-2 px-4 text-rose-300">
+                  <AlertCircle size={14} strokeWidth={2.5} className="shrink-0" />
+                  <span role="alert" className="text-xs font-medium">{bootstrapError || registryError || settingsError || deleteError?.message || deleteError?.title || deleteError}</span>
                   {syncError && registryError === syncError && (
-                    <button type="button" onClick={retrySync} className="min-h-11 px-2 text-xs font-black uppercase tracking-widest underline">
+                    <button type="button" onClick={retrySync} className="min-h-11 px-2 text-xs font-semibold underline">
                       Retry
                     </button>
                   )}
-                  <button type="button" aria-label="Dismiss error" onClick={() => { setBootstrapError(null); clearRegistryError(); setSettingsError(null); clearDeleteError(); }} className="min-h-11 px-2 text-xs font-black uppercase tracking-widest underline">
+                  <button type="button" aria-label="Dismiss error" onClick={() => { setBootstrapError(null); clearRegistryError(); setSettingsError(null); clearDeleteError(); }} className="min-h-11 px-2 text-xs font-semibold underline">
                     Dismiss
                   </button>
                 </div>
               </div>
             )}
             <TopBanner
-              user={{...user, photoURL: settings.avatar || user.photoURL}}
+              user={{ ...user, displayName: settings.name || user.displayName, photoURL: settings.avatar || user.photoURL }}
+              activeTab={activeTab}
               onNavigate={handleTabChange}
-              widgetSize={settings.widgetSize}
-              onUpdateSettings={handleUpdateSettings}
+              showDesktopNav={isDesktop}
               onRequestLogout={() => setIsLogoutOpen(true)}
             />
           </div>
 
-          <main className="flex-1 w-full pt-3 md:pt-5 pb-[max(8.75rem,calc(6.25rem+env(safe-area-inset-bottom)))] transition-all duration-500 ease-out relative z-10">
-            <div className="max-w-5xl mx-auto w-full px-4 md:px-6 lg:px-8">
+          <main
+            className={cn(
+              'flex-1 w-full pt-4 md:pt-6 relative z-10',
+              isDesktop
+                ? 'pb-12'
+                : 'pb-[max(5.5rem,calc(4.75rem+env(safe-area-inset-bottom)))]'
+            )}
+          >
+            <div className="max-w-5xl mx-auto w-full px-4 md:px-6">
               <Suspense fallback={
                 <div className="flex items-center justify-center py-24">
-                  <Loader2 className="animate-spin text-accent" size={32} strokeWidth={2.5} />
+                  <Loader2 className="animate-spin text-accent" size={28} strokeWidth={2.5} />
                 </div>
               }>
                 <AnimatePresence mode="wait">
                   {activeTab === 'track' && (
-                    <motion.div key="track" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-3 md:space-y-4">
+                    <motion.div
+                      key="track"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16 }}
+                      className="space-y-4"
+                    >
                       <h1 className="sr-only">Track</h1>
                       {syncFailed ? (
                         <SyncFailedState onRetry={retrySync} />
@@ -472,28 +440,98 @@ const AppContent = () => {
                         <DashboardSkeleton widgetSize={settings.widgetSize} />
                       ) : (
                         <>
+                          {/* Track view context toolbar: active tracking date, card density, quick add */}
+                          <div className="flex items-center justify-between gap-3 flex-wrap">
+                            <div className="flex items-baseline gap-2 min-w-0">
+                              <span className="text-sm font-semibold text-white">Today</span>
+                              <span className="text-xs text-neutral-400 tabular-nums">
+                                {formatDateDisplay(today)}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              {configs.length > 0 && (
+                                <div
+                                  role="radiogroup"
+                                  aria-label="Card density"
+                                  className="inline-flex items-center p-0.5 gap-0.5 rounded-lg bg-bg-card border border-white/[0.08]"
+                                >
+                                  {DENSITY_OPTIONS.map((sz) => {
+                                    const selected = activeDensity === sz.id;
+                                    return (
+                                      <button
+                                        key={sz.id}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={selected}
+                                        aria-label={sz.label}
+                                        title={sz.label}
+                                        onClick={() => {
+                                          if (!selected) {
+                                            Promise.resolve(handleUpdateSettings({ widgetSize: sz.id })).catch(() => {});
+                                          }
+                                        }}
+                                        className={cn(
+                                          'min-w-9 min-h-9 w-9 h-9 flex items-center justify-center rounded-md outline-hidden transition-colors touch-manipulation',
+                                          'focus-visible:ring-2 focus-visible:ring-accent',
+                                          selected ? 'bg-white text-black' : 'text-neutral-400 hover:text-white hover:bg-white/[0.05]'
+                                        )}
+                                      >
+                                        <sz.icon size={14} strokeWidth={selected ? 2.4 : 2} />
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={atTrackerCap}
+                                onClick={() => setIsAddOpen(true)}
+                                title={atTrackerCap ? `Maximum ${TRACKER_CAP} trackers reached` : 'Add counter'}
+                                className="inline-flex items-center gap-1.5 min-h-10 h-10 px-3 rounded-lg bg-white/[0.06] border border-white/[0.09] text-xs font-semibold text-white hover:bg-white/[0.1] disabled:opacity-40 disabled:pointer-events-none transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-accent touch-manipulation"
+                              >
+                                <Plus size={14} strokeWidth={2.5} />
+                                <span>Add</span>
+                              </button>
+                            </div>
+                          </div>
+
                           {onboardingState?.showGettingStarted && (
                             <GettingStartedCard onboarding={onboardingState} />
                           )}
-                          {configs.length ? <div className={cn('transition-all duration-500 ease-out', gridClasses)}>
-                            {[...configs].sort((a,b)=>a.order-b.order).map((c, i) => (
-                              <TrackerCard
-                                key={c.id}
-                                config={c}
-                                count={metrics.activeCounts?.[c.id] || 0}
-                                onInc={handleIncrement}
-                                onDec={handleDecrement}
-                                index={i}
-                                globalSize={settings.widgetSize}
-                                isPending={pendingIds.has(c.id)}
-                              />
-                            ))}
-                          </div> : (
-                            <div className="min-h-[22rem] rounded-[2rem] border border-dashed border-white/10 bg-bg-card/70 flex flex-col items-center justify-center text-center px-8">
-                              <div className="w-16 h-16 rounded-2xl bg-accent/10 text-accent flex items-center justify-center ring-1 ring-accent/20"><Plus size={28} /></div>
-                              <h2 className="mt-6 text-2xl font-black tracking-tight">Start tracking</h2>
-                              <p className="mt-2 max-w-sm text-sm text-neutral-400">Add a counter for cigarettes, rolls, or any habit you want to measure.</p>
-                              <button type="button" onClick={() => setIsAddOpen(true)} className="mt-6 min-h-12 px-6 rounded-xl bg-accent text-black text-[11px] font-black uppercase tracking-widest">Add counter</button>
+
+                          {configs.length ? (
+                            <div className={gridClasses}>
+                              {[...configs].sort((a, b) => a.order - b.order).map((c, i) => (
+                                <TrackerCard
+                                  key={c.id}
+                                  config={c}
+                                  count={metrics.activeCounts?.[c.id] || 0}
+                                  onInc={handleIncrement}
+                                  onDec={handleDecrement}
+                                  index={i}
+                                  globalSize={settings.widgetSize}
+                                  isPending={pendingIds.has(c.id)}
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="min-h-[18rem] rounded-card border border-dashed border-white/[0.12] bg-bg-card flex flex-col items-center justify-center text-center px-6 py-10">
+                              <div className="w-12 h-12 rounded-xl bg-accent/12 text-accent flex items-center justify-center border border-accent/25">
+                                <Plus size={22} />
+                              </div>
+                              <h2 className="mt-4 text-lg font-bold tracking-tight">Start tracking</h2>
+                              <p className="mt-1.5 max-w-sm text-sm text-neutral-400">
+                                Add a counter for cigarettes, rolls, or any habit you want to measure.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => setIsAddOpen(true)}
+                                className="mt-5 min-h-11 px-5 rounded-[10px] bg-accent text-black text-sm font-semibold hover:brightness-110 transition-all"
+                              >
+                                Add counter
+                              </button>
                             </div>
                           )}
 
@@ -506,8 +544,15 @@ const AppContent = () => {
                       )}
                     </motion.div>
                   )}
+
                   {activeTab === 'history' && (
-                    <motion.div key="history" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                    <motion.div
+                      key="history"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16 }}
+                    >
                       <h1 className="sr-only">History</h1>
                       {syncFailed ? <SyncFailedState onRetry={retrySync} /> : !isHydrated || isRegistryLoading ? <DashboardSkeleton widgetSize={settings.widgetSize} /> : <HistoryScreen
                         logs={logs}
@@ -528,8 +573,15 @@ const AppContent = () => {
                       />}
                     </motion.div>
                   )}
+
                   {activeTab === 'settings' && (
-                    <motion.div key="settings" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                    <motion.div
+                      key="settings"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16 }}
+                    >
                       <h1 className="sr-only">Settings</h1>
                       {syncFailed ? <SyncFailedState onRetry={retrySync} /> : !isHydrated || isRegistryLoading ? <DashboardSkeleton widgetSize={settings.widgetSize} /> : <SettingsScreen
                         configs={configs}
@@ -549,7 +601,7 @@ const AppContent = () => {
             </div>
           </main>
 
-          <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
+          {!isDesktop && <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />}
 
           <AnimatePresence>
             {isLogoutOpen && (
@@ -643,7 +695,6 @@ const AppContent = () => {
               const item = incrementUndo;
               setIncrementUndo(null);
               if (!item) return;
-              // The hook surfaces the failure in the error banner.
               try { await undoIncrement(item.id, item.trackingDate); } catch { /* shown via registryError */ }
             }}
             onDismiss={() => setIncrementUndo(null)}

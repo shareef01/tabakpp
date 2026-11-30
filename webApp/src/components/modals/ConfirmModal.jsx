@@ -5,11 +5,7 @@ import { Button, Card } from '../Common';
 import { cn } from '../../utils/utils';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
 
-/**
- * Obsidian Confirm Modal
- * Highest priority Z-index and backdrop blur to override native behaviors.
- */
-export const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confirmText = "Confirm", danger = true }) => {
+export const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confirmText = 'Confirm', danger = true }) => {
   const [busy, setBusy] = React.useState(false);
   const titleId = React.useId();
   const descId = React.useId();
@@ -31,17 +27,15 @@ export const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confi
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-9999 flex items-end sm:items-center justify-center p-0 sm:p-8 isolate">
-          {/* Obsidian Backdrop */}
+        <div className="fixed inset-0 z-9999 flex items-end sm:items-center justify-center p-0 sm:p-6 isolate">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => { if (!busy) onClose(); }}
-            className="absolute inset-0 bg-black/90 backdrop-blur-2xl"
+            className="absolute inset-0 bg-black/80 backdrop-blur-md"
           />
 
-          {/* Modal Architecture */}
           <motion.div
             ref={dialogRef}
             tabIndex={-1}
@@ -49,42 +43,42 @@ export const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confi
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={descId}
-            initial={{ opacity: 0, scale: 0.95, y: 16 }}
+            initial={{ opacity: 0, scale: 0.97, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 16 }}
-            transition={{ type: 'spring', damping: 30, stiffness: 450 }}
-            className="custom-scrollbar relative w-full max-w-[420px] z-10000 max-h-[min(92dvh,92vh)] overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-0"
+            exit={{ opacity: 0, scale: 0.97, y: 12 }}
+            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            className="custom-scrollbar relative w-full max-w-[400px] z-10000 max-h-[min(92dvh,92vh)] overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
           >
             <Card className={cn(
-              "p-8 md:p-10 border-white/10 shadow-[0_40px_100px_rgba(0,0,0,0.9)] overflow-hidden bg-[#111111]",
-              danger ? "bg-red-950/20 border-red-500/25" : "bg-[#141416] border-white/10"
+              'p-6 border-white/[0.1] overflow-hidden rounded-b-none sm:rounded-card shadow-[0_24px_64px_rgba(0,0,0,0.85)]',
+              danger ? 'bg-[#140B0C] border-red-500/25' : 'bg-bg-elevated border-white/[0.1]'
             )}>
-              <div className="flex flex-col items-center text-center space-y-6">
+              <div className="flex flex-col items-center text-center space-y-4">
                 <div className={cn(
-                  "flex items-center justify-center p-5 rounded-[28px] shadow-inner border",
-                  danger ? 'bg-danger/10 text-danger border-danger/20' : 'bg-amber-400/10 text-amber-300 border-amber-400/20'
+                  'flex items-center justify-center w-12 h-12 rounded-xl border',
+                  danger ? 'bg-red-500/12 text-rose-400 border-red-500/25' : 'bg-amber-400/12 text-amber-300 border-amber-400/25'
                 )}>
-                  <AlertCircle size={36} strokeWidth={2.5} />
+                  <AlertCircle size={22} strokeWidth={2.25} aria-hidden="true" />
                 </div>
 
-                <div className="space-y-2.5">
-                  <h3 id={titleId} className="text-2xl font-black tracking-tight text-white leading-tight">
+                <div className="space-y-1.5">
+                  <h3 id={titleId} className="text-lg font-bold tracking-tight text-white leading-snug">
                     {title}
                   </h3>
-                  <p id={descId} className="px-2 text-sm font-medium text-neutral-300 leading-relaxed">
+                  <p id={descId} className="text-sm text-neutral-300 leading-relaxed">
                     {message}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3.5 w-full pt-2">
-                  <Button variant="secondary" onClick={onClose} disabled={busy} className="h-13 text-xs border-white/10 shadow-none">
+                <div className="grid grid-cols-2 gap-2.5 w-full pt-2">
+                  <Button variant="secondary" onClick={onClose} disabled={busy} className="w-full">
                     Cancel
                   </Button>
                   <Button
                     variant={danger ? 'danger' : 'primary'}
                     onClick={handleConfirm}
                     disabled={busy}
-                    className="h-13 text-xs shadow-lg"
+                    className="w-full"
                   >
                     {confirmText}
                   </Button>

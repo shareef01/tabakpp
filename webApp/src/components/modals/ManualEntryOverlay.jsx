@@ -8,9 +8,6 @@ import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { mapFirestoreError } from '../../utils/errorHandlers';
 
-/**
- * Manual historical backfill — Android ManualEntryForm parity.
- */
 export const ManualEntryOverlay = ({ configs, initialDate = '', maxDate = '', onClose, onSave }) => {
   const keyboardInset = useKeyboardInset();
   const [date, setDate] = useState(initialDate);
@@ -21,9 +18,8 @@ export const ManualEntryOverlay = ({ configs, initialDate = '', maxDate = '', on
   const [error, setError] = useState('');
   const dialogRef = useDialogA11y(true, onClose, { disabled: saving });
 
+  const trackerList = configs || [];
   const isCalendarDate = SmokingCalculator.isValidDate(date);
-  // `max` on the input stops the picker, but typed input and non-conforming
-  // browsers still get through, so the same domain rule gates the button.
   const isDateValid = SmokingCalculator.isBackfillDateAllowed(date, maxDate);
   const dateHint = isCalendarDate
     ? 'Backfill only — pick today or an earlier date.'
@@ -37,7 +33,7 @@ export const ManualEntryOverlay = ({ configs, initialDate = '', maxDate = '', on
   };
 
   const handleApply = async () => {
-    if (!isDateValid || saving) return;
+    if (!isDateValid || saving || trackerList.length === 0) return;
     setSaving(true);
     setError('');
     try {
@@ -45,8 +41,6 @@ export const ManualEntryOverlay = ({ configs, initialDate = '', maxDate = '', on
       onClose();
     } catch (e) {
       console.error('[SYS] Manual entry failed', e);
-      // Preserve the specific reason (tracker cap, future date, invalid date)
-      // instead of collapsing every rejection into a connectivity message.
       setError(mapFirestoreError(e, 'Could not log entry. Check your connection and try again.'));
     } finally {
       setSaving(false);
@@ -60,39 +54,43 @@ export const ManualEntryOverlay = ({ configs, initialDate = '', maxDate = '', on
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={() => { if (!saving) onClose(); }}
-        className="absolute inset-0 bg-black/90 backdrop-blur-2xl"
+        className="absolute inset-0 bg-black/80 backdrop-blur-md"
       />
 
       <motion.div
         ref={dialogRef}
         tabIndex={-1}
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        initial={{ opacity: 0, scale: 0.97, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className={cn(UI.CARD, "custom-scrollbar w-full max-w-[500px] p-8 lg:p-12 shadow-[0_0_80px_rgba(0,0,0,0.9)] relative overflow-hidden z-5001 bg-[#111111] max-h-[min(92dvh,92vh)] overflow-y-auto rounded-b-none sm:rounded-card")}
-        style={{ paddingBottom: `max(2rem, env(safe-area-inset-bottom), ${Math.max(keyboardInset, 24)}px)` }}
+        exit={{ opacity: 0, scale: 0.97, y: 12 }}
+        transition={{ duration: 0.16 }}
+        className={cn(
+          UI.CARD,
+          'custom-scrollbar w-full max-w-[460px] p-5 sm:p-6 relative overflow-hidden z-5001 bg-bg-elevated border-white/[0.1] max-h-[min(92dvh,92vh)] overflow-y-auto rounded-b-none sm:rounded-card shadow-[0_24px_64px_rgba(0,0,0,0.85)]'
+        )}
+        style={{ paddingBottom: `max(1.5rem, env(safe-area-inset-bottom), ${Math.max(keyboardInset, 20)}px)` }}
         role="dialog"
         aria-modal="true"
         aria-label="Add past day"
       >
-        <div className="flex justify-between items-center mb-10">
-          <div className="space-y-1">
-            <h3 className={UI.LABEL}>Historical Entry</h3>
-            <span className="text-2xl font-black tracking-tighter uppercase text-white block leading-none">
-              Add Past Day
+        <div className="flex justify-between items-start mb-5">
+          <div className="space-y-0.5">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-400">Historical entry</h3>
+            <span className="text-lg font-bold tracking-tight text-white block leading-tight">
+              Add past day
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close historical entry form"
-            className="min-w-11 min-h-11 w-11 h-11 rounded-2xl bg-white/5 flex items-center justify-center text-neutral-400 hover:text-white outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-all touch-manipulation"
+            className="min-w-11 min-h-11 w-11 h-11 -mr-1.5 -mt-1.5 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.07] outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-colors touch-manipulation"
           >
-            <X size={20} strokeWidth={3} />
+            <X size={18} strokeWidth={2.25} />
           </button>
         </div>
 
-        <div className="mb-8">
+        <div className="mb-5">
           <Input
             label="Date"
             type="date"
@@ -109,55 +107,57 @@ export const ManualEntryOverlay = ({ configs, initialDate = '', maxDate = '', on
             <span
               id="manual-entry-date-error"
               role="alert"
-              className="mt-2 ml-1 block text-[11px] font-black uppercase tracking-widest text-rose-500"
+              className="mt-1.5 block text-xs font-medium text-rose-400"
             >
               {dateHint}
             </span>
           )}
         </div>
 
-        <div className="space-y-4 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
-          {(configs || []).map((c) => (
-            <div key={c.id} className="flex items-center justify-between p-5 bg-black/40 border border-white/5 rounded-2xl hover:border-white/10 transition-colors">
-              <span className="text-xs font-bold text-white uppercase tracking-wider">{c.name}</span>
-              <div className="flex items-center gap-4 bg-black/60 p-1.5 rounded-xl border border-white/5 shadow-inner">
+        <div className="space-y-2.5 max-h-[40vh] overflow-y-auto pr-1 custom-scrollbar">
+          {trackerList.length > 0 ? trackerList.map((c) => (
+            <div key={c.id} className="flex items-center justify-between gap-3 p-3.5 bg-bg-card border border-white/[0.08] rounded-xl">
+              <span className="text-sm font-semibold text-white truncate">{c.name}</span>
+              <div className="flex items-center gap-2 bg-bg-elevated p-1 rounded-lg border border-white/[0.08] shrink-0">
                 <button
                   type="button"
                   onClick={() => adjust(c.id, -1)}
                   aria-label={`Decrease ${c.name}`}
-                  className="min-w-11 min-h-11 w-11 h-11 rounded-lg bg-neutral-900/50 flex items-center justify-center text-neutral-400 hover:text-white outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-all active:scale-90 touch-manipulation"
+                  className="min-w-10 min-h-10 w-10 h-10 rounded-md bg-white/[0.05] flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/[0.1] outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-colors active:scale-95 touch-manipulation"
                 >
-                  <Minus size={16} strokeWidth={3} />
+                  <Minus size={15} strokeWidth={2.5} />
                 </button>
-                <span className="text-xl font-black tabular-nums text-white w-10 text-center">
+                <span className="text-base font-bold tabular-nums text-white w-9 text-center">
                   {counts[c.id] || 0}
                 </span>
                 <button
                   type="button"
                   onClick={() => adjust(c.id, 1)}
                   aria-label={`Increase ${c.name}`}
-                  className="min-w-11 min-h-11 w-11 h-11 rounded-lg bg-accent text-black flex items-center justify-center outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-all active:scale-90 touch-manipulation"
+                  className="min-w-10 min-h-10 w-10 h-10 rounded-md bg-accent text-black flex items-center justify-center outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-all hover:brightness-110 active:scale-95 touch-manipulation"
                 >
-                  <Plus size={16} strokeWidth={4} />
+                  <Plus size={15} strokeWidth={2.75} />
                 </button>
               </div>
             </div>
-          ))}
+          )) : (
+            <p className="py-6 text-center text-xs text-neutral-400">Add a counter first before logging a past day.</p>
+          )}
         </div>
 
-        <div className="mt-10 space-y-4">
+        <div className="mt-5 space-y-3">
           {error ? (
-            <p role="alert" className="text-[11px] font-black uppercase tracking-[0.18em] text-rose-400 text-center leading-relaxed">
+            <p role="alert" className="text-xs font-medium text-rose-400 text-center leading-relaxed">
               {error}
             </p>
           ) : null}
           <Button
             onClick={handleApply}
-            disabled={!isDateValid || saving}
-            className="w-full h-18 text-[11px]"
+            disabled={!isDateValid || saving || trackerList.length === 0}
+            className="w-full"
           >
-            <Check size={16} className="mr-3" strokeWidth={3} />
-            {saving ? 'Saving…' : 'Save Entry'}
+            <Check size={16} strokeWidth={2.5} />
+            {saving ? 'Saving…' : 'Save entry'}
           </Button>
         </div>
       </motion.div>
