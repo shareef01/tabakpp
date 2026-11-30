@@ -115,7 +115,7 @@ Two clients, one backend. Shared domain logic on Android lives in a Kotlin Multi
 | **Web** | React 19 · Vite 8 · Tailwind CSS 4 · Firebase JS SDK · installable PWA |
 | **Backend** | Firebase Spark plan: Auth (email + Google) · Cloud Firestore · Hosting. Cloud Functions (Option B) written and tested, not deployed. App Check not used |
 | **Shared (KMP)** | Models, serializers, repositories, day-rollover / streak / spend math |
-| **Build** | Gradle 9.8 · AGP 9.4 · Java 17 bytecode · minSdk 26 · targetSdk 36 · compileSdk 37 |
+| **Build** | Gradle 9.8 · AGP 9.5 · Java 17 bytecode · minSdk 26 · targetSdk 36 · compileSdk 37 |
 | **Toolchain** | Node 24.21.0 ([`.nvmrc`](.nvmrc)) · npm 10.9.8 (`packageManager`) |
 
 Realtime listeners keep Track / History / Settings in sync across devices. Firestore rules gate reads and writes to the signed-in owner.
@@ -296,7 +296,13 @@ npm run dev     # Vite dev server
 ```
 
 Copy `webApp/.env.example` to `webApp/.env.local` and fill in your Firebase web
-app config before the app will render.
+app config before the app will render, or preview the interactive synthetic-data
+demo without any Firebase account:
+
+```bash
+cd webApp
+npm run build:demo && npm run preview
+```
 
 ```bash
 npm run build        # production build -> webApp/dist
@@ -348,10 +354,17 @@ downloadable artifact for each attempt — including failed ones.
 Maintained as a personal-use application. Releases are cut from `main` by a manual
 workflow that runs the full validation suite and is gated on a required reviewer.
 
-- **Current release:** [v1.0.14](https://github.com/shareef01/tabakpp/releases/latest) — Android APK with checksum, plus the web PWA at [tabakpp.web.app](https://tabakpp.web.app)
+- **Current release:** [v1.0.20](https://github.com/shareef01/tabakpp/releases/latest) — Android APK with checksum, plus the web PWA at [tabakpp.web.app](https://tabakpp.web.app)
 - **Deployed:** Firebase Authentication, Cloud Firestore (rules-enforced), Firebase Hosting — Spark plan, no billing
 - **Not deployed:** the Option B Cloud Functions (Blaze-only) and App Check (see [SECURITY.md](SECURITY.md))
-- **Engineering record:** [`docs/REPOSITORY_AUDIT.md`](docs/REPOSITORY_AUDIT.md) holds the historical v1.0.9 repository audit; [`docs/audit-2026-11-09.md`](docs/audit-2026-11-09.md) is the current audit; [`docs/PORTFOLIO_CASE_STUDY.md`](docs/PORTFOLIO_CASE_STUDY.md) explains the architecture and trade-offs as an interview-style case study
+- **Engineering record:** [`docs/audits/PRODUCT_AUDIT.md`](docs/audits/PRODUCT_AUDIT.md) holds the full product, UI/UX, responsive, and cross-platform audit; [`docs/audit-2026-11-16.md`](docs/audit-2026-11-16.md) and [`docs/REPOSITORY_AUDIT.md`](docs/REPOSITORY_AUDIT.md) hold prior security/engineering audits; [`docs/PORTFOLIO_CASE_STUDY.md`](docs/PORTFOLIO_CASE_STUDY.md) explains the architecture and trade-offs as an interview-style case study
+
+## Roadmap
+
+1. **Android UI & AGP 10 modernization** — Migrate KMP Android library targets from `com.android.library` to `com.android.kotlin.multiplatform.library` and remove legacy `android.builtInKotlin=false` / `android.newDsl=false` flags ahead of AGP 10.
+2. **Multi-currency support** — Configurable currency code and locale formatting across both Web and KMP domain layers.
+3. **Offline write queue exploration** — Evaluate optimistic offline queueing semantics without weakening dated-day rollover guarantees.
+4. **Optional Blaze / Option B activation** — Deploy the tested Cloud Functions boundary if multi-user or tamper-resistant audit trails are ever required.
 
 ## Known limitations
 
