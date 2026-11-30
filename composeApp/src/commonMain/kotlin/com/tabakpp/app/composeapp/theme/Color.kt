@@ -23,9 +23,9 @@ val BorderWhite = Color.White.copy(alpha = 0.08f)
 val BorderGlass = Color.White.copy(alpha = 0.05f)
 val InsetHighlightColor = Color.White.copy(alpha = 0.04f)
 
-// Brand Tokens
-val DefaultAccent = Color(0xFF10B981) // Emerald Green
-val DangerColor = Color(0xFFEF4444)   // Red
+// Brand Tokens — must match webApp/src/constants/ui.js (ACCENTS[0]) and index.css
+val DefaultAccent = Color(0xFFFF5F5F) // Signal Red (canonical default)
+val DangerColor = Color(0xFFFF1111)   // Danger Red (canonical)
 val ErrorColor = DangerColor
 val WarningColor = Color(0xFFFACC15) // Amber-400
 val SuccessColor = Color(0xFF10B981) // Emerald-500

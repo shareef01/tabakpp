@@ -66,16 +66,16 @@ fun AuthScreen(viewModel: AuthViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // 1. BRAND HERO
             BrandedHero(accentColor)
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // 2. AUTH CARD
             Box(
@@ -87,7 +87,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
                     .border(1.dp, glassBorder, MaterialTheme.shapes.large)
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     AuthTabs(
@@ -100,7 +100,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
                         accentColor = accentColor
                     )
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     if (isSignUp) {
                         AuthField(
@@ -154,9 +154,9 @@ fun AuthScreen(viewModel: AuthViewModel) {
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                    // 3. PRIMARY ACTION (Rectangular Industrial Target)
+                    // 3. PRIMARY ACTION (48dp minimum touch target, black on accent for WCAG AA)
                     Surface(
                         onClick = {
                             val trimmed = email.trim()
@@ -166,7 +166,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
                         enabled = canSubmit,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(48.dp)
                             .semantics {
                                 if (loading) stateDescription = "Loading"
                             }
@@ -179,7 +179,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
                             if (loading) {
                                 CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.Black, strokeWidth = 2.dp)
                             } else {
-                                // Black, not white, on the emerald accent: 8.3:1 vs 2.5:1.
+                                // Black, not white, on accent fills for >= 4.5:1 WCAG AA contrast across all 10 accents.
                                 Text(
                                     text = if (isSignUp) "CREATE ACCOUNT" else "SIGN IN",
                                     style = TabakTypography.labelSmall.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp, color = Color.Black)
@@ -189,7 +189,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
                     }
 
                     if (viewModel.googleSignInAvailable) {
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -204,14 +204,14 @@ fun AuthScreen(viewModel: AuthViewModel) {
                             Box(modifier = Modifier.weight(1f).height(1.dp).background(Color.White.copy(alpha = 0.08f)))
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         Surface(
                             onClick = { viewModel.signInWithGoogle() },
                             enabled = !loading && isOnline,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(56.dp)
+                                .height(48.dp)
                                 .tabakPressScale(),
                             color = Color.White.copy(alpha = 0.04f),
                             shape = MaterialTheme.shapes.small,
@@ -302,9 +302,9 @@ private fun BrandedHero(accentColor: Color) {
             )
         }
         Text(
-            text = "EXECUTIVE HABIT TRACKING",
+            text = "TRACK DAILY HABITS WITH CLARITY",
             style = TabakTypography.labelSmall.copy(
-                letterSpacing = 4.sp,
+                letterSpacing = 2.sp,
                 color = Color.White.copy(alpha = 0.55f),
                 fontWeight = FontWeight.Bold
             )

@@ -126,6 +126,7 @@ fun MainApp(registryViewModel: RegistryViewModel, accentColor: Color, snackbarHo
                     widgetSize = profile?.widgetSize ?: com.tabakpp.app.data.WidgetSize.MEDIUM,
                     onToggleGrid = { newSize -> registryViewModel.updateProfile { it.copy(widgetSize = newSize) } },
                     onSignOutClick = { showHeaderLogoutConfirm = true },
+                    showDensityToggle = currentRoute == Screen.Track.route,
                     isCollapsed = isCollapsed
                 )
             }

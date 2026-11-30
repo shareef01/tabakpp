@@ -1,18 +1,20 @@
 package com.tabakpp.app.composeapp.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Timelapse
-import androidx.compose.material.icons.rounded.TrendingDown
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,10 +29,13 @@ import androidx.compose.ui.semantics.semantics
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tabakpp.app.composeapp.theme.BorderWhite
 import com.tabakpp.app.composeapp.theme.LocalAccentColor
 import com.tabakpp.app.composeapp.theme.SurfaceBase
+import com.tabakpp.app.composeapp.theme.SurfaceElevated
 import com.tabakpp.app.composeapp.theme.TabakTypography
 import com.tabakpp.app.composeapp.theme.TextMuted
 import com.tabakpp.app.composeapp.theme.tabakCardShadow
@@ -124,7 +129,7 @@ fun HistoricalInsightsContent(
                         }
                         if (pct != null && pct != 0.0) {
                             Icon(
-                                imageVector = if (pct > 0) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
+                                imageVector = if (pct > 0) Icons.AutoMirrored.Rounded.TrendingUp else Icons.AutoMirrored.Rounded.TrendingDown,
                                 contentDescription = null,
                                 tint = directionColor,
                                 modifier = Modifier.size(28.dp)
@@ -166,7 +171,7 @@ fun HistoricalInsightsContent(
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             InsightMetricBlock(
                                 value = "${mtd.trackedDays}",
@@ -179,18 +184,19 @@ fun HistoricalInsightsContent(
                                 value = "${mtd.units}",
                                 label = "units",
                                 subLabel = "CONSUMED",
-                                icon = Icons.Rounded.TrendingUp,
+                                icon = Icons.AutoMirrored.Rounded.TrendingUp,
                                 modifier = Modifier.weight(1f)
                             )
-                            if (mtd.hasBaseline) {
-                                InsightMetricBlock(
-                                    value = SmokingCalculator.formatCurrency(mtd.baselineSaved),
-                                    label = "saved",
-                                    subLabel = "BASELINE",
-                                    icon = Icons.Rounded.DateRange,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                        }
+                        if (mtd.hasBaseline) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            InsightMetricBlock(
+                                value = SmokingCalculator.formatCurrency(mtd.baselineSaved),
+                                label = "saved vs. baseline",
+                                subLabel = "BASELINE",
+                                icon = Icons.Rounded.DateRange,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                         if (mtd.unknownEconomics) {
                             Spacer(Modifier.height(8.dp))
@@ -228,26 +234,47 @@ private fun InsightMetricBlock(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .heightIn(min = 100.dp)
-            .tabakCardShadow(RoundedCornerShape(20.dp)),
-        colors = CardDefaults.cardColors(containerColor = SurfaceBase)
+    Surface(
+        modifier = modifier.heightIn(min = 88.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = SurfaceElevated,
+        border = BorderStroke(1.dp, BorderWhite)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(icon, contentDescription = null, tint = LocalAccentColor.current, modifier = Modifier.size(18.dp))
-                Text(subLabel.uppercase(), style = TabakTypography.labelSmall.copy(letterSpacing = 1.sp), color = TextMuted)
+                Icon(icon, contentDescription = null, tint = LocalAccentColor.current, modifier = Modifier.size(16.dp))
+                Text(
+                    subLabel.uppercase(),
+                    style = TabakTypography.labelSmall.copy(letterSpacing = 0.8.sp),
+                    color = TextMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Column {
-                Text(value, style = TabakTypography.headlineMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Black))
-                Text(label.uppercase(), style = TabakTypography.labelSmall.copy(letterSpacing = 1.sp), color = TextMuted)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    value,
+                    style = TabakTypography.headlineMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Black),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    label.uppercase(),
+                    style = TabakTypography.labelSmall.copy(letterSpacing = 0.8.sp),
+                    color = TextMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

@@ -25,12 +25,14 @@ fun TabakTheme(
 ) {
     val animatedAccent by animateColorAsState(
         targetValue = accentColor,
-        animationSpec = tween<Color>(300, easing = LinearOutSlowInEasing)
+        animationSpec = if (reducedMotion) snap() else tween<Color>(300, easing = LinearOutSlowInEasing)
     )
 
     val colorScheme = darkColorScheme(
         primary = animatedAccent,
-        onPrimary = Color.White,
+        // All 10 accent swatches are light enough for black foreground to pass WCAG AA
+        // (worst case Magenta #EC4899 at 5.95:1); white fails on Zinc/Yellow/Cyan.
+        onPrimary = Color.Black,
         background = CanvasBackground,
         onBackground = TextPrimary,
         surface = SurfaceBase.copy(alpha = 0.85f), // 75-95% range

@@ -220,25 +220,36 @@ fun HistoryScreen(
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                        val hasAnyBaseline = configs.any { it.baseline != null } || metrics?.hasBaseline == true
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            MetricBlock(
-                                value = SmokingCalculator.formatCurrency(metrics?.savedLifetime ?: 0.0),
-                                label = "lifetime",
-                                subLabel = "SAVED",
-                                icon = Icons.Default.Savings,
-                                modifier = Modifier.weight(1f)
-                            )
+                            if (hasAnyBaseline) {
+                                MetricBlock(
+                                    value = SmokingCalculator.formatCurrency(metrics?.baselineSavedLifetime ?: 0.0),
+                                    label = if (metrics?.todayAvailable == false) "partial · vs. baseline" else "vs. baseline",
+                                    subLabel = "SAVED",
+                                    icon = Icons.Default.Savings,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                BaselinePromptBlock(modifier = Modifier.weight(1f))
+                            }
                             MetricBlock(
                                 value = SmokingCalculator.formatLifeMinutes(metrics?.recovered ?: 0),
-                                label = "recovered",
-                                subLabel = "Lost ${SmokingCalculator.formatLifeMinutes(metrics?.lifeLost ?: 0)}",
+                                label = "pop. est. · lost ${SmokingCalculator.formatLifeMinutes(metrics?.lifeLost ?: 0)}",
+                                subLabel = "EST. RECOVERED",
                                 icon = Icons.Default.Favorite,
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                        Text(
+                            text = "\"Est. Recovered\" / \"lost\" are population-level life-expectancy estimates (≈11 min per unit), not a personal medical measurement.",
+                            style = TabakTypography.bodySmall.copy(fontSize = 11.sp, lineHeight = 16.sp),
+                            color = TextMuted,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
                     }
                 }
 
@@ -386,6 +397,48 @@ fun HistoryScreen(
             },
             onDismiss = { logPendingDelete = null }
         )
+    }
+}
+
+@Composable
+private fun BaselinePromptBlock(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 120.dp)
+            .tabakCardShadow(RoundedCornerShape(16.dp))
+            .insetHighlight(),
+        shape = RoundedCornerShape(16.dp),
+        color = SurfaceBase,
+        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.06f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Savings, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    "SAVED",
+                    style = TabakTypography.labelSmall.copy(letterSpacing = 1.sp, color = TextMuted),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                "Set a baseline on a tracker to calculate reduction.",
+                style = TabakTypography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
+                color = TextMuted
+            )
+        }
     }
 }
 
