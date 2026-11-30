@@ -1,17 +1,26 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
 }
 
 kotlin {
-    androidTarget {
+    android {
+        namespace = "com.tabakpp.app.composeapp"
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        androidResources {
+            enable = true
+        }
+        withHostTestBuilder {}.configure {
+            isIncludeAndroidResources = true
+        }
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
     }
-    
+
     listOf(
         iosArm64(),
         iosSimulatorArm64()
@@ -46,30 +55,22 @@ kotlin {
             @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
             implementation(compose.uiTest)
         }
-        androidUnitTest.dependencies {
-            implementation(libs.compose.ui.test.junit4.android)
-            implementation(libs.robolectric)
-            implementation(libs.androidx.test.core)
+        getByName("androidHostTest") {
+            kotlin.srcDir("src/androidUnitTest/kotlin")
+            dependencies {
+                implementation(libs.compose.ui.test.junit4.android)
+                implementation(libs.robolectric)
+                implementation(libs.androidx.test.core)
+                // Provides ComponentActivity in the test manifest for createComposeRule().
+                implementation(libs.compose.ui.test.manifest)
+            }
         }
     }
 }
 
-android {
-    namespace = "com.tabakpp.app.composeapp"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
-    defaultConfig {
-        minSdk = libs.versions.android.minSdk.get().toInt()
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    testOptions {
-        unitTests.isIncludeAndroidResources = true
-    }
-}
-
-dependencies {
-    // Provides the ComponentActivity in the test manifest for createComposeRule().
-    debugImplementation(libs.compose.ui.test.manifest)
+// Compatibility alias for CI scripts invoking the legacy com.android.library task name.
+tasks.register("testDebugUnitTest") {
+    group = "verification"
+    description = "Runs Android host unit tests (alias for testAndroidHostTest)."
+    dependsOn("testAndroidHostTest")
 }
