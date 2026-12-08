@@ -4,10 +4,10 @@ A cross-platform tobacco-use tracker built to be genuinely used, not demonstrate
 one product, a native Android client and an installable web PWA, sharing domain logic
 and a Firebase backend, on the free tier.
 
-Everything below describes the implementation as it exists in this repository at
-`v1.0.14` (audited 9 November 2026). No usage figures, team sizes or business
-outcomes are claimed — there are none to claim; this is a personal project with a
-single maintainer.
+Everything below describes the implementation as it exists in this repository at the
+`v1.0.23` release candidate (audited 8 December 2026; the last published release is
+`v1.0.22`). No usage figures, team sizes or business outcomes are claimed. There are
+none to claim: this is a personal project with a single maintainer.
 
 ## See it
 
@@ -77,7 +77,9 @@ The web client is **JavaScript/JSX** — no TypeScript, no `tsconfig`, no type-c
 
 Two clients, one backend. The Kotlin domain module is the reference implementation;
 the web client mirrors it in JavaScript because the two platforms cannot share
-executable code.
+executable code. To be precise: the Kotlin domain is *shared executable code* between
+the KMP module and the Android UI, while the web side is a *separate JavaScript
+implementation* held to the same contract by fixtures.
 
 ## Challenges and solutions
 
@@ -85,7 +87,7 @@ executable code.
 The web and Android clients cannot share executable code, so the domain math is
 hand-mirrored — the classic source of slow divergence (a rounding rule changes on one
 side only). The fix is a shared fixture set: `shared-tests/` holds semantic vectors that
-both implementations must satisfy, and `npm run test:contract` runs 76 assertions
+both implementations must satisfy, and `npm run test:contract` runs 83 assertions
 against the JavaScript port while the Kotlin suites run the same vectors. Drift now
 fails a build instead of producing two different histories for the same account.
 
@@ -101,7 +103,7 @@ Repricing a tracker today must not change what last month cost. When a day close
 tracker snapshot is stamped and frozen — enforced in `firestore.rules`,
 not only in the client — so later repricing cannot change what that day cost or meant. Counts stay
 owner-editable within rules-validated bounds (the deliberate correction path for a
-mistyped day); the snapshot and one-way status rules are covered by the 180-test
+mistyped day); the snapshot and one-way status rules are covered by the 205-test
 emulator suite, including the denial cases.
 
 **4. A CI job that reported success while the test run had failed.**
@@ -119,7 +121,7 @@ On the Spark plan, rules can validate the shape and ownership of a write but can
 recompute money, so an account owner can rewrite their own aggregates. Rather than
 hide this, the trusted path is implemented and tested but not deployed: three callables
 (`executeFinancialOperation`, `migrateAccount`, `deleteAccountData`) reconcile the four
-canonical ledger metrics atomically server-side, exercised by 69 unit tests and 30
+canonical ledger metrics atomically server-side, exercised by 76 unit tests and 30
 emulator integration suites. Production stays client-computed, with the trust boundary
 documented in `README.md` and `SECURITY.md`. The upgrade is a deployment decision, not
 a rewrite.
@@ -152,28 +154,48 @@ a rewrite.
 
 ## Testing and validation
 
+Counts from the local verification run of 8 December 2026 (see
+[`audit-2026-12-08`](audit-2026-12-08/README.md)):
+
 | Suite | Count | What it protects |
 |---|---|---|
-| Web unit | 622 | UI and domain behaviour |
-| Contract | 76 | JS ↔ Kotlin semantic parity |
-| Firestore rules + emulator | 180 | Real rules against the emulator, allows *and* denials, plus service paths |
-| Android JVM | 282 | KMP domain, repositories, view models, Compose UI, app-level policy |
-| Android instrumentation | 31 (last device run, 2026-10-26) | Behaviour on a real emulator, behind the fail-closed gate |
-| Functions unit | 69 | Trusted-ledger math and validation |
-| Functions emulator integration | 30 suites | Callables end-to-end |
-| Gate self-tests | 26 | The result parser itself |
+| Web unit | 650 | UI and domain behaviour |
+| Contract | 83 | JS ↔ Kotlin semantic parity |
+| Firestore rules + emulator | 205 | Real rules against the emulator, allows *and* denials |
+| Kotlin shared | 234 | KMP domain, repositories, view models |
+| Compose UI (Robolectric) | 86 | Screens and components |
+| Android instrumentation | 33 (AVD API 35, 2026-12-08) | Behaviour on a real emulator, behind the fail-closed gate |
+| PWA | 27 scenarios | Offline shell, update and eviction, nothing lazy on first paint |
+| Accessibility | 16 view × viewport combinations, 10 accents | axe-core, contrast, 200% reflow |
+| Functions unit | 76 | Trusted-ledger math and validation |
 
-CI: `web-and-rules`, `mobile`, `functions`, `test`, `validate-action-pins` — all five
-green on the release commit. Actions are SHA-pinned, asserted by a pin-check job, and
-the release workflow is manual-dispatch-only behind a required reviewer.
+CI: `web-and-rules`, `mobile`, `functions`, `test`, `validate-action-pins`. All five are
+required on `main`. Actions are SHA-pinned, a pin-check job asserts that, and the
+release workflow is manual-dispatch only, behind a required reviewer.
 
-## Capabilities shipped (v1.0.14)
+## What the v1.0.23 audit changed
+
+The audit was a reminder that "all tests green" and "correct" are different claims:
+
+- **A required gate had silently gone red.** New advisories against a transitive
+  dependency of the Firebase SDKs made `audit:prod` fail on `main` in both the web and
+  the functions packages. A lockfile-only update fixed it.
+- **The bundler's chunking was not what the config said.** A comment claimed the chart
+  library loaded only with History. In fact Rolldown had grouped a small shared utility
+  (`clsx`) into the chart chunk, so first paint pulled about 108 kB gzip of charting
+  code. Prioritised chunk groups cut first-load JS by 24%, and the PWA suite now fails if
+  lazy-only code reaches `index.html`.
+- **Presentation can be a correctness bug.** A partial day shown as a green
+  "improvement", a 0-day streak in success green, and savings in the red accent were all
+  numerically right and still misleading. Colour now has one rule on both clients.
+
+## Capabilities (v1.0.23 RC)
 
 Dated counts with undo · per-tracker daily limits and burn-down · spend, savings and
 streak analytics with an optional personal baseline · editable and backfillable history
 with frozen closed-day stamps · realtime cross-device sync · ten accent themes and layout
-density · profile settings · account deletion · installable PWA with an offline shell ·
-Android APK distributed via GitHub Releases with checksum.
+density · profile settings · data export (JSON/CSV) · account deletion · installable PWA
+with an offline shell · Android APK distributed via GitHub Releases with a checksum.
 
 ## Lessons and possible next steps
 
@@ -182,6 +204,6 @@ Android APK distributed via GitHub Releases with checksum.
   thing in the repository.
 - **Contract fixtures beat good intentions** for cross-language parity. Any future
   domain rule should arrive with a vector in `shared-tests/`.
-- Possible next steps, none required for personal use: enable the protected checks
-  (`functions`, `test`) on `main`; and, only if billing is ever acceptable, deploy the
-  Option B callables behind a migration plan.
+- Possible next steps, none required for personal use: a two-device sync smoke test on
+  staging as part of every release; a manual TalkBack pass; and, only if billing is ever
+  acceptable, deploying the Option B callables behind a migration plan.

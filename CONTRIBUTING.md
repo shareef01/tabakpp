@@ -29,7 +29,7 @@ npm run dev
 No Firebase account? Explore the UI with fixture data instead:
 
 ```bash
-cd webApp && npm run build:demo && npm run preview
+cd webApp && npm run build:demo && npx vite preview --config vite.screenshot.config.js
 ```
 
 ## 2. Verify before you push

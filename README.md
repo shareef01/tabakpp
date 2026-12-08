@@ -1,51 +1,65 @@
 <h1 align="center">tabak++</h1>
 
 <p align="center">
-  A private, cross-platform tobacco-use tracker built around the numbers that matter today:<br/>
-  <strong>how many, how much left, how much spent, and whether you're still on streak.</strong>
+  A personal tobacco-use tracker: a native Android app and an installable web app on one Firebase backend.
 </p>
 
-<p align="center"><em>A personal cross-platform software engineering portfolio project built with React, Kotlin, and Firebase.</em></p>
-
 <p align="center">
-  <a href="https://tabakpp.web.app"><strong>Open the web app</strong></a>
-  ·
-  <a href="https://github.com/shareef01/tabakpp/releases/latest"><strong>Download the Android APK</strong></a>
-  ·
-  <a href="SETUP_GUIDE.md">Setup</a>
-  ·
-  <a href="PRIVACY.md">Privacy</a>
-  ·
+  <a href="https://tabakpp.web.app">Web app</a> ·
+  <a href="https://github.com/shareef01/tabakpp/releases/latest">Android APK</a> ·
+  <a href="docs/PORTFOLIO_CASE_STUDY.md">Case study</a> ·
+  <a href="SETUP_GUIDE.md">Setup</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/shareef01/tabakpp/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/shareef01/tabakpp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="https://github.com/shareef01/tabakpp/actions/workflows/android-integration.yml?query=branch%3Amain"><img src="https://github.com/shareef01/tabakpp/actions/workflows/android-integration.yml/badge.svg?branch=main" alt="Android instrumentation" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/showcase/web-track.png" width="900" alt="tabak++ web app: two tracker cards with cigarette gauges above a strip of today's metrics" />
+  <img src="assets/screenshots/showcase/web-track.png" width="880" alt="tabak++ web app: two tracker cards with gauges above today's overview" />
 </p>
 
----
+## Overview
 
-**Contents:** [Features](#features) · [Screenshots](#screenshots) · [Design principles](#design-principles) · [Engineering decisions](#engineering-decisions) · [Stack](#stack) · [Data model](#data-model) · [Security & privacy](#security--privacy) · [Getting started](#getting-started) · [Testing](#testing) · [Project status](#project-status) · [Known limitations](#known-limitations)
+tabak++ began as a personal utility: tap once when you smoke, see how much of today's
+limit is left, what it cost, and whether you're doing better than you used to. The
+interaction is deliberately that small.
 
-## Features
+It grew into an exercise in cross-platform engineering. Keeping one product
+consistent across a native Android app and an installable web app turned out to raise
+harder problems than the UI did:
 
-Most quit apps bury you in tips. **tabak++** stays on today's numbers.
+- **dates:** what "today" means at 00:30, or with a day that starts at 6 AM;
+- **history:** which numbers must never change after the fact;
+- **two devices:** two devices tapping at the same time;
+- **two implementations:** two hand-written implementations of the same arithmetic.
 
-- **One-tap logging** with undo, and a gauge per tracker that burns down as you use your daily allowance
-- **Daily limits that always land on the right day**, even if the app was closed over midnight (see [Data model](#data-model))
-- **Spend, savings and streaks at a glance.** Life-expectancy figures are population-level estimates and are labeled that way, not presented as personal facts.
-- **Optional baseline tracking**, so reduction and money saved are measured against your own history, not against today's target
-- **Editable history** with backfill for days you forgot to log
-- **Realtime sync** between the web PWA and the Android app
-- **Bookmarkable routes** (`/track`, `/history`, `/settings`), accent colors and layout density you can tune
+Most of the work in this repository is about those problems.
 
-## Screenshots
+It is a personal-use project with a single maintainer. It is not a commercial product,
+and it makes no usage claims.
+
+## Product design
+
+The app answers four questions on one screen: **how many, how many left, how much
+spent, and am I within target**. Everything else (history, insights, settings) is one
+level down.
+
+Some decisions that shaped it:
+
+- **Neutral self-monitoring.** The app is for reduction, so it avoids rewarding use.
+  Colour has a strict meaning: green, amber and red mark *within*, *at* and *over
+  target*, and nothing else. Every other number is neutral.
+- **Honest numbers.** Today's partial count is never shown as a "drop" against
+  yesterday's full day. Savings are measured against an optional personal
+  **baseline**, never against the target, because hitting a goal and reducing are
+  different claims. Life-expectancy figures are labelled as population estimates.
+- **Same product, native conventions.** The two clients share terminology, calculations
+  and information hierarchy. Android uses Compose, system back navigation and edge-to-edge
+  layout. The web uses bookmarkable routes, keyboard navigation and an offline-capable
+  PWA shell.
 
 <table>
   <tr>
@@ -53,385 +67,261 @@ Most quit apps bury you in tips. **tabak++** stays on today's numbers.
     <th>Web: Settings</th>
   </tr>
   <tr>
-    <td><img src="assets/screenshots/showcase/web-history.png" alt="Web history: usage trend chart, at-a-glance stats and session log" /></td>
-    <td><img src="assets/screenshots/showcase/web-settings.png" alt="Web settings: profile, accent colors and trackers" /></td>
+    <td><img src="assets/screenshots/showcase/web-history.png" alt="Web history: usage trend, today so far versus yesterday, at-a-glance stats and session log" /></td>
+    <td><img src="assets/screenshots/showcase/web-settings.png" alt="Web settings: profile, accent colours, day start and trackers" /></td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="assets/screenshots/showcase/android-track.png" width="240" alt="Android Track screen with cigarette gauge and today's metrics" />
+  <img src="assets/screenshots/showcase/android-track.png" width="230" alt="Android Track screen" />
   &nbsp;
-  <img src="assets/screenshots/showcase/android-history.png" width="240" alt="Android History screen with usage chart and stat cards" />
+  <img src="assets/screenshots/showcase/android-history.png" width="230" alt="Android History screen" />
   &nbsp;
-  <img src="assets/screenshots/showcase/android-settings.png" width="240" alt="Android Settings screen with accent colors and card density" />
+  <img src="assets/screenshots/showcase/android-settings.png" width="230" alt="Android Settings screen" />
   <br/>
-  <sub>Android: Track · History · Settings</sub>
+  <sub>Android: Track · History · Settings. Rendered from the real Compose UI with synthetic data.</sub>
 </p>
 
-## Design principles
-
-- **One product, two clients.** An installable web PWA and a native Android app
-  share one Firebase backend, so counters stay in sync across devices in realtime.
-- **Dated counts, not ambient counters.** Every count belongs to an explicit
-  tracking date decided when it is written, so a rollover is never lost because
-  the app was closed or a timer didn't fire.
-- **History you can't silently rewrite.** Once a day is closed, its stamped
-  tracker snapshot is frozen by Firestore rules. Repricing a tracker today can
-  never rewrite what an old day cost.
-- **Baseline ≠ target.** Money saved and reduction are measured against an
-  optional personal baseline, never against a goal, because those are different claims.
-- **Owner-only by construction.** Firestore Security Rules are the primary
-  authorization boundary: default-deny, scoped to `users/{uid}`.
-- **Spark only; server-authoritative money not planned (Option B).** Production runs
-  on the Firebase Spark plan with direct client writes (`LEGACY` accounts). A
-  trusted Cloud Functions boundary (`executeFinancialOperation`, `migrateAccount`,
-  `deleteAccountData`) lives in [`functions/`](functions/) but is **not deployed**:
-  it needs Blaze, and as a personal-use app Tabakpp stays on Spark, so there
-  are no plans to deploy it. It would reconcile financial state atomically on the
-  server across the four canonical ledger metrics (`saved`, `wasted`,
-  `baselineSaved`, `smokingUnits`), with strict count ownership to prevent double
-  counting. The code is kept and tested in CI against the emulators.
-
-## Engineering decisions
-
-Why the stack and the boundaries look the way they do — the short version for reviewers. The trade-offs deliberately not taken are documented in [`docs/`](docs/), with [Design principles](#design-principles) above covering the domain rules.
-
-- **React + Vite for the web PWA.** This is a signed-in client over Firestore, not a content site: no SSR and no server runtime, just static files on Firebase Hosting. Vite keeps that loop fast (≈1 s builds) and the app installs as a PWA with an offline shell.
-- **Kotlin + Jetpack Compose for Android.** Native lifecycle, back-gesture handling, typed models and file import are worth more on a phone than sharing UI code with the web client, so Android is idiomatic Kotlin rather than a web wrapper.
-- **Kotlin Multiplatform for the domain.** Counts, day rollover, streaks and spend math are written and unit-tested once in [`shared/`](shared/), and the Compose UI consumes them directly.
-- **Contract tests are what stop calculation drift.** The web port of that math is hand-mirrored rather than code-shared, so `npm run test:contract` runs one set of semantic fixtures ([`shared-tests/`](shared-tests/)) against both implementations: 76 assertions that fail if the JS and Kotlin results ever disagree.
-- **Firebase Spark was chosen, not inherited.** Auth + Firestore + Hosting cover the whole product on the free tier — no server to run, nothing to bill, no operational surface to maintain.
-- **App Check is intentionally absent.** Both clients talk to Firebase directly and Firestore Rules are the authorization boundary, so the app ships without attestation. That is a scope decision with a real cost, stated plainly: **API-key restrictions (HTTP referrer on web, package + signing certificate on Android) make casual reuse of the public key harder, but they are not App Check and they are not a substitute for authorization.** See [SECURITY.md](SECURITY.md).
-- **CI verifies all three surfaces, not just the web.** `web-and-rules` (lint, unit, contract, rules against the emulator, build, PWA, accessibility, production dependency audit), `mobile` (Kotlin unit, Compose UI, Android lint, three build variants: debug, release, staging), `functions` (callable unit and emulator integration), `test` (an Android emulator running the instrumentation suite behind a fail-closed JUnit-XML gate), and `validate-action-pins`. **All five are required status checks on `main` (strict), as of 2026-11-16.**
-- **Cloud Functions are kept as a reference, not deployed.** The trusted-totals design needs Blaze, and a personal-use app has no other users to protect totals from, so production stays client-computed on Spark with no plan to change. The code path stays implemented and exercised in CI as a reference. See [Known limitations](#known-limitations).
-
-## Stack
-
-Two clients, one backend. Shared domain logic on Android lives in a Kotlin Multiplatform module; the web app mirrors the same product surface in React.
-
-| Layer | Tech |
-|---|---|
-| **Android** | Kotlin 2.4 · Jetpack Compose (Compose Multiplatform UI) · GitLive Firebase |
-| **Web** | React 19 · Vite 8 · Tailwind CSS 4 · Firebase JS SDK · installable PWA |
-| **Backend** | Firebase Spark plan: Auth (email + Google) · Cloud Firestore · Hosting. Cloud Functions (Option B) written and tested, not deployed. App Check not used |
-| **Shared (KMP)** | Models, serializers, repositories, day-rollover / streak / spend math |
-| **Build** | Gradle 9.8 · AGP 9.5 · Java 17 bytecode · minSdk 26 · targetSdk 36 · compileSdk 37 |
-| **Toolchain** | Node 24.21.0 ([`.nvmrc`](.nvmrc)) · npm 10.9.8 (`packageManager`) |
-
-Realtime listeners keep Track / History / Settings in sync across devices. Firestore rules gate reads and writes to the signed-in owner.
-
-### Architecture
-
-```mermaid
-flowchart TB
-  subgraph clients [Clients]
-    Android["Android<br/>composeApp + androidApp"]
-    Web["Web PWA<br/>React · Vite · Hosting"]
-  end
-
-  subgraph kmp [KMP shared]
-    Models["Models · serializers"]
-    Repos["Auth + Registry repositories"]
-    Domain["Rollover · streaks · spend math"]
-  end
-
-  subgraph firebase [Firebase]
-    Auth["Auth<br/>email · Google"]
-    FS["Firestore<br/>users/{uid}"]
-    CF["Cloud Functions (Option B)<br/>not deployed · Blaze only"]
-  end
-
-  Android --> kmp
-  Web -->|"Firebase JS SDK"| Auth
-  Web --> FS
-  Repos --> Auth
-  Repos --> FS
-  Web -. "callable (Option B accounts)" .-> CF
-  Repos -. "callable (Option B accounts)" .-> CF
-  CF -. "Admin SDK" .-> FS
-
-  FS --> Profile["profile · settings"]
-  FS --> Configs["configs/* (target, baseline, price)"]
-  FS --> Days["days/{date} — dated daily documents"]
-  FS --> Logs["logs/* (manual entries, legacy archives)"]
-  FS --> Meta["meta/profile (avatar)"]
-```
-
-### Data model
-
-Every count belongs to an explicit tracking date, decided at the moment it's
-written — never to a mutable "current session" bucket that could survive
-across a rollover if the app was closed, a timer didn't fire, or "close day"
-was never pressed.
-
-```
-users/{uid}                        profile + settings + lifetime rollup (rare writes)
-users/{uid}/configs/{id}           trackers — target, optional baseline, price
-users/{uid}/days/{YYYY-MM-DD}      counts + a stamped historical snapshot per
-                                    tracker (name/target/baseline/price as of
-                                    that day) + that day's financial credit.
-                                    Closing a day only marks it complete and
-                                    folds its credit into the profile rollup —
-                                    it never decides which date a count
-                                    belongs to.
-users/{uid}/logs/{id}              legacy ledger: manual backfill entries,
-                                    and pre-migration day archives
-users/{uid}/meta/profile           avatar — kept off the profile document so
-                                    a large, rarely-changing blob never rides
-                                    along on every counter tap
-```
-
-What the rules guarantee once a day is closed (see `validDayUpdate` in
-[`firestore.rules`](firestore.rules)):
-
-- **Frozen snapshot.** Any update that would change a closed day's stamped
-  `trackerSnapshots` is rejected, and a day can be deleted only during an
-  account wipe, so it can't be deleted and recreated instead (see
-  [SECURITY.md](SECURITY.md)). Changing a tracker's target today can never
-  retroactively change whether an old day was a success, and repricing a tracker
-  can never rewrite what an old day cost.
-- **Locked identity.** `status`, `date`, `foldedIntoLifetime` and
-  `legacyMigrationApplied` are one-way or identity-locked.
-- **Still editable by the owner.** `counts` and `aggregateCredit` stay writable
-  by the authenticated owner. The rules validate shape and bounds, but they do
-  not force writes through the application-layer `updateHistoricalDay` path.
-  That path also reconciles `lifetimeAggregates` on the profile by the delta, so
-  a direct Firestore write can bypass that reconciliation.
-- **Taps still count after closing.** Closing a day (with "Close Tracking Day",
-  or automatically by another device whose clock or time zone is ahead) does not
-  stop logging it. A +/− on a closed day updates its `counts` and
-  `aggregateCredit` from the day's snapshots and moves `lifetimeAggregates` by
-  the same delta. A tracker not yet logged that day is stamped from its current
-  config on its first tap, just as on an open day; existing stamps stay frozen.
-  (A tracker that has a count but no stamp, from before stamps existed, still
-  needs a manual entry in History.)
-  This applies to the current Spark (`LEGACY`) path; the undeployed Option B
-  callable still rejects closed days.
-
-Money saved and reduction are always computed against a tracker's **baseline**
-(an optional, separate "previous average" field), never against its target.
-Hitting a goal and reducing from a personal baseline are different claims and
-are never conflated.
-
-Accounts created before this schema keep working: a one-time, idempotent
-migration folds any leftover live counter state into the correct dated
-document (using the same day-start-hour rule "End day" always used), and
-moves the avatar out of the profile document, the first time an updated
-client opens the account.
-
-## Security & privacy
-
-See [SECURITY.md](SECURITY.md) for the full threat model and
-[PRIVACY.md](PRIVACY.md) for data handling and retention.
+## Architecture
 
 ```mermaid
 flowchart LR
-  Client["Signed-in client"] --> Key["API key restrictions<br/>package + SHA · HTTP referrer"]
-  Key --> Auth["Firebase Auth"]
-  Auth --> Rules["Firestore rules"]
+  subgraph Android["Android (Kotlin)"]
+    UI["composeApp<br/>Compose Multiplatform UI"]
+    KMP["shared (KMP)<br/>models · repositories · domain math"]
+    UI --> KMP
+  end
 
-  Rules --> Owner["request.auth.uid == userId"]
-  Rules --> Split["Settings vs mutation<br/>write-path split"]
-  Rules --> Shape["Schema + bounds<br/>on profile · configs · days · logs · meta"]
-  Rules --> Frozen["Closed days: existing stamps frozen;<br/>status one-way open→closed"]
-  Rules --> Writability["Closed days: counts/aggregateCredit<br/>writable by owner (rules-validated);<br/>updateHistoricalDay reconciles lifetimeAggs"]
-  Rules --> Deny["Default deny<br/>/{document=**}"]
+  subgraph Web["Web PWA (JavaScript)"]
+    React["React 19 + Vite<br/>components · hooks"]
+    JS["smokingCalculator.js<br/>hand-written port of the domain"]
+    React --> JS
+  end
+
+  Fixtures[["shared-tests/<br/>domain-fixtures.json"]]
+  Fixtures -. "contract tests" .-> KMP
+  Fixtures -. "contract tests" .-> JS
+
+  subgraph Firebase["Firebase (Spark plan)"]
+    Auth["Authentication"]
+    FS[("Cloud Firestore<br/>users/{uid}/…")]
+    Rules{{"Security Rules<br/>the authorization boundary"}}
+    Rules --- FS
+  end
+
+  KMP -->|"GitLive SDK<br/>transactions + listeners"| FS
+  React -->|"Firebase JS SDK<br/>transactions + listeners"| FS
+  KMP --> Auth
+  React --> Auth
 ```
 
-In short:
+**What is shared and what is not.**
 
-- Access is owner-only under `users/{uid}`, and everything else is denied by default.
-- Settings updates cannot touch counters, and counter/archive writes cannot touch identity or pricing.
-- A closed `days/{date}` document's `trackerSnapshots` can never be rewritten. Its `counts` and
-  `aggregateCredit` remain owner-writable within rule-validated shape and bounds (see [Data model](#data-model)).
-- Every write path is covered by rules tests that run against the real Firestore emulator in CI.
+- The Kotlin Multiplatform module `shared/` holds the models, repositories and domain
+  math. The Android UI calls it directly.
+- The web client cannot execute that Kotlin, so `webApp/src/utils/smokingCalculator.js`
+  is a hand-written JavaScript port.
+- The two are kept in step by **contract fixtures**, not by shared code:
+  [`shared-tests/domain-fixtures.json`](shared-tests/) holds semantic vectors (tracking
+  date, limit status, baseline savings, per-day credit, currency rounding) that both test
+  suites must satisfy.
+- Each client talks to Firestore directly. There is no server code in production.
 
-On Spark, increments are written directly by the client and no server re-checks them,
-so Firestore Security Rules are the primary boundary protecting cross-user isolation.
-A determined owner can still edit their own numbers. Stats are for self-tracking,
-not an audit trail.
+**Data model.** Every count belongs to an explicit day document:
 
-Engineering controls behind those claims:
+```
+users/{uid}                    profile, settings, lifetime totals
+users/{uid}/configs/{id}       trackers: name, daily target, optional baseline, price
+users/{uid}/days/{YYYY-MM-DD}  counts + a snapshot of each tracker's target/baseline/price that day
+users/{uid}/logs/{id}          manual backfill entries and pre-migration archives
+users/{uid}/meta/profile       avatar (kept off the hot profile document)
+```
 
-- **Immutable CI action pins** — every third-party GitHub Action is pinned to a
-  full 40-character commit SHA, enforced in CI by
-  [`.github/scripts/validate-action-pins.py`](.github/scripts/validate-action-pins.py).
-- **Reproducible installs** — CI installs with `npm ci` against a committed
-  lockfile, plus a dedicated lockfile-integrity check.
-- **Dependency auditing** — `npm run audit:prod` fails the build on any HIGH or
-  CRITICAL production advisory.
-- **Emulator-backed rule testing** — Firestore rules are tested against a real
-  Firestore emulator in CI, not mocked.
+## Technology decisions
 
-**On App Check (not used):** this project runs without Firebase App Check — no attestation provider, no token, and no enforcement on either client. That is a deliberate scope decision, not an oversight: the app is a single-user self-tracking tool on the Spark plan, and the authorization boundary is carried by **Firestore Security Rules** plus defense-in-depth **API key restrictions** (package + signing certificate on Android, HTTP referrer on web).
+- **Native Android with Kotlin and Compose.** On a phone, native lifecycle,
+  back-gesture handling and system integration matter more than sharing UI code with the
+  web. I wanted the Android app to feel like an Android app, not a wrapped website.
+- **Kotlin Multiplatform for the domain.** The arithmetic is where correctness matters
+  most, so I wrote it once in Kotlin with a large unit-test suite. That suite is the
+  reference implementation.
+- **React and Vite for the web, as a PWA.** The web client is a signed-in app over
+  Firestore, not a content site. Static files on Firebase Hosting, a service worker for
+  the offline shell, and no server runtime are all it needs.
+- **Firebase on the free Spark plan.** Authentication, Firestore realtime listeners and
+  Hosting cover the whole product with nothing to operate or pay for. The cost is that
+  Firestore Security Rules are the *only* enforcement point, so the rules are treated as
+  production code and tested against the emulator.
+- **No offline writes.** Every count is a Firestore transaction that reads before it
+  writes, and transactions need the network. I chose explicit "you're offline" feedback
+  over a queue that could replay onto the wrong day or the wrong account.
 
-The trade is explicit: without attestation, a modified client can still talk to Firestore as its own signed-in user (never as another user), and abuse resistance rests on API-key restrictions rather than on attestation. App Check can be added later as a separate, opt-in change — it would require registering the web reCAPTCHA Enterprise and Android Play Integrity providers, registering the production signing SHA-256, and observing verified-traffic metrics *before* enforcement; see [SETUP_GUIDE.md](SETUP_GUIDE.md) → "Adding App Check later (not currently used)". Until then there is nothing to enforce and nothing to misconfigure.
+## Engineering challenges
 
-## Platforms
+### Dates that survive midnight
 
-| Platform | Status |
+**Problem.** The first version kept a running "current session" counter and moved it
+into history when the day closed. If the app was closed over midnight, or a timer didn't
+fire, taps landed on the wrong day.
+
+**Decision.** In September 2026 I replaced it with **dated daily documents**. Each write
+computes its tracking date from the local clock *at the moment of the write*, applying
+the user's day-start hour. With a 6 AM start, a 2 AM tap belongs to yesterday.
+
+**Implementation.**
+
+- `getTrackingDate` exists in both languages and is pinned by contract vectors.
+- DST cases are covered by each platform's own tests.
+- Android refuses to write while the profile, and so the day-start hour, is still loading.
+- Old accounts are migrated once, idempotently, on first open.
+
+**Trade-off.** Each mutation does a little more work. In return, no shared clock state
+can drift.
+
+### History that cannot be rewritten
+
+**Problem.** If last month's spending were computed from *today's* price, repricing a
+tracker would silently rewrite history.
+
+**Decision.** The first time a tracker is used on a day, that day document stamps a
+snapshot of its target, baseline and price. Financial and goal calculations read the
+snapshot and never read the live config.
+
+**Implementation.** `firestore.rules` freezes existing snapshots once a day is closed. A
+day can only be deleted during an account wipe, so it can't be deleted and recreated
+with new values. The Firestore emulator suite tests these rules, including the denials.
+
+**Trade-off.** Counts on closed days stay editable by the owner, which is the intended
+correction path. The rules bound their shape but cannot recompute totals (see Security).
+
+### Two devices, one counter
+
+Taps are Firestore transactions on the day document, so concurrent increments from a
+phone and a browser converge instead of overwriting each other. The Android
+instrumentation suite runs 2, 10 and 25 concurrent increments against the emulator.
+
+There are two subtler cases:
+
+- a late tap on a day that another device has already closed, which must still move
+  lifetime totals by the right delta;
+- stale listeners after switching accounts. Every web hook keys on `uid`, and state is
+  cleared before the next account's listeners attach.
+
+### Two implementations of the same arithmetic
+
+**Problem.** Hand-mirrored code drifts slowly, for example when a rounding rule changes
+on one side only.
+
+**Implementation.** The 83 contract vectors in `shared-tests/` fail CI on both
+platforms if they disagree. Any new domain rule should come with a vector.
+
+**Trade-off.** It is still two implementations. The fixtures detect drift, they don't
+prevent it.
+
+### Infrastructure constraints, decided rather than inherited
+
+- **App Check.** I enabled it in July 2026 and found that enforcement broke sideloaded
+  Android installs. I then removed it from both clients rather than leave a
+  configured-but-unenforced control that looked like protection.
+- **Server-side money.** A trusted ledger for financial totals is written and tested in
+  [`functions/`](functions/), but it needs the paid Blaze plan, so it is **not
+  deployed**. Production stays on Spark with client-computed totals.
+
+Both trade-offs are documented in [SECURITY.md](SECURITY.md).
+
+## Quality engineering
+
+| Suite | What it protects |
 |---|---|
-| **Android** | Native app (Kotlin · Compose Multiplatform) — install the latest APK from [GitHub Releases](https://github.com/shareef01/tabakpp/releases/latest) |
-| **Web** | Installable PWA at [tabakpp.web.app](https://tabakpp.web.app) |
-| **iOS** | Not a release target. The Compose shell is present but shows an explicit unsupported gate (see [SETUP_GUIDE.md](SETUP_GUIDE.md)) |
+| Web unit (Vitest, 650 tests) | Components, hooks, services, domain math |
+| Contract (83 vectors, JS + Kotlin) | JS ⇄ Kotlin domain parity |
+| Firestore rules (205 tests, emulator) | Owner isolation, schema bounds, frozen history: allows *and* denials |
+| Kotlin shared + Compose UI (JVM/Robolectric) | Domain, repositories, view models, screens |
+| Android instrumentation (33 tests, emulator) | Real SDK against Auth/Firestore/Functions emulators |
+| PWA (27 scenarios, real Chromium) | Offline shell, update and stale-cache eviction, nothing lazy on first paint |
+| Accessibility (axe-core) | 4 views × 4 viewports, all 10 accents, 200% zoom reflow |
+| Functions (76 tests + emulator integration) | The undeployed trusted ledger |
 
-## Getting started
+Five required checks gate `main`: `web-and-rules`, `mobile`, `functions`, `test`
+(instrumentation) and `validate-action-pins`.
 
-Full Firebase, signing, and security-boundary notes: **[SETUP_GUIDE.md](SETUP_GUIDE.md)**
+A few practices I'd point to:
 
-### Prerequisites
+- **The instrumentation gate fails closed.** An early CI job reported green while the
+  Android test runner had crashed. The JUnit results are now parsed by a gate that
+  rejects missing, stale or inconsistent results, and the gate has its own test suite.
+- **Releases cannot happen by accident.** The release workflow runs only on manual
+  dispatch, behind a protected environment with a required reviewer. Hosting and rules
+  deploys are manual. The instrumentation suite refuses to run against any Firebase
+  project except the demo one.
+- **Bugs get regression tests.** A test that fails before the fix and passes after
+  becomes part of the suite.
 
-| For | You need |
-|---|---|
-| **Web** | Node **24.21.0** ([`.nvmrc`](.nvmrc)) and npm **10.9.8** (pinned via `packageManager`) |
-| **Android** | JDK 17+ and Android Studio, plus `google-services.json` (see [SETUP_GUIDE.md](SETUP_GUIDE.md)) |
-| **Firebase tooling** | [Firebase CLI](https://firebase.google.com/docs/cli) — only needed for the local Firestore emulator / rules tests |
+Full audit history: [`docs/`](docs/). The most recent one is
+[`docs/audit-2026-12-08/`](docs/audit-2026-12-08/README.md).
 
-### Web
+## Security and privacy
 
-```bash
-cd webApp
-npm ci          # reproducible install from the committed lockfile
-npm run dev     # Vite dev server
-```
+- All data lives under `users/{uid}`, and every rule requires `request.auth.uid == userId`.
+  Everything else is denied by default.
+- Rules validate the shape and bounds of every write, and freeze closed-day snapshots.
+- **What rules cannot do:** recompute money. An account owner can edit their own totals.
+  For a self-tracking tool that is an accepted trade-off. Another user's data is never
+  reachable.
+- The Firebase client config is public by design. API-key restrictions limit casual
+  reuse, but they are not authorization and not a substitute for App Check, which this
+  project does not use.
+- The web app keeps Firestore data in memory only, not IndexedDB. Android disables
+  backups. No analytics, no ads, no third-party trackers.
 
-Copy `webApp/.env.example` to `webApp/.env.local` and fill in your Firebase web
-app config before the app will render, or preview the interactive synthetic-data
-demo without any Firebase account:
+Details: [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md)
 
-```bash
-cd webApp
-npm run build:demo && npm run preview
-```
+## Lessons and trade-offs
 
-```bash
-npm run build        # production build -> webApp/dist
-npm run lint         # ESLint
-npm run audit:prod   # production dependency audit (fails on HIGH/CRITICAL)
-```
-
-### Android
-
-Open the repository in Android Studio and run the `androidApp` configuration after
-adding `google-services.json`, or install a signed APK from
-[GitHub Releases](https://github.com/shareef01/tabakpp/releases/latest).
-
-```bash
-./gradlew :androidApp:assembleDebug
-```
-
-## Testing
-
-| Suite | Command | Protects |
-|---|---|---|
-| Unit + coverage | `npm run coverage` | Web app behavior and domain math |
-| Cross-platform contract | `npm run test:contract` | Semantic parity between the JS and Kotlin ports of the domain math |
-| Firestore rules | `npm run test:rules` | Real authorization rules, executed against the Firestore emulator |
-| PWA offline + freshness | `npm run test:pwa` (after `npm run build`) | Offline navigation and deploy freshness of the production build |
-| Accessibility | `npm run test:a11y` | axe-core over 4 viewports × 4 views, per-accent contrast, and 200% zoom reflow — exits non-zero on any violation |
-| Kotlin unit | `./gradlew :shared:testDebugUnitTest :composeApp:testDebugUnitTest` | KMP domain math, repositories, view models, Compose UI (includes the Kotlin side of the contract fixtures) |
-| Android app unit | `./gradlew :androidApp:testDebugUnitTest` | App-level JVM policy tests (reduced-motion signal); runs in the `mobile` CI job |
-| Cloud Functions | `cd functions && npm test` | Option B financial math and input validation |
-| Functions integration | see the `functions` job in [`ci.yml`](.github/workflows/ci.yml) | Option B callables end-to-end against the Auth/Firestore/Functions emulators |
-| Android instrumentation | `./gradlew :androidApp:connectedDebugAndroidTest` | Android/KMP behavior against a real emulator |
-
-The `npm run …` commands run from `webApp/`.
-
-The contract fixtures in [`shared-tests/`](shared-tests/) are the important one:
-the JS and Kotlin domain implementations are hand-mirrored rather than code-shared,
-so a shared set of semantic vectors is what catches drift between them. See
-[shared-tests/README.md](shared-tests/README.md).
-
-The rules suite boots a local Firestore emulator, so no live Firebase project is
-needed (`cd webApp && npm run test:rules`; requires the Firebase CLI).
-
-Android instrumentation runs in CI for every pull request and every push to
-`main`, and preserves emulator logs, logcat, and per-run test metadata as a
-downloadable artifact for each attempt — including failed ones.
+- **Most of the bugs were time bugs.** "Today" changes meaning with time zones, DST, a
+  custom day start, and a phone that stayed closed overnight. Deriving the date at write
+  time removed a whole class of problems.
+- **Contract fixtures beat good intentions.** Once two languages implement the same
+  rules, a shared test vector is the cheapest way to keep them honest.
+- **A green check must mean something.** The fail-closed test gate was worth more than
+  adding tests.
+- **Not deploying is a decision too.** The trusted backend is implemented and tested.
+  Choosing not to pay for it, and documenting what that costs, was the right call for a
+  personal app.
+- **Colour is information.** A red accent on a positive number, or a green zero-day
+  streak, reads as feedback the user didn't earn. In this kind of app, presentation is
+  part of correctness.
 
 ## Project status
 
-Maintained as a personal-use application. Releases are cut from `main` by a manual
-workflow that runs the full validation suite and is gated on a required reviewer.
+- **Published:** [v1.0.22](https://github.com/shareef01/tabakpp/releases/latest) (Android
+  APK with checksum) and the web app at [tabakpp.web.app](https://tabakpp.web.app).
+- **Release candidate:** v1.0.23, prepared and verified locally, **not yet published**
+  (see the [audit](docs/audit-2026-12-08/README.md) and the
+  [release notes](.github/release-notes/v1.0.23.md)).
+- **Platforms:** Android (minSdk 26) and modern browsers. iOS is not a target: the
+  Compose shell shows an explicit "unsupported" screen.
+- **Known limitations:** logging needs a connection; up to 8 trackers; euros only;
+  totals are owner-editable on the Spark plan.
 
-- **Current release:** [v1.0.22](https://github.com/shareef01/tabakpp/releases/latest) — Android APK with checksum, plus the web PWA at [tabakpp.web.app](https://tabakpp.web.app)
-- **Deployed:** Firebase Authentication, Cloud Firestore (rules-enforced), Firebase Hosting — Spark plan, no billing
-- **Not deployed:** the Option B Cloud Functions (Blaze-only) and App Check (see [SECURITY.md](SECURITY.md))
-- **Engineering record:** [`docs/audits/PRODUCT_AUDIT.md`](docs/audits/PRODUCT_AUDIT.md) holds the full product, UI/UX, responsive, and cross-platform audit; [`docs/audit-2026-11-16.md`](docs/audit-2026-11-16.md) and [`docs/REPOSITORY_AUDIT.md`](docs/REPOSITORY_AUDIT.md) hold prior security/engineering audits; [`docs/PORTFOLIO_CASE_STUDY.md`](docs/PORTFOLIO_CASE_STUDY.md) explains the architecture and trade-offs as an interview-style case study
+## Technical documentation
 
-## Roadmap
+| Document | Contents |
+|---|---|
+| [SETUP_GUIDE.md](SETUP_GUIDE.md) | Local setup, Firebase configuration, emulators, signing, staging |
+| [docs/PORTFOLIO_CASE_STUDY.md](docs/PORTFOLIO_CASE_STUDY.md) | Longer engineering case study |
+| [docs/financial-semantics.md](docs/financial-semantics.md) | Spend, savings and baseline rules |
+| [docs/migration-and-recovery.md](docs/migration-and-recovery.md) | Schema migrations and recovery |
+| [shared-tests/README.md](shared-tests/README.md) | Contract fixture format |
+| [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md) | Threat model, data handling |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Invariants a change must not break |
 
-1. **Android UI & AGP 10 modernization** — Migrate KMP Android library targets from `com.android.library` to `com.android.kotlin.multiplatform.library` and remove legacy `android.builtInKotlin=false` / `android.newDsl=false` flags ahead of AGP 10.
-2. **Multi-currency support** — Configurable currency code and locale formatting across both Web and KMP domain layers.
-3. **Offline write queue exploration** — Evaluate optimistic offline queueing semantics without weakening dated-day rollover guarantees.
-4. **Optional Blaze / Option B activation** — Deploy the tested Cloud Functions boundary if multi-user or tamper-resistant audit trails are ever required.
+Quick start: the web demo with synthetic data needs no Firebase account.
 
-## Known limitations
-
-- **Logging needs a network connection** on both the web app and Android: counts are
-  written in Firestore transactions, which do not queue offline. The PWA shell still
-  opens offline.
-- **Up to 8 trackers** at once.
-- **Amounts are shown in euros.** There is no currency setting.
-- **Totals are client-computed and owner-editable.** On the Firebase Spark plan the
-  rules validate shape and ownership but cannot recompute spend/savings aggregates,
-  so an account owner can rewrite their own totals. The Option B Cloud Functions in
-  `functions/` move this to a trusted server but are not deployed.
-
-## Repository structure
-
+```bash
+cd webApp && npm ci && npm run build:demo && npx vite preview --config vite.screenshot.config.js
 ```
-tabakpp/
-├── webApp/            React 19 PWA (Vite, Tailwind, Vitest, Firebase JS SDK)
-├── shared/            Kotlin Multiplatform: models, serializers, repositories
-├── composeApp/        Compose Multiplatform UI shared across targets
-├── androidApp/        Android application module
-├── iosApp/            iOS shell — intentionally a non-release "unsupported" gate
-├── functions/         Option B Cloud Functions (written and CI-tested, not deployed)
-├── shared-tests/      Cross-platform domain contract fixtures (JS ⇄ Kotlin)
-├── docs/              Financial semantics, migration/recovery, release-hardening notes
-├── assets/screenshots/ README showcase images and per-theme captures
-├── scripts/           Android screenshot capture, showcase builder, staging migration CLI (web: webApp/scripts)
-├── .github/           Workflows, CI guard scripts, release notes
-│   ├── workflows/     ci.yml · android-integration.yml · release-android.yml
-│   └── scripts/       action-pin, lockfile and release-safety validators (+ self-tests)
-├── firestore.rules    Authorization + validation (the primary security boundary)
-├── firebase.json      Production config: rules, hosting, Firestore/Auth emulators (run firebase from the repo root)
-├── firebase.functions.json  Experimental Option B config: functions + their emulator (deploy blocked by a guard)
-└── build.gradle.kts · settings.gradle.kts · gradle/libs.versions.toml
-```
-
-## Development notes
-
-**Firestore gRPC dependency override.** `webApp/package.json` carries a scoped
-npm override pinning the Node-only `@grpc/grpc-js` dependency of
-`@firebase/firestore` to a patched release, because released Firestore currently
-declares a range that cannot reach one. It keeps the production dependency audit
-green. Remove it once a released `@firebase/firestore` range resolves to a
-non-vulnerable gRPC release without an override — upstream tracking lives at
-[firebase/firebase-js-sdk#10400](https://github.com/firebase/firebase-js-sdk/issues/10400).
-
-**Node and npm are pinned, not merely recommended.** `.nvmrc` and the
-`packageManager` field exist so local runs and CI resolve the same dependency
-tree; changing either will produce a lockfile diff.
-
-## Contributing
-
-External contributions are welcome through pull requests. For anything touching
-security rules, data-model semantics, or CI, please open an issue first so the
-approach can be discussed — those areas carry invariants that are easy to break
-silently.
-
-Read **[CONTRIBUTING.md](CONTRIBUTING.md)** before your first PR: it lists the
-eight invariants a change must not break, the exact commands to run, and why
-hooks key on the user's `uid` rather than the `user` object.
-
-By contributing you agree that your work is licensed under the [MIT License](LICENSE).
 
 ## License
 
 [MIT](LICENSE) © 2026 shareef01
-
-## Author
-
-Created and maintained by [@shareef01](https://github.com/shareef01).
