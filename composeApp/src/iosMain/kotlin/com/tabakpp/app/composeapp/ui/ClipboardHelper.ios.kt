@@ -1,9 +1,10 @@
 package com.tabakpp.app.composeapp.ui
 
-/**
- * iOS stub: clipboard copy is not yet implemented.
- * The Ready state shows a notification; full UIPasteboard integration TBD.
- */
-actual fun copyToClipboard(context: Any, text: String, label: String) {
-    // iOS: not yet implemented — no-op for now
-}
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import platform.UIKit.UIPasteboard
+
+/** iOS clipboard: copies text to the general pasteboard. */
+@Composable
+actual fun rememberClipboardCopier(): (text: String, label: String) -> Unit =
+    remember { { text, _ -> UIPasteboard.generalPasteboard.string = text } }

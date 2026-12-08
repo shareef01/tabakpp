@@ -1,7 +1,11 @@
 package com.tabakpp.app.composeapp.ui
 
+import androidx.compose.runtime.Composable
+
 /**
- * Platform clipboard helper — copies [text] to the system clipboard.
- * Android uses ClipboardManager; iOS uses UIPasteboard.
+ * Platform clipboard helper. Returns a function that copies `text` to the
+ * system clipboard under `label`. Android uses ClipboardManager; iOS uses
+ * UIPasteboard (which has no label).
  */
-expect fun copyToClipboard(context: Any, text: String, label: String)
+@Composable
+expect fun rememberClipboardCopier(): (text: String, label: String) -> Unit
