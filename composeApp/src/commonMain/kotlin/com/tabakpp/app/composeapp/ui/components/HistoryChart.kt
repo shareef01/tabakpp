@@ -163,7 +163,7 @@ fun HistoryChart(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = dailyTotals.first().date.takeLast(5),
+                        text = SmokingCalculator.formatDateDisplay(dailyTotals.first().date),
                         style = TabakTypography.labelSmall.copy(fontSize = 10.sp),
                         color = TextMuted
                     )

@@ -311,11 +311,13 @@ fun TrackerCard(
             if (reduction != null) {
                 Text(
                     text = "${reduction.avoided.toInt()} UNDER BASELINE",
+                    // Neutral and >= 11sp: the accent (red by default) read as a
+                    // warning for what is a reduction, and 9sp was below a legible size.
                     style = TabakTypography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        fontSize = 9.sp,
-                        color = accentColor.copy(alpha = 0.8f)
+                        letterSpacing = 0.8.sp,
+                        fontSize = 11.sp,
+                        color = TextMuted
                     ),
                     maxLines = 1
                 )

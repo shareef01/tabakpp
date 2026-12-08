@@ -1,7 +1,7 @@
 {
   "name": "tabakpp",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.23",
   "packageManager": "npm@10.9.8",
   "type": "module",
   "scripts": {

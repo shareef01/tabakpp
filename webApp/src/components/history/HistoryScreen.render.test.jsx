@@ -115,3 +115,34 @@ describe('HistoryScreen — session log paging', () => {
     expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull();
   });
 });
+
+describe('HistoryScreen — today vs yesterday readout', () => {
+  const YESTERDAY = '2026-07-19';
+  const withYesterday = [
+    ...dayDocs,
+    {
+      date: YESTERDAY,
+      counts: { cig: 9 },
+      trackerSnapshots: { cig: { target: 10, baseline: 15, unitPrice: 1, type: 'CIGARETTE' } },
+      status: 'closed',
+    },
+  ];
+
+  it('shows today as "so far" next to yesterday, never as a coloured improvement delta', () => {
+    const { container } = renderHistory({ dayDocs: withYesterday });
+    const summary = screen.getByLabelText('Today compared with yesterday');
+    expect(summary.textContent).toContain('Today so far');
+    expect(summary.textContent).toContain('Yesterday');
+    expect(summary.textContent).toContain('9');
+    // A partial day must not read as "-6 vs yesterday" in green every morning.
+    expect(container.textContent).not.toMatch(/vs yesterday/);
+    expect(summary.querySelector('.text-emerald-400')).toBeNull();
+  });
+
+  it('marks an unrecorded yesterday as not recorded instead of zero', () => {
+    renderHistory();
+    const summary = screen.getByLabelText('Today compared with yesterday');
+    expect(screen.getByLabelText('not recorded')).toBeTruthy();
+    expect(summary.textContent).toContain('—');
+  });
+});

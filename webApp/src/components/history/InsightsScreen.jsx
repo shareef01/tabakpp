@@ -27,7 +27,7 @@ const MonthTrendTooltip = ({ active, payload }) => {
       </p>
       {entry.unknownEconomics && <p className="text-[11px] text-neutral-400">Some historical money is unknown.</p>}
       {entry.hasBaseline && (
-        <p className="mt-0.5 text-[11px] text-accent">
+        <p className="mt-0.5 text-[11px] text-neutral-300">
           {SmokingCalculator.formatCurrency(entry.baselineSaved)} saved vs baseline
         </p>
       )}
@@ -192,7 +192,7 @@ export const InsightsScreen = React.memo(({
                 )}
               </div>
               {insightData.currentMonthMtd.hasBaseline && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-accent/12 text-accent border border-accent/25">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white/[0.06] text-neutral-300 border border-white/[0.1]">
                   Baseline active
                 </span>
               )}
@@ -216,7 +216,7 @@ export const InsightsScreen = React.memo(({
               {insightData.currentMonthMtd.hasBaseline && (
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[11px] font-medium text-neutral-400">Saved</span>
-                  <span className="text-xl font-bold tabular-nums text-accent">
+                  <span className="text-xl font-bold tabular-nums text-white">
                     {SmokingCalculator.formatCurrency(insightData.currentMonthMtd.baselineSaved)}
                   </span>
                 </div>
@@ -310,8 +310,11 @@ export const InsightsScreen = React.memo(({
                     {month.units} <span className="text-xs font-medium text-neutral-400">units</span>
                   </span>
                   {month.hasBaseline && (
-                    <span className="text-xs font-semibold text-accent tabular-nums">
-                      {SmokingCalculator.formatCurrency(month.baselineSaved)}
+                    // Labelled, and not in the accent (red by default): an
+                    // unlabelled red amount read as money spent, not saved.
+                    <span className="text-xs font-semibold text-neutral-300 tabular-nums">
+                      {SmokingCalculator.formatCurrency(month.baselineSaved)}{' '}
+                      <span className="font-medium text-neutral-400">saved</span>
                     </span>
                   )}
                 </div>

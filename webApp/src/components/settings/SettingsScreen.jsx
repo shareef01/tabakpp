@@ -81,14 +81,14 @@ const TYPE_LABELS = {
 export const ProtocolListItem = React.memo(({ config, idx, total, onReo, onEdit, onDel }) => {
   const typeLabel = TYPE_LABELS[config.type] || 'Tracker';
   return (
-    <div className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl bg-bg-elevated/60 border border-white/[0.07] hover:border-white/[0.12] transition-colors">
+    <div className="flex items-center gap-1.5 sm:gap-2.5 w-full px-2 sm:px-3 py-2.5 rounded-xl bg-bg-elevated/60 border border-white/[0.07] hover:border-white/[0.12] transition-colors">
       <div className="flex flex-col shrink-0">
         <button
           type="button"
           onClick={() => onReo(config.id, 'up')}
           disabled={idx === 0}
           aria-label={`Move ${config.name} up`}
-          className="min-w-11 min-h-11 w-11 h-11 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/[0.07] outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-20 disabled:pointer-events-none transition-colors touch-manipulation"
+          className="min-w-9 min-h-11 w-9 h-11 sm:min-w-11 sm:w-11 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/[0.07] outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-20 disabled:pointer-events-none transition-colors touch-manipulation"
         >
           <ArrowUp size={14} strokeWidth={2.25} />
         </button>
@@ -97,13 +97,15 @@ export const ProtocolListItem = React.memo(({ config, idx, total, onReo, onEdit,
           onClick={() => onReo(config.id, 'down')}
           disabled={idx === total - 1}
           aria-label={`Move ${config.name} down`}
-          className="min-w-11 min-h-11 w-11 h-11 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/[0.07] outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-20 disabled:pointer-events-none transition-colors touch-manipulation"
+          className="min-w-9 min-h-11 w-9 h-11 sm:min-w-11 sm:w-11 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/[0.07] outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-20 disabled:pointer-events-none transition-colors touch-manipulation"
         >
           <ArrowDown size={14} strokeWidth={2.25} />
         </button>
       </div>
 
-      {/* Two-line stack gives the full tracker name generous room without truncating */}
+      {/* Two-line stack gives the full tracker name room without truncating. The
+          controls are a little narrower below `sm` (still 36-40 x 44 px targets)
+          because at 320px the name column was ~70px and "Cigarettes" broke mid-word. */}
       <div className="flex flex-col gap-1 min-w-0 flex-1">
         <span className="text-sm font-semibold text-white leading-snug break-words" title={config.name}>
           {config.name}
@@ -132,7 +134,7 @@ export const ProtocolListItem = React.memo(({ config, idx, total, onReo, onEdit,
           type="button"
           onClick={() => onEdit(config)}
           aria-label={`Edit ${config.name}`}
-          className="flex items-center justify-center min-w-11 min-h-11 w-11 h-11 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-colors touch-manipulation"
+          className="flex items-center justify-center min-w-10 min-h-11 w-10 h-11 sm:min-w-11 sm:w-11 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.08] outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-colors touch-manipulation"
         >
           <Edit2 size={15} strokeWidth={2.2} />
         </button>
@@ -140,7 +142,7 @@ export const ProtocolListItem = React.memo(({ config, idx, total, onReo, onEdit,
           type="button"
           onClick={() => onDel(config.id)}
           aria-label={`Delete ${config.name}`}
-          className="flex items-center justify-center min-w-11 min-h-11 w-11 h-11 rounded-lg text-neutral-400 hover:text-rose-400 hover:bg-rose-500/12 outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-colors touch-manipulation"
+          className="flex items-center justify-center min-w-10 min-h-11 w-10 h-11 sm:min-w-11 sm:w-11 rounded-lg text-neutral-400 hover:text-rose-400 hover:bg-rose-500/12 outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-colors touch-manipulation"
         >
           <Trash2 size={15} strokeWidth={2.2} />
         </button>

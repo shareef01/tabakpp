@@ -83,6 +83,13 @@ function build(label) {
   const html = fs.readFileSync(path.join(destination, 'index.html'), 'utf8');
   const entry = html.match(/src="(\/assets\/index-[^"]+\.js)"/)[1];
   evidence.builds[label] = { directory: destination, entry };
+  // First paint must not pull lazy-only code. Rolldown once grouped clsx (also
+  // used by the app shell) into the recharts chunk, so index.html preloaded all
+  // of recharts (~108 kB gzip) for the Track screen.
+  const eager = [...html.matchAll(/\/assets\/([\w.-]+)\.js/g)].map(match => match[1]);
+  for (const lazyOnly of ['recharts', 'heic2any', 'firebase-functions']) {
+    assert(!eager.some(name => name.startsWith(`${lazyOnly}-`)), `${lazyOnly} must not load on first paint (eager: ${eager.join(', ')})`);
+  }
   return destination;
 }
 

@@ -207,7 +207,7 @@ fun HistoryScreen(
                             MetricBlock(
                                 value = "${metrics?.streak ?: 0}",
                                 label = if (metrics?.streak == 1) "day" else "days",
-                                subLabel = "STREAK",
+                                subLabel = "GOAL STREAK",
                                 icon = Icons.Default.Whatshot,
                                 modifier = Modifier.weight(1f)
                             )
@@ -523,7 +523,7 @@ fun LogItem(
             Column(modifier = Modifier.weight(1f)) {
                 val totalUnits = log.counts.values.sum().toInt()
                 Text(
-                    text = "$totalUnits UNITS LOGGED",
+                    text = "$totalUnits ${if (totalUnits == 1) "UNIT" else "UNITS"} LOGGED",
                     style = TabakTypography.bodyLarge.copy(fontWeight = FontWeight.Black),
                     color = TextPrimary
                 )
