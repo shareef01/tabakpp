@@ -294,11 +294,10 @@ Details: [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md)
 
 ## Project status
 
-- **Published:** [v1.0.22](https://github.com/shareef01/tabakpp/releases/latest) (Android
+- **Published:** [v1.0.24](https://github.com/shareef01/tabakpp/releases/latest) (Android
   APK with checksum) and the web app at [tabakpp.web.app](https://tabakpp.web.app).
-- **Release candidate:** v1.0.23, prepared and verified locally, **not yet published**
-  (see the [audit](docs/audit-2026-12-08/README.md) and the
-  [release notes](.github/release-notes/v1.0.23.md)).
+  See the [release notes](.github/release-notes/v1.0.24.md); v1.0.23 shipped the
+  fixes from the [December 2026 audit](docs/audit-2026-12-08/README.md).
 - **Platforms:** Android (minSdk 26) and modern browsers. iOS is not a target: the
   Compose shell shows an explicit "unsupported" screen.
 - **Known limitations:** logging needs a connection; up to 8 trackers; euros only;
