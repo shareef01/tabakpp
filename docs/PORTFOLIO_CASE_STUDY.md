@@ -4,10 +4,10 @@ A cross-platform tobacco-use tracker built to be genuinely used, not demonstrate
 one product, a native Android client and an installable web PWA, sharing domain logic
 and a Firebase backend, on the free tier.
 
-Everything below describes the implementation as it exists in this repository at the
-`v1.0.23` release candidate (audited 8 December 2026; the last published release is
-`v1.0.22`). No usage figures, team sizes or business outcomes are claimed. There are
-none to claim: this is a personal project with a single maintainer.
+Everything below describes the implementation as it exists in this repository at
+`v1.0.24` (8 December 2026; the audit behind `v1.0.23` ran the same day). No usage
+figures, team sizes or business outcomes are claimed. There are none to claim: this is a
+personal project with a single maintainer.
 
 ## See it
 
@@ -189,7 +189,7 @@ The audit was a reminder that "all tests green" and "correct" are different clai
   "improvement", a 0-day streak in success green, and savings in the red accent were all
   numerically right and still misleading. Colour now has one rule on both clients.
 
-## Capabilities (v1.0.23 RC)
+## Capabilities (v1.0.24)
 
 Dated counts with undo · per-tracker daily limits and burn-down · spend, savings and
 streak analytics with an optional personal baseline · editable and backfillable history
