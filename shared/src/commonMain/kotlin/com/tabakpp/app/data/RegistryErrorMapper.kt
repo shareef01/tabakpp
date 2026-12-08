@@ -119,14 +119,14 @@ object RegistryErrorMapper {
         val causeChain = buildString {
             var cause: Throwable? = throwable
             while (cause != null) {
-                append(cause.javaClass.name)
+                append(cause.className())
                 cause = cause.cause
                 if (cause != null) append(" -> ")
             }
         }
         return ErrorDiagnostics(
             operation = operation,
-            exceptionClass = throwable.javaClass.name,
+            exceptionClass = throwable.className(),
             firestoreCode = firestoreCode,
             message = throwable.message,
             causeChain = causeChain,
@@ -137,3 +137,7 @@ object RegistryErrorMapper {
         )
     }
 }
+
+/** Class name without `javaClass`, which exists only on the JVM (shared code also targets iOS). */
+private fun Throwable.className(): String =
+    this::class.qualifiedName ?: this::class.simpleName ?: "Throwable"
