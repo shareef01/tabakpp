@@ -114,6 +114,13 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: robolectric-${{ runner.os }}-
+      # Kotlin/Native toolchain for the iOS compile check at the end of this job.
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
       - name: Create compile-only Firebase configuration
         run: |
           cat > androidApp/google-services.json <<'JSON'
@@ -176,6 +183,13 @@ jobs:
       # staging-specific tasks in a fresh JVM.
       - name: Build Android staging variant
         run: bash .github/scripts/gradle-retry.sh mobile-staging :androidApp:assembleStaging --no-daemon
+      # :shared and :composeApp also declare iOS targets, and nothing else
+      # builds them, so JVM-only APIs (javaClass, toSortedSet, LocalContext)
+      # once slipped into common code unnoticed. Compiling the iOS klibs needs
+      # no Xcode; linking the framework still needs macOS. One target covers
+      # both: iosArm64 and iosSimulatorArm64 share commonMain and iosMain.
+      - name: Compile shared and Compose code for iOS
+        run: bash .github/scripts/gradle-retry.sh mobile-ios-compile :shared:compileKotlinIosSimulatorArm64 :composeApp:compileKotlinIosSimulatorArm64 --no-daemon
 
   web-and-rules:
     runs-on: ubuntu-latest
