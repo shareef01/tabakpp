@@ -108,18 +108,28 @@ export default defineConfig({
         // Split heavy third-party libs out of the main entry chunk so they
         // download in parallel and cache independently of app code. Recharts
         // stays isolated so it only loads with the lazy History screen.
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          if (id.includes('heic2any')) return 'heic2any';
-          // Option-B callables only (trustedFinancial.js, dynamic import): kept
-          // out of the always-loaded firebase chunk and out of the precache.
-          if (id.includes('/@firebase/functions/') || id.includes('/firebase/functions/')) return 'firebase-functions';
-          if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'firebase';
-          if (id.includes('/recharts/') || id.includes('/d3-') || id.includes('/victory-')) return 'recharts';
-          if (id.includes('/framer-motion/') || id.includes('/motion-dom/') || id.includes('/motion-utils/')) return 'framer';
-          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'react';
-          return 'vendor';
-        }
+        //
+        // Rolldown groups (not the legacy manualChunks callback): a group also
+        // captures its modules' dependencies, so with manualChunks the clsx
+        // that recharts shares with the app shell's cn() ended up in the
+        // recharts chunk and the eager Common chunk preloaded all of recharts
+        // (~108 kB gzip) on first paint. Higher priority claims a module first.
+        codeSplitting: {
+          groups: [
+            { name: 'heic2any', test: /node_modules[\\/]heic2any/, priority: 100 },
+            // Option-B callables only (trustedFinancial.js, dynamic import): kept
+            // out of the always-loaded firebase chunk and out of the precache.
+            // Listed after `firebase` in priority so the shared @firebase/* core
+            // (app, component, util) stays in the eager firebase chunk.
+            { name: 'firebase-functions', test: /node_modules[\\/](@firebase[\\/]functions|firebase[\\/]functions)[\\/]/, priority: 85 },
+            { name: 'ui-utils', test: /node_modules[\\/](clsx|tailwind-merge)[\\/]/, priority: 80 },
+            { name: 'firebase', test: /node_modules[\\/](firebase|@firebase)[\\/](?!functions[\\/])/, priority: 90 },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 60 },
+            { name: 'framer', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/, priority: 50 },
+            { name: 'recharts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-[^\\/]+)[\\/]/, priority: 40 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 10 },
+          ],
+        },
       }
     }
   }
