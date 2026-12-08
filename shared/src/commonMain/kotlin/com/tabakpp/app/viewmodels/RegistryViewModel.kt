@@ -604,7 +604,7 @@ class RegistryViewModel(
             fun resolve(date: String): DateFinancial = FinancialReadModel.resolveDateFinancial(
                 fin.mode, byDate[date], dayDates.contains(date) || logDates.contains(date)
             )
-            val dates = (byDate.keys + dayDates + logDates).toSortedSet()
+            val dates = (byDate.keys + dayDates + logDates).sorted()
             CanonicalFinancials(
                 mode = fin.mode,
                 today = resolve(act.trackingDay),

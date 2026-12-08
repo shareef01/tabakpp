@@ -125,7 +125,7 @@ object ExportBuilder {
         val byDate = ledgers.associateBy { it.date }
         val dayDates = days.map { it.date }.toSet()
         val logDates = logs.map { it.logDate }.toSet()
-        val dates = (byDate.keys + dayDates + logDates).toSortedSet()
+        val dates = (byDate.keys + dayDates + logDates).sorted()
         val resolved = dates.map { date ->
             date to FinancialReadModel.resolveDateFinancial(mode, byDate[date], date in dayDates || date in logDates)
         }

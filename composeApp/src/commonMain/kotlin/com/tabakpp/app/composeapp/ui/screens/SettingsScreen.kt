@@ -31,11 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tabakpp.app.composeapp.theme.*
-import com.tabakpp.app.composeapp.ui.copyToClipboard
+import com.tabakpp.app.composeapp.ui.rememberClipboardCopier
 import com.tabakpp.app.composeapp.ui.rememberExportFileSaver
 import com.tabakpp.app.composeapp.ui.components.AvatarIdentityBadge
 import com.tabakpp.app.composeapp.ui.components.ConfirmModal
@@ -1086,7 +1085,7 @@ fun ExportDataSection(
     onSaveError: (String) -> Unit,
     accentColor: Color
 ) {
-    val context = LocalContext.current
+    val copyToClipboard = rememberClipboardCopier()
     val fileSaver = rememberExportFileSaver { success: Boolean, error: String? ->
         if (success) {
             onClear()
@@ -1243,7 +1242,7 @@ fun ExportDataSection(
                         Spacer(modifier = Modifier.height(12.dp))
                         Surface(
                             onClick = {
-                                copyToClipboard(context, content, "Export (${format.name})")
+                                copyToClipboard(content, "Export (${format.name})")
                                 onClear()
                             },
                             modifier = Modifier
