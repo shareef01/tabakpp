@@ -94,9 +94,12 @@ describe('MetricBanner tracking streak', () => {
     expect(goal.className).not.toContain('text-accent');
   });
 
-  it('colours Remaining by the day state: accent under, amber at, danger over', () => {
+  it('colours Remaining by the day state: neutral under, amber at, danger over', () => {
+    // Neutral under target (matches Android): the default accent is red, which
+    // read as a warning on a day that is still within target.
     const { rerender } = render(<MetricBanner m={makeMetrics({ count: 7, limit: 20 })} onEndDay={vi.fn()} />);
-    expect(screen.getByText('13').className).toContain('text-accent');
+    expect(screen.getByText('13').className).toContain('text-white');
+    expect(screen.getByText('13').className).not.toContain('text-accent');
 
     rerender(<MetricBanner m={makeMetrics({ count: 20, limit: 20 })} onEndDay={vi.fn()} />);
     expect(screen.getByText('0').className).toContain('text-amber-300');

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { TrendingUp, TrendingDown, Minus, Wallet, Edit2, Trash2, Plus, PiggyBank, HeartPulse, Info } from 'lucide-react';
+import { TrendingUp, Wallet, Edit2, Trash2, Plus, PiggyBank, HeartPulse, Info } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
 } from 'recharts';
@@ -305,8 +305,7 @@ export const HistoryScreen = React.memo(({
     const nowVal = chartData[chartData.length - 1]?.val ?? 0;
     const prevVal = prior.length ? prior[prior.length - 1].val : null;
     const peak = chartData.reduce((max, p) => Math.max(max, p.val || 0), 0);
-    const delta = prevVal == null ? null : nowVal - prevVal;
-    return { nowVal, prevVal, peak, delta };
+    return { nowVal, prevVal, peak };
   }, [chartData]);
 
   const closedDayRows = useMemo(
@@ -321,12 +320,6 @@ export const HistoryScreen = React.memo(({
   const visibleLogs = useMemo(() => allRows.filter((log) => !hiddenLogIds.has(log.id)), [allRows, hiddenLogIds]);
   const shownLogs = visibleLogs.slice(0, shownLogCount);
   const hiddenLogCount = visibleLogs.length - shownLogs.length;
-
-  const TrendIcon = velocityStats.delta == null || velocityStats.delta === 0
-    ? Minus
-    : velocityStats.delta > 0
-      ? TrendingUp
-      : TrendingDown;
 
   const prefersReducedMotion = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
@@ -407,29 +400,23 @@ export const HistoryScreen = React.memo(({
                 </h2>
               </div>
 
-              <div className="flex flex-col items-end gap-0.5 shrink-0">
-                <span className="text-[11px] font-medium text-neutral-400">Today</span>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl sm:text-3xl font-bold tabular-nums text-white leading-none">
+              {/* Today is still in progress, so it is shown next to yesterday's
+                  total rather than as a coloured "delta": a partial day read as
+                  an improvement every morning. */}
+              <dl className="flex items-end gap-5 shrink-0" aria-label="Today compared with yesterday">
+                <div className="flex flex-col items-end gap-0.5">
+                  <dt className="text-[11px] font-medium text-neutral-400">Today so far</dt>
+                  <dd className="text-2xl sm:text-3xl font-bold tabular-nums text-white leading-none">
                     {velocityStats.nowVal}
-                  </span>
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 text-xs font-semibold tabular-nums',
-                      velocityStats.delta == null || velocityStats.delta === 0
-                        ? 'text-neutral-400'
-                        : velocityStats.delta > 0
-                          ? 'text-rose-400'
-                          : 'text-emerald-400'
-                    )}
-                  >
-                    <TrendIcon size={12} strokeWidth={2.5} aria-hidden="true" />
-                    {velocityStats.delta == null
-                      ? '—'
-                      : `${velocityStats.delta > 0 ? '+' : ''}${velocityStats.delta} vs yesterday`}
-                  </span>
+                  </dd>
                 </div>
-              </div>
+                <div className="flex flex-col items-end gap-0.5">
+                  <dt className="text-[11px] font-medium text-neutral-400">Yesterday</dt>
+                  <dd className="text-lg sm:text-xl font-semibold tabular-nums text-neutral-300 leading-none">
+                    {velocityStats.prevVal == null ? <span aria-label="not recorded">—</span> : velocityStats.prevVal}
+                  </dd>
+                </div>
+              </dl>
             </div>
 
             <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
@@ -701,12 +688,15 @@ export const HistoryScreen = React.memo(({
                               Open day
                             </span>
                           )}
-                          {detailLine && (
-                            <span className="text-xs text-neutral-400 leading-snug truncate">
-                              {detailLine}
-                            </span>
-                          )}
                         </div>
+                        {/* Own line and allowed to wrap: with several trackers the
+                            breakdown was truncated, and short ones jumped inline
+                            next to the chip, so rows did not line up. */}
+                        {detailLine && (
+                          <span className="text-xs text-neutral-400 leading-snug break-words">
+                            {detailLine}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex flex-col items-end shrink-0">

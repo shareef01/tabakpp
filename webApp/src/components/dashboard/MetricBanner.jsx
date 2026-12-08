@@ -127,7 +127,7 @@ export const MetricBanner = React.memo(({ m, onEndDay, isEnding }) => {
           label="Remaining"
           value={remainingUnits}
           sub="Units"
-          tone={isOver ? 'danger' : isAtLimit ? 'warning' : 'accent'}
+          tone={isOver ? 'danger' : isAtLimit ? 'warning' : 'neutral'}
           isPrimary
           className="order-1 md:order-1"
         />

@@ -9,6 +9,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.semantics.SemanticsProperties
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.performScrollToNode
 import com.tabakpp.app.composeapp.theme.TabakTheme
 import com.tabakpp.app.data.AuthRepository
@@ -240,8 +243,32 @@ class HistoryScreenTest {
     fun large_history_scrolls_to_the_oldest_row() {
         val days = (0 until 40).map { closedDay(dayBefore(it), "cig" to (it + 1).toDouble()) }
         renderScreen(vm(dayDocs = days))
-        assertRowVisible("1 UNITS LOGGED") // most recent seeded row
+        assertRowVisible("1 UNIT LOGGED") // most recent seeded row (singular)
         assertRowVisible("40 UNITS LOGGED") // oldest seeded row, reached by scrolling
+    }
+
+    // Terminology parity with Track and the web: there are two streaks (goal and
+    // log), so History must not show an unqualified "STREAK".
+    @Test
+    fun at_a_glance_names_the_goal_streak_explicitly() {
+        renderScreen(vm(dayDocs = listOf(closedDay(dayBefore(1), "cig" to 5.0))))
+        rule.onNodeWithText("GOAL STREAK").assertIsDisplayed()
+    }
+
+    // The chart's start label is a readable date ("SUN, NOV 8"), not a raw
+    // "11-08" slice of the ISO key as it was before.
+    @Test
+    fun usage_chart_start_label_is_a_formatted_date() {
+        val days = (1..7).map { closedDay(dayBefore(it), "cig" to it.toDouble()) }
+        renderScreen(vm(dayDocs = days))
+        val texts = rule.onAllNodes(hasText("", substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .flatMap { it.config.getOrElse(SemanticsProperties.Text) { emptyList() } }
+            .map { it.text }
+        val rawIsoFragment = Regex("""^\d{2}-\d{2}$""")
+        val formatted = Regex("""^[A-Z]{3}, [A-Z]{3} \d{1,2}$""")
+        assertTrue("raw MM-DD chart label still shown: $texts", texts.none { rawIsoFragment.matches(it) })
+        assertTrue("no formatted chart start date in: $texts", texts.any { formatted.matches(it) })
     }
 
     @Test

@@ -102,21 +102,22 @@ fun MetricBanner(
                         label = "ENGAGEMENT",
                         value = metrics.rank.uppercase(),
                         suffix = "${metrics.xp} XP",
-                        valueColor = accentColor,
+                        valueColor = Color.White,
                         modifier = Modifier.weight(1f)
                     )
                     MetricItem(
                         label = "GOAL STREAK",
                         value = "${metrics.streak}",
                         suffix = if (metrics.streak == 1) "DAY" else "DAYS",
-                        valueColor = SuccessColor,
+                        // Neutral, like the web: a 0-day streak in green read as success.
+                        valueColor = Color.White,
                         modifier = Modifier.weight(1f)
                     )
                     MetricItem(
                         label = "LOG STREAK",
                         value = "${metrics.trackingStreak}",
                         suffix = if (metrics.trackingStreak == 1) "DAY" else "DAYS",
-                        valueColor = accentColor,
+                        valueColor = Color.White,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -326,7 +327,8 @@ private fun SpentMetricItem(
             Text(
                 text = SmokingCalculator.formatCurrency(spent),
                 style = TabakTypography.headlineMedium.copy(fontWeight = FontWeight.Black, fontSize = 24.sp),
-                color = if (spent > 0) WarningColor else Color.White
+                // Spending is a fact, not a warning: amber is reserved for "at target".
+                color = Color.White
             )
         }
     }

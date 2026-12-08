@@ -61,3 +61,19 @@ describe('InsightsScreen (audit N-08/N-09)', () => {
     expect(summary.indexOf('July 2026')).toBeLessThan(summary.indexOf('August 2026'));
   });
 });
+
+describe('InsightsScreen — money labelling', () => {
+  it('labels a completed month\'s baseline amount as saved and keeps it out of the accent colour', () => {
+    const snap = { cig: { target: 20, baseline: 20, unitPrice: 0.5, type: 'CIGARETTE' } };
+    const dayDocs = [
+      { date: '2026-08-10', counts: { cig: 10 }, trackerSnapshots: snap, status: 'closed' },
+      { date: '2026-08-11', counts: { cig: 12 }, trackerSnapshots: snap, status: 'closed' },
+    ];
+    const { container } = render(<InsightsScreen logs={[]} dayDocs={dayDocs} m={{ activeCounts: {} }} today={TODAY} />);
+    const saved = [...container.querySelectorAll('span')].find((el) => el.textContent.trim() === 'saved');
+    expect(saved).toBeTruthy();
+    const amount = saved.parentElement;
+    expect(amount.textContent).toMatch(/€\s*saved$/);
+    expect(amount.className).not.toContain('text-accent');
+  });
+});

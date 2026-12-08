@@ -208,10 +208,7 @@ fun HistoricalInsightsContent(
 
             // Completed months detail list
             if (completedMonths.isNotEmpty()) {
-                CompletedMonthsList(
-                    months = completedMonths,
-                    accentColor = accentColor
-                )
+                CompletedMonthsList(months = completedMonths)
             }
         }
     }
@@ -317,10 +314,7 @@ private fun EmptyInsightsCard() {
 }
 
 @Composable
-private fun CompletedMonthsList(
-    months: List<SmokingCalculator.MonthSummary>,
-    accentColor: Color
-) {
+private fun CompletedMonthsList(months: List<SmokingCalculator.MonthSummary>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         months.forEach { month ->
             Card(
@@ -340,8 +334,8 @@ private fun CompletedMonthsList(
                         )
                         Text(
                             "${month.units} units",
-                            style = TabakTypography.labelMedium,
-                            color = accentColor
+                            style = TabakTypography.labelMedium.copy(fontWeight = FontWeight.W600),
+                            color = Color.White
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))

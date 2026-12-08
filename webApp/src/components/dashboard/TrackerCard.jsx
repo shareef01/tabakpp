@@ -125,7 +125,7 @@ export const TrackerCard = React.memo(({ config, count = 0, onInc, onDec, index 
               </div>
             </div>
             {reduction && (
-              <span className="text-[11px] font-medium text-accent leading-none whitespace-nowrap">
+              <span className="text-[11px] font-medium text-neutral-400 leading-none whitespace-nowrap">
                 {reduction.avoided} under baseline
               </span>
             )}
