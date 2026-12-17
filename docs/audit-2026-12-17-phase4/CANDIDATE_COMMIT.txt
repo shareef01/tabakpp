@@ -1,0 +1,17 @@
+Candidate content commit: 80a39ce
+  (Phase 4 implementation + docs + qualification evidence; tree tested locally)
+Branch: audit/2026-12-17
+Base: f83c11a (v1.0.24 baseline)
+Phase 3 final: 8a081bc
+Commits after Phase 3:
+  9e2a897 chore(ci): preserve emulator lifecycle guard and ignore prior-phase audit artifacts
+  d6dbb35 fix(android): IR-02-A explicit pending inspection, verified cleanup outcome and one-time privacy notice
+  5836ac2 docs(release): IR-02-A product decision, v1.0.25 notes/advisory, runbooks and verdicts
+  80a39ce test(release): Phase 4 qualification evidence for IR-02-A candidate
+Follow-up metadata commit (this file, generated diffs, env/status) is HEAD; it adds no code/tests.
+Final HEAD: see git-log.txt
+Proposed version: 1.0.25 (versionName 1.0.25, versionCode 10025); tag v1.0.25 not created.
+Diffs generated against candidate content commit 80a39ce:
+  final-qualification.diff = git diff 8a081bc..80a39ce
+  complete-remediation.diff = git diff f83c11a..80a39ce
+Nothing pushed, merged, tagged, released or deployed.

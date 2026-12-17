@@ -1,0 +1,12 @@
+# Phase 4 git history (candidate content commit 80a39ce; the metadata commit that adds this file is HEAD)
+
+9e2a897 chore(ci): preserve emulator lifecycle guard and ignore prior-phase audit artifacts
+d6dbb35 fix(android): IR-02-A explicit pending inspection, verified cleanup outcome and one-time privacy notice
+5836ac2 docs(release): IR-02-A product decision, v1.0.25 notes/advisory, runbooks and verdicts
+80a39ce test(release): Phase 4 qualification evidence for IR-02-A candidate
+<HEAD> chore(release): record candidate commit hash, generated diffs and clean-tree metadata
+
+Branch: audit/2026-12-17
+Base: f83c11a (v1.0.24 baseline); Phase 3 final: 8a081bc
+The HEAD metadata commit adds only CANDIDATE_COMMIT.txt, generated diffs and
+metadata; it changes no code, tests, rules or production configuration.

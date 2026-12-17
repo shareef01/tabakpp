@@ -1,0 +1,3 @@
+# Working tree state at package time (after the metadata commit):
+# `git status --short` prints nothing (clean). Verified after commit.
+# Raw evidence is committed for Phase 4; prior-phase evidence/diffs are ignored.
