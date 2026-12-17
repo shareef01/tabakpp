@@ -694,6 +694,88 @@ describe('users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13
   });
 });
 
+describe('day write revision (rev) — L-01 optimistic-operation ordering', () => {
+  const seedAlice = async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users/alice'), emptyProfile);
+    });
+    return testEnv.authenticatedContext('alice').firestore();
+  };
+  const day = {
+    date: '2026-07-20',
+    counts: { cig: 4 },
+    trackerSnapshots: { cig: { name: 'Cig', type: 'CIGARETTE', target: 10, baseline: 20, unitPrice: 1, isFinanciallyTracked: true } },
+    aggregateCredit: { saved: 6, wasted: 4, smokingUnits: 4, baselineSaved: 16 },
+    status: 'open',
+  };
+
+  it('accepts an optional positive integer rev on create and rejects invalid values', async () => {
+    const db = await seedAlice();
+    await assertSucceeds(setDoc(doc(db, 'users/alice/days/2026-07-20'), { ...day, rev: 1 }));
+    // Old GitLive clients serialize their DayDocument default `rev: null`.
+    await assertSucceeds(setDoc(doc(db, 'users/alice/days/2026-07-25'), { ...day, date: '2026-07-25', rev: null }));
+    await assertFails(setDoc(doc(db, 'users/alice/days/2026-07-21'), { ...day, date: '2026-07-21', rev: 0 }));
+    await assertFails(setDoc(doc(db, 'users/alice/days/2026-07-22'), { ...day, date: '2026-07-22', rev: 1.5 }));
+    await assertFails(setDoc(doc(db, 'users/alice/days/2026-07-23'), { ...day, date: '2026-07-23', rev: '2' }));
+    await assertFails(setDoc(doc(db, 'users/alice/days/2026-07-24'), { ...day, date: '2026-07-24', rev: 1000000001 }));
+  });
+
+  it('accepts a strictly increasing rev and rejects decreasing/malformed changes', async () => {
+    const db = await seedAlice();
+    await setDoc(doc(db, 'users/alice/days/2026-07-20'), { ...day, rev: 3 });
+    await assertSucceeds(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 5 }, rev: 4 }));
+    // A write that leaves rev untouched is the old-client shape and stays
+    // allowed (the field is in the allow-list, not in `changed`).
+    await assertSucceeds(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 6 }, rev: 4 }));
+    await assertFails(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 6 }, rev: 3 }));
+    await assertFails(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 6 }, rev: 0 }));
+    await assertFails(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 6 }, rev: 'x' }));
+  });
+
+  it('lets an out-of-date client update a rev-bearing day without touching rev (compat)', async () => {
+    const db = await seedAlice();
+    await setDoc(doc(db, 'users/alice/days/2026-07-20'), { ...day, rev: 5 });
+    // Old clients send only the fields they know; rev stays 5.
+    await assertSucceeds(updateDoc(doc(db, 'users/alice/days/2026-07-20'), {
+      counts: { cig: 6 },
+      updatedTrackerId: 'cig',
+    }));
+    const snap = await getDoc(doc(db, 'users/alice/days/2026-07-20'));
+    expect(snap.data().rev).toBe(5);
+  });
+
+  it('lets an old full-replace (no rev / rev null) write a rev-bearing day', async () => {
+    const db = await seedAlice();
+    await setDoc(doc(db, 'users/alice/days/2026-07-20'), { ...day, rev: 5 });
+    // Full set() from an old Kotlin DayDocument: `rev` omitted entirely.
+    await assertSucceeds(setDoc(doc(db, 'users/alice/days/2026-07-20'), { ...day, counts: { cig: 5 } }));
+    const snap = await getDoc(doc(db, 'users/alice/days/2026-07-20'));
+    expect(snap.data().counts).toEqual({ cig: 5 });
+    expect(snap.data().rev).toBeUndefined();
+    // A new client can keep writing after the legacy full-replace.
+    await assertSucceeds(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 6 }, rev: 1 }));
+  });
+
+  it('allows an old-client create without rev, then a new-client rev-1 update', async () => {
+    const db = await seedAlice();
+    await assertSucceeds(setDoc(doc(db, 'users/alice/days/2026-07-20'), day));
+    await assertSucceeds(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 5 }, rev: 1 }));
+  });
+
+  it('still freezes snapshots on a closed day when rev is bumped with counts', async () => {
+    const db = await seedAlice();
+    await setDoc(doc(db, 'users/alice/days/2026-07-20'), {
+      ...day, status: 'closed', foldedIntoLifetime: true, rev: 2,
+    });
+    await assertSucceeds(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 5 }, rev: 3 }));
+    await assertFails(updateDoc(doc(db, 'users/alice/days/2026-07-20'), {
+      counts: { cig: 5 },
+      rev: 4,
+      trackerSnapshots: { cig: { ...day.trackerSnapshots.cig, target: 99 } },
+    }));
+  });
+});
+
 describe('users/{uid}/meta/{id} — avatar split from the profile doc (item 12)', () => {
   it('allows an owner to write and read their own avatar doc', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
