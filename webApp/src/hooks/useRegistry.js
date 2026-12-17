@@ -96,7 +96,23 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
    * Operations for day A can never contaminate day B's baseline.
    */
   const latestServerCountsRef = useRef({});
+  // Monotonic `rev` of the last day snapshot seen for `today` (0 when the doc
+  // has no rev yet). A committed counter op is acknowledged exactly when a
+  // snapshot at or after its committed rev arrives — count comparison alone
+  // cannot tell "my write landed" from "another device moved the count".
+  const latestServerRevRef = useRef(0);
   const pendingOpsRef = useRef([]);
+  // Promises of counter transactions currently in flight. `endDay` waits for
+  // them so it never closes a day against pre-tap server counts (Android
+  // `counterWriteMutex` parity; a pending tap otherwise made closeDay throw
+  // NOTHING_TO_ARCHIVE or fold a partial day).
+  const inFlightCounterOpsRef = useRef(new Set());
+  const trackCounterWrite = useCallback((promise) => {
+    inFlightCounterOpsRef.current.add(promise);
+    const remove = () => { inFlightCounterOpsRef.current.delete(promise); };
+    promise.then(remove, remove);
+    return promise;
+  }, []);
   const activeCountsRef = useRef(activeCounts);
   activeCountsRef.current = activeCounts;
   const isEndingDayRef = useRef(isEndingDay);
@@ -146,13 +162,19 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
    * interval that throttles in background tabs. If the day has rolled over
    * (midnight, custom day-start, DST), the cached day and the optimistic
    * ledger are advanced first so the UI transitions in the same frame.
+   *
+   * The zone is the account's stored `timeZone` when present (OPTION_B server
+   * persists the zone it validated against), else the device zone — the same
+   * precedence trustedExecute and Android's `resolvedTimeZone()` use (QA-01).
    */
   const resolveTrackingDateForMutation = useCallback(() => {
     const dayStartHour = profileSettingsRef.current?.dayStartHour ?? SmokingCalculator.DAY_START_HOUR_DEFAULT;
-    const fresh = SmokingCalculator.getTrackingDate(nowFnRef.current(), dayStartHour);
+    const timeZone = profileSettingsRef.current?.timeZone ?? null;
+    const fresh = SmokingCalculator.getTrackingDate(nowFnRef.current(), dayStartHour, timeZone);
     if (fresh !== todayRef.current) {
       todayRef.current = fresh;
       latestServerCountsRef.current = {};
+      latestServerRevRef.current = 0;
       pendingOpsRef.current = pendingOpsRef.current.filter((o) => o.trackingDate === fresh);
       publishCounterOverlay();
       onTrackingDayChangeRef.current?.(fresh);
@@ -201,6 +223,8 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       setPendingConfigIds([]);
       pendingOpsRef.current = [];
       latestServerCountsRef.current = {};
+      latestServerRevRef.current = 0;
+      inFlightCounterOpsRef.current = new Set();
       setLoading(false);
       setRegistryError(null);
       setListenerErrors({});
@@ -226,7 +250,9 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     setRegistryError(null);
     setListenerErrors({});
     latestServerCountsRef.current = {};
+    latestServerRevRef.current = 0;
     pendingOpsRef.current = [];
+    inFlightCounterOpsRef.current = new Set();
 
     const onListenerError = (key) => (err) => {
       console.error(`[REGISTRY] ${key} listener error`, err);
@@ -252,6 +278,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
             unitPrice: 0.5,
             unitsPerPack: 20,
             dayStartHour: 6,
+            timeZone: null,
             purchaseType: 'PACK',
             pouchPrice: 0,
             estimatedYield: 0,
@@ -285,6 +312,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
             unitPrice: d.unitPrice ?? 0.5,
             unitsPerPack: d.unitsPerPack ?? 20,
             dayStartHour: d.dayStartHour ?? 6,
+            timeZone: d.timeZone ?? null,
             purchaseType: d.purchaseType || 'PACK',
             pouchPrice: d.pouchPrice ?? 0,
             estimatedYield: d.estimatedYield ?? 0,
@@ -300,6 +328,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
               prev.unitPrice === next.unitPrice &&
               prev.unitsPerPack === next.unitsPerPack &&
               prev.dayStartHour === next.dayStartHour &&
+              prev.timeZone === next.timeZone &&
               prev.purchaseType === next.purchaseType &&
               prev.pouchPrice === next.pouchPrice &&
               prev.estimatedYield === next.estimatedYield &&
@@ -456,6 +485,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
   useEffect(() => {
     if (!uid || !today) return undefined;
     latestServerCountsRef.current = {};
+    latestServerRevRef.current = 0;
     // A tick-driven rollover (A-2) lands here without passing through
     // resolveTrackingDateForMutation: drop the previous date's ops so they
     // can never pair with today's in purgeAcknowledgedOrCanceledOps.
@@ -465,23 +495,39 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     const unsub = RegistryService.subscribeToDay(uid, today, (dayData) => {
       const newCounts = dayData?.counts || {};
       latestServerCountsRef.current = newCounts;
+      const snapshotRev = Number(dayData?.rev) || 0;
+      latestServerRevRef.current = snapshotRev;
 
-      // Reconcile pending operations against the updated server counts
+      // Reconcile pending operations against the updated server snapshot.
+      //
+      // Versioned ops (a committed counter transaction returned its day `rev`):
+      // a snapshot whose rev is at or after that commit already includes the
+      // write, so acknowledge — regardless of what the count is now (another
+      // device may have moved it further in either direction).
+      //
+      // Unversioned ops (in flight, or the parked OPTION_B callable route that
+      // returns no rev): keep the legacy target-count heuristic. It is only a
+      // best-effort overlay hint for that route; versioned ops never use it
+      // once committed, which removes the persistent double-count / dead-op
+      // failures under concurrent writes and coalesced snapshots.
       for (const op of pendingOpsRef.current) {
-        if (op.trackingDate === today && !op.acknowledged) {
-          const currentServer = newCounts[op.trackerId] || 0;
-          if (op.delta > 0) {
-            if (currentServer === op.targetCount) {
-              op.acknowledged = true;
-            } else if (currentServer > op.targetCount) {
-              op.targetCount = currentServer + op.delta;
-            }
-          } else if (op.delta < 0) {
-            if (currentServer === op.targetCount) {
-              op.acknowledged = true;
-            } else if (currentServer < op.targetCount) {
-              op.targetCount = Math.max(0, currentServer + op.delta);
-            }
+        if (op.trackingDate !== today || op.acknowledged) continue;
+        if (op.committedRev != null) {
+          if (snapshotRev >= op.committedRev) op.acknowledged = true;
+          continue;
+        }
+        const currentServer = newCounts[op.trackerId] || 0;
+        if (op.delta > 0) {
+          if (currentServer === op.targetCount) {
+            op.acknowledged = true;
+          } else if (currentServer > op.targetCount) {
+            op.targetCount = currentServer + op.delta;
+          }
+        } else if (op.delta < 0) {
+          if (currentServer === op.targetCount) {
+            op.acknowledged = true;
+          } else if (currentServer < op.targetCount) {
+            op.targetCount = Math.max(0, currentServer + op.delta);
           }
         }
       }
@@ -663,17 +709,25 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       delta: 1,
       trackingDate,
       targetCount: Math.max(0, expectedBase + 1),
+      committedRev: null,
       settled: false,
       acknowledged: false,
     };
     pendingOpsRef.current.push(op);
     publishCounterOverlay();
     try {
-      await runMutation(
+      const write = runMutation(
         () => RegistryService.adjustCounter(uid, id, 1, trackingDate, effectiveUnitPrice, op.id),
         'Could not update counter.'
       );
+      trackCounterWrite(write);
+      const result = await write;
+      const rev = Number(result?.rev);
+      op.committedRev = Number.isFinite(rev) ? Math.floor(rev) : null;
       op.settled = true;
+      // The commit may have been observed by the listener before this promise
+      // resolved; settle immediately in that case.
+      if (op.committedRev != null && latestServerRevRef.current >= op.committedRev) op.acknowledged = true;
       purgeAcknowledgedOrCanceledOps();
       publishCounterOverlay();
       // The date this increment was written to — Undo must reverse exactly
@@ -687,7 +741,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
         : 'Could not save that change. Your count was restored.');
       throw e;
     }
-  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, publishCounterOverlay, purgeAcknowledgedOrCanceledOps, setRegistryError, resolveTrackingDateForMutation, guardDayStartKnown]);
+  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, publishCounterOverlay, purgeAcknowledgedOrCanceledOps, setRegistryError, resolveTrackingDateForMutation, guardDayStartKnown, trackCounterWrite]);
 
   /**
    * Reverse one increment ON THE DATE IT WAS WRITTEN TO (F-01).
@@ -713,17 +767,19 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     const fresh = resolveTrackingDateForMutation();
     if (fresh === originalTrackingDate) return decrementRef.current(id);
     try {
-      return await runMutation(
+      const write = runMutation(
         () => RegistryService.adjustCounter(uid, id, -1, originalTrackingDate, effectiveUnitPrice, nextOpId()),
         'Could not undo that change.'
       );
+      trackCounterWrite(write);
+      return await write;
     } catch (e) {
       setRegistryError(e?.message === 'DAY_CLOSED_NO_SNAPSHOT' || e?.message === 'DAY_CLOSED'
         ? mapFirestoreError(e)
         : 'Could not undo that change. Edit the day in History instead.');
       throw e;
     }
-  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, resolveTrackingDateForMutation, guardDayStartKnown]);
+  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, resolveTrackingDateForMutation, guardDayStartKnown, trackCounterWrite]);
 
   const decrement = useCallback(async (id) => {
     if (!uid || (activeCountsRef.current[id] || 0) <= 0) return;
@@ -743,17 +799,23 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       delta: -1,
       trackingDate,
       targetCount: Math.max(0, expectedBase - 1),
+      committedRev: null,
       settled: false,
       acknowledged: false,
     };
     pendingOpsRef.current.push(op);
     publishCounterOverlay();
     try {
-      await runMutation(
+      const write = runMutation(
         () => RegistryService.adjustCounter(uid, id, -1, trackingDate, effectiveUnitPrice, op.id),
         'Could not update counter.'
       );
+      trackCounterWrite(write);
+      const result = await write;
+      const rev = Number(result?.rev);
+      op.committedRev = Number.isFinite(rev) ? Math.floor(rev) : null;
       op.settled = true;
+      if (op.committedRev != null && latestServerRevRef.current >= op.committedRev) op.acknowledged = true;
       purgeAcknowledgedOrCanceledOps();
       publishCounterOverlay();
     } catch (e) {
@@ -764,7 +826,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
         : 'Could not save that change. Your count was restored.');
       throw e;
     }
-  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, publishCounterOverlay, purgeAcknowledgedOrCanceledOps, setRegistryError, resolveTrackingDateForMutation, guardDayStartKnown]);
+  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, publishCounterOverlay, purgeAcknowledgedOrCanceledOps, setRegistryError, resolveTrackingDateForMutation, guardDayStartKnown, trackCounterWrite]);
   const decrementRef = useRef(decrement);
   decrementRef.current = decrement;
 
@@ -782,6 +844,15 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     const closeDate = resolveTrackingDateForMutation();
     setIsEndingDay(true);
     try {
+      // Wait for every counter transaction already in flight before asking the
+      // server to close the day (Android `counterWriteMutex` parity). Without
+      // this, closeDay could read pre-tap counts: on a new day it threw
+      // NOTHING_TO_ARCHIVE although the UI showed a count; with existing
+      // counts it folded a partial day. Loop because a tap may start while we
+      // wait; the click-time date above is preserved, as on Android.
+      while (inFlightCounterOpsRef.current.size > 0) {
+        await Promise.allSettled([...inFlightCounterOpsRef.current]);
+      }
       await runMutation(
         () => RegistryService.closeDay(uid, closeDate),
         'Could not close the tracking day. Try again.'
@@ -894,11 +965,14 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
 
   const updateProtocol = useCallback(async (id, data) => {
     if (!uid) return;
+    // Online: transactionally restamp today's open-day snapshot (DOM-02).
+    // Offline: keep the queueable plain config edit (no restamp possible now).
+    const trackingDate = isOnlineRef.current ? resolveTrackingDateForMutation() : null;
     return runMutation(
-      () => RegistryService.updateProtocol(uid, id, data),
+      () => RegistryService.updateProtocol(uid, id, data, trackingDate, effectiveUnitPrice),
       'Could not update tracker.'
     );
-  }, [uid, runMutation]);
+  }, [uid, runMutation, resolveTrackingDateForMutation, effectiveUnitPrice]);
 
   const deleteProtocol = useCallback(async (id) => {
     if (!uid) return;

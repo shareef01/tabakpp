@@ -1054,6 +1054,181 @@ describe('F-01 — Undo reverses the original dated increment', () => {
   });
 });
 
+describe('L-01 — pending counter ops acknowledge by the day document rev', () => {
+  // Regression scenarios for the target-count heuristic: a committed op is
+  // acknowledged only when a listener snapshot at or after its committed rev
+  // arrives. Before the rev contract each of these left a dead op in the
+  // overlay, so the displayed count stayed wrong until a reload.
+
+  it('a decrement with a concurrent external increment settles on the server value', async () => {
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 3 }) });
+
+    let pending;
+    act(() => { pending = result.current.decrement('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(4);
+
+    // Another device increments 5 -> 6 (rev 4) while our write is in flight.
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 4 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+
+    // Our transaction read 6 and wrote 5 at rev 5.
+    await act(async () => {
+      release({ rev: 5, counts: { cig: 5 } });
+      await pending;
+    });
+    act(() => cap.dayCb.current(dayData({ cig: 5 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+  });
+
+  it('an increment with a concurrent external decrement settles on the server value', async () => {
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 3 }) });
+
+    let pending;
+    act(() => { pending = result.current.increment('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+
+    // Another device decrements 5 -> 4 (rev 4) while our write is in flight.
+    act(() => cap.dayCb.current(dayData({ cig: 4 }, { rev: 4 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+
+    // Our transaction read 4 and wrote 5 at rev 5.
+    await act(async () => {
+      release({ rev: 5, counts: { cig: 5 } });
+      await pending;
+    });
+    act(() => cap.dayCb.current(dayData({ cig: 5 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+  });
+
+  it('two rapid increments delivered as one coalesced snapshot show the server value', async () => {
+    const releases = [];
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { releases.push(r); }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 3 }) });
+
+    let p1;
+    let p2;
+    act(() => { p1 = result.current.increment('cig'); });
+    act(() => { p2 = result.current.increment('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+
+    await act(async () => {
+      releases[0]({ rev: 4, counts: { cig: 6 } });
+      releases[1]({ rev: 5, counts: { cig: 7 } });
+      await Promise.all([p1, p2]);
+    });
+    // The listener coalesces both commits into the final rev-5 snapshot.
+    act(() => cap.dayCb.current(dayData({ cig: 7 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+  });
+
+  it('two rapid decrements delivered as one coalesced snapshot show the server value', async () => {
+    const releases = [];
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { releases.push(r); }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 3 }) });
+
+    let p1;
+    let p2;
+    act(() => { p1 = result.current.decrement('cig'); });
+    act(() => { p2 = result.current.decrement('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(3);
+
+    await act(async () => {
+      releases[0]({ rev: 4, counts: { cig: 4 } });
+      releases[1]({ rev: 5, counts: { cig: 3 } });
+      await Promise.all([p1, p2]);
+    });
+    act(() => cap.dayCb.current(dayData({ cig: 3 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(3);
+  });
+
+  it('a refused decrement at zero settles without double-counting a later snapshot', async () => {
+    // Server has 1, external device adds 1 (rev 4 -> 2); our decrement lands at
+    // rev 5 -> 1. The overlay must return to 1 and stop subtracting, so the
+    // user can still decrement the remaining count.
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 1 }, { rev: 3 }) });
+
+    let pending;
+    act(() => { pending = result.current.decrement('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(0);
+    act(() => cap.dayCb.current(dayData({ cig: 2 }, { rev: 4 })));
+    await act(async () => {
+      release({ rev: 5, counts: { cig: 1 } });
+      await pending;
+    });
+    act(() => cap.dayCb.current(dayData({ cig: 1 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(1);
+
+    RegistryService.adjustCounter.mockResolvedValueOnce({ rev: 6, counts: { cig: 0 } });
+    await act(async () => { await result.current.decrement('cig'); });
+    expect(RegistryService.adjustCounter).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('L-03 — endDay waits for in-flight counter writes', () => {
+  it('does not close the day until an in-flight increment has settled', async () => {
+    let releaseInc;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { releaseInc = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 0 }, { rev: 0 }) });
+
+    let inc;
+    act(() => { inc = result.current.increment('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(1);
+
+    let closePromise;
+    act(() => { closePromise = result.current.endDay(); });
+    await act(async () => { await Promise.resolve(); });
+    // Android parity: closeDay must not run while the increment is in flight.
+    expect(RegistryService.closeDay).not.toHaveBeenCalled();
+    expect(result.current.isEndingDay).toBe(true);
+
+    await act(async () => {
+      releaseInc({ rev: 1, counts: { cig: 1 } });
+      await inc;
+      await closePromise;
+    });
+    expect(RegistryService.closeDay).toHaveBeenCalledTimes(1);
+    expect(RegistryService.closeDay).toHaveBeenCalledWith('u1', TODAY);
+    expect(result.current.isEndingDay).toBe(false);
+  });
+});
+
+describe('QA-01 — mutation dates use the stored profile timezone when present', () => {
+  it('derives the write date in the profile zone, not the device zone', async () => {
+    // 2026-07-21T05:30Z: in Europe/Berlin (host) it is 07:30 → tracking 2026-07-21;
+    // in America/Los_Angeles it is 22:30 on 2026-07-20 → tracking 2026-07-20.
+    const onRollover = vi.fn();
+    const pinnedNow = () => new Date('2026-07-21T05:30:00Z');
+    const { result } = renderHook(
+      (props) => useRegistry(props.user, props.today, 0.5, onRollover, pinnedNow),
+      { initialProps: { user: USER, today: '2026-07-21' } }
+    );
+    act(() => cap.profileCb.current(profileSnap(defaultProfile({
+      timeZone: 'America/Los_Angeles',
+      dayStartHour: 6,
+    }))));
+    act(() => cap.configsCb.current([CIG]));
+    act(() => cap.logsCb.current([]));
+    act(() => cap.daysCb.current([]));
+    act(() => cap.dayCb.current(dayData({ cig: 2 })));
+    act(() => cap.avatarCb.current({ avatar: null }));
+
+    expect(result.current.profileSettings.timeZone).toBe('America/Los_Angeles');
+    await act(async () => { await result.current.increment('cig'); });
+
+    // Must match trustedExecute/server (stored zone), like Android.
+    expect(RegistryService.adjustCounter).toHaveBeenLastCalledWith(
+      'u1', 'cig', 1, '2026-07-20', 0.5, expect.any(String),
+    );
+    expect(onRollover).toHaveBeenCalledWith('2026-07-20');
+  });
+});
+
 describe('F-05 / F-02 — listener errors are independent and visible', () => {
   it('a later healthy configs snapshot does NOT clear a logs listener failure', () => {
     const { result } = mountHydrated();

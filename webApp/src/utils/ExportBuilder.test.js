@@ -81,6 +81,28 @@ describe('ExportBuilder.buildJson', () => {
     expect(free.profile.unitPrice).toBe(0);
     expect(unset.profile.unitPrice).toBe(0.5);
   });
+
+  it('includes profile.timeZone when set and omits the key when unset (Android parity)', () => {
+    const base = { profileMeta: null, configs: [], days: [], logs: [] };
+    const zoned = JSON.parse(buildJson({ ...base, profile: { name: 'U', timeZone: 'Europe/Berlin' } }, '2026-09-16T08:15:00Z'));
+    const unset = JSON.parse(buildJson({ ...base, profile: { name: 'U' } }, '2026-09-16T08:15:00Z'));
+    expect(zoned.profile.timeZone).toBe('Europe/Berlin');
+    expect('timeZone' in unset.profile).toBe(false);
+  });
+
+  it('includes day rev when set and omits it for legacy documents (Android model parity)', () => {
+    const base = { profileMeta: null, configs: [], logs: [], profile: null };
+    const withRev = JSON.parse(buildJson({
+      ...base,
+      days: [{ date: '2026-09-14', counts: { a: 1 }, status: 'open', rev: 7 }],
+    }, '2026-09-16T08:15:00Z'));
+    const legacy = JSON.parse(buildJson({
+      ...base,
+      days: [{ date: '2026-09-14', counts: { a: 1 }, status: 'open' }],
+    }, '2026-09-16T08:15:00Z'));
+    expect(withRev.days[0].rev).toBe(7);
+    expect('rev' in legacy.days[0]).toBe(false);
+  });
 });
 
 describe('ExportBuilder.buildCsv', () => {

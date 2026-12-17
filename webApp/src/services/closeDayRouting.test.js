@@ -373,4 +373,22 @@ describe("trusted calls carry the device's current tracking date", () => {
       expect(TrustedFinancial.execute.mock.calls[0][1].currentTrackingDate).toBe(expected);
     });
   }
+
+  it('prefers the stored profile timezone over the device timezone (QA-01)', async () => {
+    // 2026-10-16T05:30Z: Berlin (host) = 07:30 → 2026-10-16; Los Angeles = 22:30 on
+    // 2026-10-15 → tracking 2026-10-15. The server/Android evaluate the stored zone.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-16T05:30:00Z'));
+    TrustedFinancial.isEnabled.mockReturnValue(true);
+    h.getDoc.mockResolvedValue(snapOf({
+      financialMode: 'OPTION_B', dayStartHour: 6, timeZone: 'America/Los_Angeles',
+    }));
+    TrustedFinancial.execute.mockResolvedValue({ applied: true });
+
+    await RegistryService.closeDay('u1', '2026-10-15');
+
+    const payload = TrustedFinancial.execute.mock.calls[0][1];
+    expect(payload.timeZone).toBe('America/Los_Angeles');
+    expect(payload.currentTrackingDate).toBe('2026-10-15');
+  });
 });

@@ -96,6 +96,26 @@ describe('SmokingCalculator Platinum Logic Verification', () => {
     expect(SmokingCalculator.calculateRecoveryMinutes(logs, configs, active, '2024-05-20')).toBe(55);
   });
 
+  it('DOM-01: recovery covers dated day documents and keeps stamped historical targets', () => {
+    const snap = { c1: { type: 'CIGARETTE', target: 10, unitPrice: 1, isFinanciallyTracked: true } };
+    const dayDocs = [
+      { date: '2024-05-18', counts: { c1: 3 }, trackerSnapshots: snap, status: 'closed' },
+      { date: '2024-05-19', counts: { c1: 4 }, trackerSnapshots: snap, status: 'closed' },
+    ];
+    const configs = [{ id: 'c1', limit: 10, pricePerUnit: 1, type: 'CIGARETTE', isPrimaryTracked: true }];
+    // (10-3 + 10-4 + 10-2) * 11 = 231 — day-doc history was previously ignored (88).
+    expect(SmokingCalculator.calculateRecoveryMinutes([], configs, { c1: 2 }, '2024-05-20', dayDocs)).toBe(231);
+    // Raising the live target revalues TODAY only; stamped past days keep target 10.
+    const raised = [{ ...configs[0], limit: 20 }];
+    expect(SmokingCalculator.calculateRecoveryMinutes([], raised, { c1: 2 }, '2024-05-20', dayDocs)).toBe((7 + 6 + 18) * 11);
+    // A tracker added later contributes to today only, never to stamped old days.
+    const added = [...configs, { id: 'c2', limit: 5, pricePerUnit: 1, type: 'CIGARETTE', isPrimaryTracked: true }];
+    expect(SmokingCalculator.calculateRecoveryMinutes([], added, { c1: 2 }, '2024-05-20', dayDocs)).toBe((7 + 6 + 8 + 5) * 11);
+    // Legacy log day with no stamps keeps the documented live-target fallback.
+    const legacyLogs = [{ logDate: '2024-05-19', counts: { c1: 4 }, origin: 'DAY_RESET' }];
+    expect(SmokingCalculator.calculateRecoveryMinutes(legacyLogs, configs, { c1: 2 }, '2024-05-20')).toBe((6 + 8) * 11);
+  });
+
   it('prefers lifetimeAggregates.saved and smokingUnits in getGlobalMetrics', () => {
     const configs = [{ id: 'c1', limit: 10, pricePerUnit: 1, type: 'CIGARETTE', isPrimaryTracked: true }];
     const logs = [{ logDate: '2024-05-19', counts: { c1: 5 }, origin: 'DAY_RESET' }];
@@ -1040,6 +1060,19 @@ describe('SmokingCalculator Platinum Logic Verification', () => {
       expect(SmokingCalculator.roundMoney(-1.4 - 0.005)).toBe(-1.41);
       expect(SmokingCalculator.formatCurrency(3 * 0.075)).toBe('0,23 €');
       expect(SmokingCalculator.formatCurrency(-3 * 0.075)).toBe('-0,23 €');
+    });
+
+    it('rounds realistic 3-decimal price x integer count half-cent ties half-away-from-zero (QA-03)', () => {
+      // The fixed 1e-12 tolerance was smaller than one ulp of the shifted
+      // value at these magnitudes, so exact decimal ties rounded DOWN.
+      expect(SmokingCalculator.roundMoney(4.249 * 35)).toBe(148.72);
+      expect(SmokingCalculator.roundMoney(4.975 * 33)).toBe(164.18);
+      expect(SmokingCalculator.roundMoney(1.005 * 131)).toBe(131.66);
+      expect(SmokingCalculator.roundMoney(0.563 * 245)).toBe(137.94);
+      expect(SmokingCalculator.roundMoney(-4.249 * 35)).toBe(-148.72);
+      expect(SmokingCalculator.roundMoney(4.249 * 34)).toBe(144.47); // genuine non-tie stays down
+      expect(SmokingCalculator.formatCurrency(4.249 * 35)).toBe('148,72 €');
+      expect(SmokingCalculator.formatCurrency(-4.249 * 35)).toBe('-148,72 €');
     });
 
     it('preserves exact zero drift across repeated credits, debits, and full reversals while keeping smokingUnits unrounded', () => {

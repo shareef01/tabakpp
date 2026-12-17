@@ -13,6 +13,19 @@
 export const DAY_START_HOUR_DEFAULT = 6;
 const SMOKING_TYPES = ['CIGARETTE', 'RYO_ROLL', 'JOINT_KING'];
 
+/**
+ * Tolerance added before half-up rounding, scaled with magnitude.
+ *
+ * The shifted value is a double; at large magnitudes its ulp exceeds the old
+ * fixed 1e-12 (e.g. 4.249 * 35 = 148.71499999999997 has an ulp of ~1.8e-12 in
+ * shifted space), so exact decimal half-cent ties rounded DOWN. Scaling the
+ * tolerance with |shifted| restores half-away-from-zero for those ties while
+ * staying far below any genuine non-tie: 3-decimal prices x integer counts
+ * land on multiples of 0.1 in shifted space, 4-decimal on 0.01.
+ * Mirrored in functions/financial.js and Kotlin SmokingCalculator.roundMoney.
+ */
+const roundingEpsilon = (shifted) => Math.max(1e-12, Math.abs(shifted) * Number.EPSILON * 4);
+
 export const roundMoney = (v) => {
   const n = Number(v);
   if (!Number.isFinite(n) || n === 0) return 0;
@@ -20,7 +33,7 @@ export const roundMoney = (v) => {
   const abs = Math.abs(n);
   const parts = String(abs).split('e');
   const shifted = Number(parts[0] + 'e' + (parts[1] ? Number(parts[1]) + 2 : '2'));
-  const rounded = Math.round(shifted + 1e-12);
+  const rounded = Math.round(shifted + roundingEpsilon(shifted));
   if (rounded === 0) return 0;
   const roundedParts = String(rounded).split('e');
   const result = Number(roundedParts[0] + 'e' + (roundedParts[1] ? Number(roundedParts[1]) - 2 : '-2'));
@@ -749,7 +762,7 @@ export const SmokingCalculator = {
     const abs = Math.abs(n);
     const parts = String(abs).split('e');
     const shifted = Number(parts[0] + 'e' + (parts[1] ? Number(parts[1]) + 2 : '2'));
-    const cents = Math.round(shifted + 1e-12);
+    const cents = Math.round(shifted + roundingEpsilon(shifted));
     return `${sign}${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')} €`;
   },
 
@@ -851,20 +864,43 @@ export const SmokingCalculator = {
    * target * minutes/unit), NOT reduction vs. baseline; it is intentionally
    * a different number from `getReduction`/`calculateBaselineSavings`.
    */
-  calculateRecoveryMinutes: (logs, configs, activeCounts, trackingDay) => {
+  /**
+   * DOM-01: past dates are evaluated per recorded day:
+   * - a day with stamped `trackerSnapshots` uses each stamped smoking tracker's
+   *   target from THAT day (no retroactive revaluation when live targets change,
+   *   and a tracker added later does not inflate old days);
+   * - a legacy day with no stamps keeps the documented live-config fallback
+   *   (same fallback `effectiveTarget` uses for streaks).
+   * Both legacy `logs` and dated `days/{date}` records are projected exactly as
+   * the streak/chart views do. Today stays live (current smoking trackers vs
+   * the live session), matching the dashboard.
+   */
+  calculateRecoveryMinutes: (logs, configs, activeCounts, trackingDay, dayDocs = []) => {
     const smokingConfigs = (configs || []).filter((c) => SMOKING_TYPES.includes(c.type));
     if (smokingConfigs.length === 0) return 0;
 
-    const logged = aggregateLoggedCountsCached(logs);
+    const logged = projectLoggedCounts(logs, dayDocs, trackingDay, activeCounts || {});
+    const snapshots = snapshotsByDate(dayDocs);
     let recovered = 0;
 
     Object.entries(logged).forEach(([date, counts]) => {
       if (date === trackingDay) return;
-      smokingConfigs.forEach((c) => {
-        const count = Math.max(0, counts[c.id] || 0);
-        const limit = Math.max(0, c.limit || 0);
-        recovered += Math.max(0, limit - count) * LIFE_MINUTES_PER_UNIT;
-      });
+      const daySnapshots = snapshots[date];
+      if (daySnapshots && Object.keys(daySnapshots).length > 0) {
+        Object.entries(daySnapshots).forEach(([id, snap]) => {
+          if (!SMOKING_TYPES.includes(snap?.type)) return;
+          const target = Math.max(0, Number.isFinite(snap?.target) ? snap.target : 0);
+          const count = Math.max(0, counts[id] || 0);
+          recovered += Math.max(0, target - count) * LIFE_MINUTES_PER_UNIT;
+        });
+      } else {
+        // Legacy day with no stamped config: live-config fallback (documented).
+        smokingConfigs.forEach((c) => {
+          const count = Math.max(0, counts[c.id] || 0);
+          const limit = Math.max(0, c.limit || 0);
+          recovered += Math.max(0, limit - count) * LIFE_MINUTES_PER_UNIT;
+        });
+      }
     });
 
     smokingConfigs.forEach((c) => {
@@ -934,7 +970,7 @@ export const SmokingCalculator = {
         ? (lifetimeAggregates.smokingUnits ?? 0)
         : null;
       lifeLost = SmokingCalculator.calculateLifeLostMinutes(logs, configs, folded ? {} : activeCounts, archivedUnits);
-      recovered = SmokingCalculator.calculateRecoveryMinutes(logs, configs, activeCounts, trackingDay);
+      recovered = SmokingCalculator.calculateRecoveryMinutes(logs, configs, activeCounts, trackingDay, dayDocs);
     } catch { /* keep 0 */ }
 
     return {

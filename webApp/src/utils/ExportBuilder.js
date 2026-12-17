@@ -99,6 +99,9 @@ export function buildJson(snapshot, generatedAt = null) {
       if (d.foldedIntoLifetime !== undefined) obj.foldedIntoLifetime = d.foldedIntoLifetime;
       if (d.legacyMigrationApplied !== undefined) obj.legacyMigrationApplied = d.legacyMigrationApplied;
       if (d.updatedTrackerId !== undefined) obj.updatedTrackerId = d.updatedTrackerId;
+      // Internal write revision (`rev`): Android serializes its DayDocument
+      // model, so include it here when set (both sides omit it when absent).
+      if (d.rev !== undefined && d.rev !== null) obj.rev = d.rev;
       if (d.createdAt !== undefined) obj.createdAt = d.createdAt;
       if (d.updatedAt !== undefined) obj.updatedAt = d.updatedAt;
       if (d.closedAt !== undefined) obj.closedAt = d.closedAt;
@@ -143,6 +146,9 @@ export function buildJson(snapshot, generatedAt = null) {
       estimatedYield: snapshot.profile.estimatedYield || 0,
       // `??`, not `||`: 0 (midnight) is a valid day start, not "unset".
       dayStartHour: snapshot.profile.dayStartHour ?? 6,
+      // Android serializes UserProfile.timeZone when set (omits null);
+      // conditional spread keeps the same key presence and order here.
+      ...(snapshot.profile.timeZone != null ? { timeZone: snapshot.profile.timeZone } : {}),
       accent: snapshot.profile.accent || '#FF5F5F',
       widgetSize: snapshot.profile.widgetSize || 'MEDIUM',
       purchaseType: snapshot.profile.purchaseType || 'PACK',

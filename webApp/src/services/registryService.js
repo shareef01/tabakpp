@@ -63,14 +63,23 @@ const financialWritesLocked = async (uid) => {
 
 // Firestore filters omit absent fields. Scan existing days once per account,
 // then use the indexed open-day query for normal reconciliation.
+//
+// Returns `'ok'` when it ran, `'locked'` when the account is MIGRATING/OPTION_B
+// (the backfill marker may not be written; reconciliation still closes stale
+// days through the trusted route), or `'tombstoned'` when the account is
+// mid-wipe / awaiting deletion retry (nothing may write; the caller stops).
 const backfillDayStatus = async (uid) => {
   const marker = doc(db, 'users', uid, 'meta', 'dayStatusBackfill');
   const days = collection(db, 'users', uid, 'days');
   const pageSize = 200;
   for (let page = 0; page < 10; page++) {
     const progress = (await getDoc(marker)).data() || {};
-    if (progress.complete) return;
-    if (page === 0 && await financialWritesLocked(uid)) return;
+    if (progress.complete) return 'ok';
+    if (page === 0) {
+      const profile = await readProfileOnce(uid);
+      if (profile?.deleting === true) return 'tombstoned';
+      if (profile?.financialMode === 'MIGRATING' || profile?.financialMode === 'OPTION_B') return 'locked';
+    }
     const afterDate = progress.afterDate || '';
     let nextPage = query(days, orderBy('date', 'asc'), limit(pageSize));
     if (afterDate) nextPage = query(nextPage, startAfter(afterDate));
@@ -80,21 +89,22 @@ const backfillDayStatus = async (uid) => {
       await runTransaction(db, async (transaction) => {
         const latest = await transaction.get(day.ref);
         if (latest.exists() && latest.data().status === undefined) {
-          transaction.update(day.ref, { status: 'open' });
+          transaction.update(day.ref, { status: 'open', rev: nextDayRev(latest.data()) });
         }
       });
     }
     const complete = snapshot.size < pageSize;
     const nextDate = snapshot.docs.at(-1)?.data().date || afterDate;
-    if (!complete && nextDate <= afterDate) return;
+    if (!complete && nextDate <= afterDate) return 'ok';
     const advanced = await runTransaction(db, async (transaction) => {
       const current = (await transaction.get(marker)).data() || {};
       if (current.complete || (current.afterDate || '') !== afterDate) return false;
       transaction.set(marker, { afterDate: nextDate, complete });
       return true;
     });
-    if (!advanced || complete) return;
+    if (!advanced || complete) return 'ok';
   }
+  return 'ok';
 };
 
 /** Stable FNV-1a hash of a canonical JSON form. */
@@ -122,6 +132,29 @@ export const generateOperationId = (prefix = 'op') => {
 /** Doc id always wins over any payload `id` field (Android parity). */
 const withDocId = (d) => ({ ...d.data(), id: d.id });
 const timestampMillis = (value) => value?.toMillis?.() ?? ((value?.seconds ?? 0) * 1000 + (value?.nanoseconds ?? 0) / 1000000);
+
+/**
+ * Monotonic write revision of a `days/{date}` document (0 when absent).
+ *
+ * Every count-mutating day write bumps it (`nextDayRev`) and returns the new
+ * value to the caller. The optimistic-operation ledger uses it to decide
+ * whether a listener snapshot already contains a committed write — comparing
+ * counts alone cannot distinguish "my write landed" from "another device moved
+ * the count". Transactional writes are serialised per document by Firestore,
+ * so strictly increasing `rev` values are a true version order. Old clients
+ * never send the field and update other fields in place, so it stays untouched
+ * on their writes and remains backward compatible.
+ */
+export const dayRev = (day) => {
+  const n = Number(day?.rev);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+};
+const nextDayRev = (day) => dayRev(day) + 1;
+
+const readProfileOnce = async (uid) => {
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? snap.data() : null;
+};
 
 /**
  * Settings keys mirrored from Android `updateProfileSettings` — never counters/
@@ -208,7 +241,13 @@ const validateCounts = (counts) => {
   const out = {};
   for (const [rawKey, rawValue] of entries) {
     const key = String(rawKey);
-    const value = Number(rawValue);
+    // Accept only real numbers and plain decimal numeric strings (form inputs
+    // hand over '3'). Reject bool/null/array/hex/exponent coercion: `Number(true)`
+    // is 1 and `Number('0x10')` is 16, which would fabricate counts from
+    // malformed caller data (QA audit).
+    const value = typeof rawValue === 'number'
+      ? rawValue
+      : (typeof rawValue === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(rawValue) ? Number(rawValue) : Number.NaN);
     if (!isWritableCount(key, value)) throw new Error('INVALID_COUNT');
     out[key] = value;
   }
@@ -318,16 +357,20 @@ const applyLateCounterWrite = async (transaction, uid, dayRef, day, counterId, d
   // A count without a stamp is pre-stamp legacy data: stamping it now would
   // price those earlier units at today's config. Keep refusing that case.
   if (isNewStamp && (day.counts?.[counterId] || 0) > 0) throw new Error('DAY_CLOSED_NO_SNAPSHOT');
-  if (isNewStamp && delta <= 0) return;
+  // No write happens for these two no-ops; report the current revision so the
+  // caller can settle the optimistic op against the snapshot that already
+  // shows this state.
+  if (isNewStamp && delta <= 0) return { rev: dayRev(day), counts: day.counts || {} };
   if (isNewStamp && Object.keys(stamped).length >= MAX_TRACKERS) throw new Error('TRACKER_LIMIT');
   const snapshots = isNewStamp
     ? { ...stamped, [counterId]: SmokingCalculator.buildTrackerSnapshot(config, defaultUnitPrice) }
     : stamped;
   const oldCounts = day.counts || {};
   const counts = { ...oldCounts, [counterId]: Math.max(0, (oldCounts[counterId] || 0) + delta) };
-  if (countsEqual(counts, oldCounts)) return;
+  if (countsEqual(counts, oldCounts)) return { rev: dayRev(day), counts: oldCounts };
   requireHistoricalPrices(counts, snapshots);
   const newCredit = SmokingCalculator.computeDayCredit(counts, snapshots);
+  const rev = nextDayRev(day);
 
   if (day.foldedIntoLifetime) {
     const userRef = doc(db, 'users', uid);
@@ -344,9 +387,10 @@ const applyLateCounterWrite = async (transaction, uid, dayRef, day, counterId, d
     }
   }
   transaction.update(dayRef, {
-    counts, aggregateCredit: newCredit, updatedTrackerId: counterId, updatedAt: serverTimestamp(),
+    counts, aggregateCredit: newCredit, updatedTrackerId: counterId, updatedAt: serverTimestamp(), rev,
     ...(isNewStamp ? { trackerSnapshots: snapshots } : {}),
   });
+  return { rev, counts };
 };
 
 const newClaimId = () => globalThis.crypto?.randomUUID?.() ?? (Date.now().toString(36) + '_' + Math.random().toString(36).slice(2));
@@ -397,7 +441,7 @@ const applyLegacyClaim = async (uid, claim, configById) => {
           configById[id] || { name: 'Removed tracker', type: 'SIMPLE', isFinanciallyTracked: false }, claim.price) };
         const payload = { date: claim.date, counts, trackerSnapshots, updatedTrackerId: id,
           aggregateCredit: SmokingCalculator.computeDayCredit(counts, trackerSnapshots),
-          status: 'open', updatedAt: serverTimestamp() };
+          status: 'open', updatedAt: serverTimestamp(), rev: nextDayRev(day) };
         if (day) tx.update(dayRef, payload);
         else tx.set(dayRef, { ...payload, createdAt: serverTimestamp() });
         tx.set(marker, { date: claim.date, applied: true });
@@ -485,10 +529,52 @@ export const RegistryService = {
     });
   },
 
-  updateProtocol: async (uid, pid, data) => {
-    return updateDoc(doc(db, 'users', uid, 'configs', pid), {
-      ...sanitizeConfigPayload(data),
-      updatedAt: serverTimestamp(),
+  /**
+   * Edit a tracker. When `trackingDate` is today and its day doc is still open,
+   * the tracker's stamped snapshot on that day is refreshed in the SAME
+   * transaction (DOM-02): the dashboard values the open day from live configs
+   * ("today's config-in-progress"), so closing later must fold the post-edit
+   * valuation, not the last-tap one. Closed/historical days are never touched.
+   */
+  updateProtocol: async (uid, pid, data, trackingDate = null, defaultUnitPrice = 0.5) => {
+    if (!uid || !pid) throw new Error('INVALID_REF');
+    if (trackingDate != null && !SmokingCalculator.isValidDate(trackingDate)) {
+      throw new Error('INVALID_TRACKING_DATE');
+    }
+    const configRef = doc(db, 'users', uid, 'configs', pid);
+    const patch = sanitizeConfigPayload(data);
+    // No tracking date (queueable offline edit from the hook): keep the old
+    // plain update so the write can sit in the local queue. With a tracking
+    // date we run a transaction so the config + open-day snapshot agree.
+    if (!trackingDate) {
+      return updateDoc(configRef, { ...patch, updatedAt: serverTimestamp() });
+    }
+    return runTransaction(db, async (transaction) => {
+      const configSnap = await transaction.get(configRef);
+      if (!configSnap.exists()) throw new Error('CONFIG_NOT_FOUND');
+      const dayRef = doc(db, 'users', uid, 'days', trackingDate);
+      // All reads must precede all writes in a Firestore transaction.
+      const daySnap = await transaction.get(dayRef);
+      transaction.update(configRef, { ...patch, updatedAt: serverTimestamp() });
+      if (!daySnap.exists()) return;
+      const day = daySnap.data();
+      if (day.status === 'closed') return;
+      const stamped = day.trackerSnapshots || {};
+      // Only trackers the open day already stamped are restamped; a tracker
+      // never touched that day keeps the established "no stamp" semantics.
+      if (!Object.hasOwn(stamped, pid)) return;
+      const mergedConfig = { ...configSnap.data(), ...patch, id: pid };
+      const trackerSnapshots = {
+        ...stamped,
+        [pid]: SmokingCalculator.buildTrackerSnapshot(mergedConfig, defaultUnitPrice),
+      };
+      const counts = day.counts || {};
+      transaction.update(dayRef, {
+        trackerSnapshots,
+        aggregateCredit: SmokingCalculator.computeDayCredit(counts, trackerSnapshots, defaultUnitPrice),
+        updatedAt: serverTimestamp(),
+        rev: nextDayRev(day),
+      });
     });
   },
 
@@ -535,7 +621,7 @@ export const RegistryService = {
             const trackerSnapshots = { ...(day.trackerSnapshots || {}) };
             delete trackerSnapshots[pid];
             const aggregateCredit = SmokingCalculator.computeDayCredit(counts, trackerSnapshots);
-            transaction.update(dayRef, { counts, trackerSnapshots, aggregateCredit, updatedAt: serverTimestamp() });
+            transaction.update(dayRef, { counts, trackerSnapshots, aggregateCredit, updatedAt: serverTimestamp(), rev: nextDayRev(day) });
           }
         }
       }
@@ -664,6 +750,11 @@ export const RegistryService = {
       const snap = await tx.get(userRef);
       if (!snap.exists()) return;
       const profile = snap.data();
+      // A tombstoned profile is mid-wipe (or a wiped account whose login
+      // removal failed and is being retried). The rules allow only a pure
+      // `deleting` update on it, so any migration write here would be denied
+      // and surface as a misleading bootstrap error. Leave it untouched.
+      if (profile.deleting === true) return;
       const pending = normalizeCounts(profile.migratingLegacyCounts || {});
       if (profile.migratingLegacyDate && Object.values(pending).some((v) => v > 0)) {
         // An old atomic migration may have committed before claim cleanup.
@@ -706,7 +797,9 @@ export const RegistryService = {
       const day = await tx.get(dayRef);
       if (user.data()?.migratingLegacyId !== claim.id) return;
       tx.update(userRef, clearClaim);
-      if (day.exists() && day.data().status !== 'closed') tx.update(dayRef, { legacyMigrationApplied: true });
+      if (day.exists() && day.data().status !== 'closed') {
+        tx.update(dayRef, { legacyMigrationApplied: true, rev: nextDayRev(day.data()) });
+      }
     });
   },
   /**
@@ -721,6 +814,7 @@ export const RegistryService = {
     const userRef = doc(db, 'users', uid);
     const snap = await getDoc(userRef);
     if (!snap.exists()) return;
+    if (snap.data().deleting === true) return;
     const avatar = snap.data().avatar;
     if (avatar == null) return;
     const metaRef = doc(db, 'users', uid, 'meta', 'profile');
@@ -863,9 +957,13 @@ export const RegistryService = {
         status: 'open',
         updatedAt: serverTimestamp(),
         updatedTrackerId: counterId,
+        rev: nextDayRev(existing),
       };
       if (existing) transaction.update(dayRef, payload);
       else transaction.set(dayRef, { ...payload, createdAt: serverTimestamp() });
+      // Returned so the caller can acknowledge the optimistic op exactly when
+      // a listener snapshot with rev >= this value arrives.
+      return { rev: payload.rev, counts };
     });
   },
 
@@ -907,7 +1005,9 @@ export const RegistryService = {
       if (!allowEmpty && !SmokingCalculator.hasOpenSession(day.counts)) throw new Error('NOTHING_TO_ARCHIVE');
 
       if (day.foldedIntoLifetime) {
-        if (day.status !== 'closed') transaction.update(dayRef, { status: 'closed', closedAt: serverTimestamp() });
+        if (day.status !== 'closed') {
+          transaction.update(dayRef, { status: 'closed', closedAt: serverTimestamp(), rev: nextDayRev(day) });
+        }
         return;
       }
 
@@ -916,7 +1016,7 @@ export const RegistryService = {
       const current = profile.lifetimeAggregates || emptyAggregates();
       const credit = day.aggregateCredit || emptyAggregates();
 
-      transaction.update(dayRef, { status: 'closed', foldedIntoLifetime: true, closedAt: serverTimestamp() });
+      transaction.update(dayRef, { status: 'closed', foldedIntoLifetime: true, closedAt: serverTimestamp(), rev: nextDayRev(day) });
       transaction.update(userRef, {
         'lifetimeAggregates.saved': SmokingCalculator.roundMoney((current.saved || 0) + (credit.saved || 0)),
         'lifetimeAggregates.wasted': SmokingCalculator.roundMoney((current.wasted || 0) + (credit.wasted || 0)),
@@ -944,11 +1044,17 @@ export const RegistryService = {
    */
   reconcileStaleDays: async (uid, currentTrackingDate) => {
     if (!uid || !currentTrackingDate) return;
+    let backfillState = 'ok';
     try {
-      await backfillDayStatus(uid);
+      backfillState = await backfillDayStatus(uid);
     } catch (e) {
       console.warn('[REGISTRY] day status backfill failed', e);
     }
+    // Tombstoned account: the rules deny the backfill marker write and every
+    // close/delete here, so stop before issuing denials (a wiped-but-
+    // authenticated account must stay quiet). MIGRATING/OPTION_B accounts skip
+    // only the marker write; their stale days still close via closeDay routing.
+    if (backfillState === 'tombstoned') return;
     const PAGE_SIZE = 40;
     const MAX_PAGES = 10; // ≤400 days per call — bounded work, resumable later
     let lastDoc = null;
@@ -1037,7 +1143,9 @@ export const RegistryService = {
         }
       }
 
-      transaction.update(dayRef, { counts: mergedCounts, aggregateCredit: newCredit, updatedAt: serverTimestamp() });
+      transaction.update(dayRef, {
+        counts: mergedCounts, aggregateCredit: newCredit, updatedAt: serverTimestamp(), rev: nextDayRev(day),
+      });
     });
   },
 

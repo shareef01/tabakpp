@@ -40,4 +40,10 @@ describe('mapFirestoreError', () => {
     expect(mapFirestoreError({ message: 'CONFIG_NOT_FOUND' }))
       .toMatch(/tracker no longer exists/i);
   });
+
+  it('maps contention, quota exhaustion and unauthenticated like Android', () => {
+    expect(mapFirestoreError({ code: 'aborted' })).toMatch(/conflict was detected/);
+    expect(mapFirestoreError({ code: 'resource-exhausted' })).toMatch(/Too many requests/);
+    expect(mapFirestoreError({ code: 'unauthenticated' })).toMatch(/Sign-in required/);
+  });
 });

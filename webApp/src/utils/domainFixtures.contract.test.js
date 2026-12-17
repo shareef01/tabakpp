@@ -29,6 +29,16 @@ const runFixture = (op, input) => {
       return SmokingCalculator.computeDayCredit(input.counts, input.trackerSnapshots, input.defaultUnitPrice);
     case 'formatCurrency':
       return SmokingCalculator.formatCurrency(input.amount);
+    case 'moneyRounding':
+      return SmokingCalculator.roundMoney(input.price * input.count);
+    case 'recoveryMinutes':
+      return SmokingCalculator.calculateRecoveryMinutes(
+        input.logs || [],
+        input.configs || [],
+        input.activeCounts || {},
+        input.trackingDay,
+        input.dayDocs || [],
+      );
     case 'backfillAllowed':
       return SmokingCalculator.isBackfillDateAllowed(input.date, input.trackingDay);
     case 'monthlyInsights': {
