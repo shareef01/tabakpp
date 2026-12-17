@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 
 /** Minimal projection used to read `users/{uid}.financialMode` without touching UserProfile. */
 @Serializable
-private data class FinancialModeDoc(val financialMode: String = "LEGACY")
+private data class FinancialModeDoc(val financialMode: String = "LEGACY", val deleting: Boolean = false)
 
 @Serializable
 private data class DayStatusBackfill(val afterDate: String = "", val complete: Boolean = false)
@@ -118,6 +118,27 @@ class FirebaseRegistryRepository(
         return firestore.collection("users").document(uid).collection("days").document(date)
             .snapshots()
             .map { if (it.exists) decodeDayDocument(it) else null }
+    }
+
+    /**
+     * IR-01: request metadata-only updates (`snapshots(true)` = include
+     * metadata changes). Without it the SDK does not emit the transition
+     * `hasPendingWrites: true -> false` (or `fromCache: true -> false` when the
+     * data is unchanged), so the ViewModel could not order `rev` strictly on
+     * server-confirmed snapshots. Android's cache is in-memory
+     * (`persistenceEnabled = false`), but the same `fromCache`/pending metadata
+     * contract applies.
+     */
+    override fun subscribeToDaySnapshots(uid: String, date: String): Flow<DaySnapshot> {
+        return firestore.collection("users").document(uid).collection("days").document(date)
+            .snapshots(true) // includeMetadataChanges
+            .map { snap ->
+                DaySnapshot(
+                    day = if (snap.exists) decodeDayDocument(snap) else null,
+                    fromCache = snap.metadata.isFromCache,
+                    hasPendingWrites = snap.metadata.hasPendingWrites,
+                )
+            }
     }
 
     override fun subscribeToDays(uid: String): Flow<List<DayDocument>> {
@@ -238,20 +259,23 @@ class FirebaseRegistryRepository(
         delta: Double,
         config: TrackerConfig,
         defaultUnitPrice: Double
-    ) {
+    ): Int {
         val isNewStamp = trackerId !in day.trackerSnapshots
         // A count without a stamp is pre-stamp legacy data: stamping it now
         // would price those earlier units at today's config. Keep refusing.
         if (isNewStamp && (day.counts[trackerId] ?: 0.0) > 0.0) throw IllegalStateException("DAY_CLOSED_NO_SNAPSHOT")
-        if (isNewStamp && delta <= 0.0) return
+        // No write for these no-ops; report the current revision so the
+        // optimistic op can settle against the snapshot that already shows it.
+        if (isNewStamp && delta <= 0.0) return normalizeDayRev(day.rev)
         if (isNewStamp && day.trackerSnapshots.size >= 8) throw IllegalStateException("TRACKER_LIMIT")
         val snapshots = if (isNewStamp) {
             day.trackerSnapshots + (trackerId to SmokingCalculator.buildTrackerSnapshot(config, defaultUnitPrice))
         } else day.trackerSnapshots
         val counts = day.counts + (trackerId to maxOf(0.0, (day.counts[trackerId] ?: 0.0) + delta))
-        if (SmokingCalculator.countsEqual(counts, day.counts)) return
+        if (SmokingCalculator.countsEqual(counts, day.counts)) return normalizeDayRev(day.rev)
         SmokingCalculator.requireHistoricalPrices(counts, snapshots)
         val newCredit = SmokingCalculator.computeDayCredit(counts, snapshots)
+        val rev = nextDayRev(day.rev)
 
         if (day.foldedIntoLifetime) {
             val userRef = firestore.collection("users").document(uid)
@@ -272,8 +296,10 @@ class FirebaseRegistryRepository(
             "aggregateCredit" to newCredit
             "updatedTrackerId" to trackerId
             "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
+            "rev" to rev
             if (isNewStamp) "trackerSnapshots" to snapshots
         }
+        return rev
     }
 
     /** Re-read configs by id inside a transaction (client SDK cannot query in a tx). */
@@ -383,11 +409,11 @@ class FirebaseRegistryRepository(
         delta: Double,
         trackingDate: String,
         defaultUnitPrice: Double
-    ) {
+    ): Int {
         val configRef = firestore.collection("users").document(uid).collection("configs").document(trackerId)
         val dayRef = firestore.collection("users").document(uid).collection("days").document(trackingDate)
 
-        firestore.runTransaction {
+        return firestore.runTransaction {
             val configSnap = get(configRef)
             if (!configSnap.exists) throw Exception("CONFIG_NOT_FOUND")
             val config = configSnap.data<TrackerConfig>().copy(id = trackerId)
@@ -398,8 +424,7 @@ class FirebaseRegistryRepository(
                 // Late write: closing a day (manually, or by another device whose
                 // clock is ahead) must not stop the user logging it. Web parity:
                 // RegistryService.adjustCounter → applyLateCounterWrite.
-                applyLateCounterWrite(uid, dayRef, existing, trackerId, delta, config, defaultUnitPrice)
-                return@runTransaction
+                return@runTransaction applyLateCounterWrite(uid, dayRef, existing, trackerId, delta, config, defaultUnitPrice)
             }
             if (trackerId !in (existing?.trackerSnapshots ?: emptyMap()) && (existing?.trackerSnapshots?.size ?: 0) >= 8) throw Exception("TRACKER_LIMIT")
 
@@ -408,6 +433,9 @@ class FirebaseRegistryRepository(
             val trackerSnapshots = (existing?.trackerSnapshots ?: emptyMap()) +
                 (trackerId to SmokingCalculator.buildTrackerSnapshot(config, defaultUnitPrice))
             val credit = SmokingCalculator.computeDayCredit(counts, trackerSnapshots, defaultUnitPrice)
+            // Monotonic write revision (web parity): returned to the caller so
+            // the optimistic-op ledger can acknowledge on snapshot rev >= this.
+            val rev = nextDayRev(existing?.rev)
 
             // Match the web RegistryService.adjustCounter: use update() for
             // existing docs (field-level patch only) and set() for new docs.
@@ -449,7 +477,8 @@ class FirebaseRegistryRepository(
                     legacyMigrationApplied = false,
                     createdAt = now,
                     updatedAt = now,
-                    closedAt = null
+                    closedAt = null,
+                    rev = rev
                 ))
                 // Overwrite createdAt + updatedAt with real server sentinels.
                 // updateFields passes them through the native FieldValue path,
@@ -465,8 +494,10 @@ class FirebaseRegistryRepository(
                     "trackerSnapshots" to trackerSnapshots
                     "aggregateCredit" to credit
                     "updatedAt" to serverTs
+                    "rev" to rev
                 }
             }
+            rev
         }
     }
 
@@ -495,6 +526,7 @@ class FirebaseRegistryRepository(
                     updateFields(dayRef) {
                         "status" to "closed"
                         "closedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
+                        "rev" to nextDayRev(day.rev)
                     }
                 }
                 return@runTransaction
@@ -508,6 +540,7 @@ class FirebaseRegistryRepository(
                 "status" to "closed"
                 "foldedIntoLifetime" to true
                 "closedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
+                "rev" to nextDayRev(day.rev)
             }
             updateFields(userRef) {
                 "lifetimeAggregates.saved" to SmokingCalculator.roundMoney(profile.lifetimeAggregates.saved + credit.saved)
@@ -530,13 +563,18 @@ class FirebaseRegistryRepository(
      * abort the rest.
      */
     override suspend fun reconcileStaleDays(uid: String, currentTrackingDate: String) {
+        var canReconcile = true
         try {
-            backfillDayStatus(uid)
+            canReconcile = backfillDayStatus(uid)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // Retry from the last completed page on the next reconciliation.
         }
+        // A tombstoned account (mid-wipe, or a wiped account whose login removal
+        // failed) rejects every write these paths make; stop before issuing
+        // denials. The trusted delete path owns cleanup for locked accounts.
+        if (!canReconcile) return
         for (date in listStaleOpenDays(uid, currentTrackingDate)) {
             try {
                 closeDay(uid, date, true)
@@ -546,15 +584,23 @@ class FirebaseRegistryRepository(
         }
     }
 
-    private suspend fun backfillDayStatus(uid: String) {
+    /** Returns false when the profile is tombstoned (nothing may write); true otherwise. */
+    private suspend fun backfillDayStatus(uid: String): Boolean {
         val user = firestore.collection("users").document(uid)
         val marker = user.collection("meta").document("dayStatusBackfill")
         val days = user.collection("days")
         val pageSize = 200
         repeat(10) {
             val progress = marker.get().let { if (it.exists) it.data<DayStatusBackfill>() else DayStatusBackfill() }
-            if (progress.complete) return
-            if (it == 0 && getFinancialMode(uid) in setOf("MIGRATING", "OPTION_B")) return
+            if (progress.complete) return true
+            if (it == 0) {
+                val profileSnap = user.get()
+                val info = if (profileSnap.exists) profileSnap.data<FinancialModeDoc>() else FinancialModeDoc()
+                if (info.deleting) return false
+                // Locked accounts skip the marker write (the trusted route owns
+                // their financial state) but still reconcile stale days.
+                if (info.financialMode in setOf("MIGRATING", "OPTION_B")) return true
+            }
             var query = days.orderBy("date", Direction.ASCENDING).limit(pageSize.toLong())
             if (progress.afterDate.isNotEmpty()) query = query.startAfterFieldValues { add(progress.afterDate) }
             val docs = query.get(Source.SERVER).documents
@@ -563,7 +609,15 @@ class FirebaseRegistryRepository(
                 firestore.runTransaction {
                     val latest = get(day.reference)
                     if (latest.exists && !latest.contains("status")) {
-                        updateFields(day.reference) { "status" to "open" }
+                        val decoded = runCatching { latest.data<DayDocument>() }.getOrNull()
+                        if (decoded != null) {
+                            updateFields(day.reference) {
+                                "status" to "open"
+                                "rev" to nextDayRev(decoded.rev)
+                            }
+                        } else {
+                            updateFields(day.reference) { "status" to "open" }
+                        }
                     }
                 }
             }
@@ -577,8 +631,9 @@ class FirebaseRegistryRepository(
                 set(marker, next)
                 true
             }
-            if (!advanced || next.complete) return
+            if (!advanced || next.complete) return true
         }
+        return true
     }
 
     override suspend fun listStaleOpenDays(uid: String, currentTrackingDate: String): List<String> {
@@ -654,6 +709,7 @@ class FirebaseRegistryRepository(
                 "counts" to mergedCounts
                 "aggregateCredit" to newCredit
                 "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
+                "rev" to nextDayRev(day.rev)
             }
         }
     }
@@ -686,7 +742,7 @@ class FirebaseRegistryRepository(
                         // `status == "open"` reconcile query always matches it.
                         set(dayRef, DayDocument(date = date, counts = counts, trackerSnapshots = snapshots,
                             aggregateCredit = credit, status = "open", updatedTrackerId = id,
-                            createdAt = nowTimestamp(), updatedAt = nowTimestamp()))
+                            createdAt = nowTimestamp(), updatedAt = nowTimestamp(), rev = 1))
                     } else {
                         updateFields(dayRef) {
                             "counts" to counts
@@ -694,6 +750,7 @@ class FirebaseRegistryRepository(
                             "aggregateCredit" to credit
                             "updatedTrackerId" to id
                             "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
+                            "rev" to nextDayRev(day.rev)
                         }
                     }
                     set(marker, LegacyMigrationMarker(date))
@@ -725,6 +782,11 @@ class FirebaseRegistryRepository(
             val snap = get(userRef)
             if (!snap.exists) return@runTransaction
             val profile = snap.data<UserProfile>()
+            // Tombstoned profile: mid-wipe, or a wiped account whose login
+            // removal failed and is being retried. The rules allow only a pure
+            // `deleting` update on it, so any migration write would be denied
+            // and surface as a misleading "Could not prepare your profile".
+            if (profile.deleting) return@runTransaction
             val pending = InputSanitizer.counts(profile.migratingLegacyCounts)
             if (profile.migratingLegacyDate != null && SmokingCalculator.hasOpenSession(pending)) {
                 if (profile.migratingLegacyId == null) {
@@ -793,8 +855,12 @@ class FirebaseRegistryRepository(
                 "migratingLegacyVersion" to FieldValue.delete
                 "migratingLegacyUnitPrice" to FieldValue.delete
             }
-            if (day.exists && decodeDayDocument(day)?.status != "closed") {
-                updateFields(dayRef) { "legacyMigrationApplied" to true }
+            val decodedDay = if (day.exists) decodeDayDocument(day) else null
+            if (decodedDay != null && decodedDay.status != "closed") {
+                updateFields(dayRef) {
+                    "legacyMigrationApplied" to true
+                    "rev" to nextDayRev(decodedDay.rev)
+                }
             }
         }
     }
@@ -803,7 +869,9 @@ class FirebaseRegistryRepository(
         val userRef = firestore.collection("users").document(uid)
         val snap = userRef.get()
         if (!snap.exists) return
-        val avatar = snap.data<UserProfile>().avatar ?: return
+        val profile = snap.data<UserProfile>()
+        if (profile.deleting) return
+        val avatar = profile.avatar ?: return
 
         val metaRef = userRef.collection("meta").document("profile")
         try {
@@ -1188,12 +1256,14 @@ class FirebaseRegistryRepository(
 
             val now = nowTimestamp()
             val serverTs = Timestamp.ServerTimestamp as BaseTimestamp
+            val rev = nextDayRev(day?.rev)
             if (daySnap.exists) {
                 updateFields(dayRef) {
                     "counts" to dayCounts
                     "trackerSnapshots" to daySnapshots
                     "status" to "open"
                     "updatedAt" to serverTs
+                    "rev" to rev
                 }
             } else {
                 set(dayRef, DayDocument(
@@ -1206,7 +1276,8 @@ class FirebaseRegistryRepository(
                     foldedIntoLifetime = false,
                     createdAt = now,
                     updatedAt = now,
-                    closedAt = null
+                    closedAt = null,
+                    rev = rev
                 ))
                 updateFields(dayRef) {
                     "createdAt" to serverTs
@@ -1303,7 +1374,9 @@ class FirebaseRegistryRepository(
         val configsRef = userRef.collection("configs")
         val logRef = userRef.collection("logs").document(log.id)
         val configIds = listConfigIds(uid)
-        val normalized = log.copy(counts = InputSanitizer.counts(log.counts))
+        // Web parity: reject a malformed stored count map instead of silently
+        // filtering it while still crediting the full stored stamp (DOM-07).
+        val normalized = log.copy(counts = InputSanitizer.validateCounts(log.counts))
 
         firestore.runTransaction {
             val existing = get(logRef)
@@ -1394,8 +1467,42 @@ class FirebaseRegistryRepository(
         collection.document(finalId).set(finalConfig)
     }
 
-    override suspend fun updateConfig(uid: String, config: TrackerConfig) {
-        firestore.collection("users").document(uid).collection("configs").document(config.id).set(config, merge = true)
+    override suspend fun updateConfig(
+        uid: String,
+        config: TrackerConfig,
+        trackingDate: String?,
+        defaultUnitPrice: Double
+    ) {
+        val userRef = firestore.collection("users").document(uid)
+        val configRef = userRef.collection("configs").document(config.id)
+        if (trackingDate == null) {
+            configRef.set(config, merge = true)
+            return
+        }
+        val dayRef = userRef.collection("days").document(trackingDate)
+        firestore.runTransaction {
+            val cfgSnap = get(configRef)
+            if (!cfgSnap.exists) throw Exception("CONFIG_NOT_FOUND")
+            val daySnap = get(dayRef)
+            // All reads must precede all writes in a Firestore transaction.
+            set(configRef, config, merge = true)
+            val day = decodeExistingDay(daySnap) ?: return@runTransaction
+            if (day.status == "closed") return@runTransaction
+            // Only trackers the open day already stamped are restamped; a
+            // tracker never touched that day keeps "no stamp" semantics.
+            if (config.id !in day.trackerSnapshots) return@runTransaction
+            val snapshots = day.trackerSnapshots + (config.id to SmokingCalculator.buildTrackerSnapshot(config, defaultUnitPrice))
+            val credit = SmokingCalculator.computeDayCredit(day.counts, snapshots, defaultUnitPrice)
+            updateFields(dayRef) {
+                "trackerSnapshots" to snapshots
+                "aggregateCredit.saved" to credit.saved
+                "aggregateCredit.wasted" to credit.wasted
+                "aggregateCredit.smokingUnits" to credit.smokingUnits
+                "aggregateCredit.baselineSaved" to credit.baselineSaved
+                "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
+                "rev" to nextDayRev(day.rev)
+            }
+        }
     }
 
     override suspend fun deleteConfig(uid: String, configId: String, trackingDate: String?) {
@@ -1429,6 +1536,7 @@ class FirebaseRegistryRepository(
                             "trackerSnapshots" to trackerSnapshots
                             "aggregateCredit" to credit
                             "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
+                            "rev" to nextDayRev(day.rev)
                         }
                     }
                 }
@@ -1590,6 +1698,9 @@ class FirebaseRegistryRepository(
     }
 
     override suspend fun clearLocalCache() {
+        // Best-effort only: production disables Firestore persistence in Koin
+        // (in-memory cache — SEC-01), and clearPersistence() fails while the
+        // client is running, so this cannot be relied on for erasure.
         runCatching {
             firestore.clearPersistence()
         }

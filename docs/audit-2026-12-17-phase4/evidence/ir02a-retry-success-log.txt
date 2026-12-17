@@ -1,0 +1,3 @@
+--------- beginning of main
+12-17 06:12:06.034  6577  6577 I LegacyFirestoreCache: IR-02-A: legacy pending-mutation inspection NONE (databases=1 inspected=1 detected=0 unknown=0 rowsLowerBound=0)
+12-17 06:12:06.302  6577  6577 I LegacyFirestoreCache: Legacy cache cleanup outcome=REMOVED; removal confirmed by filesystem re-scan (matched=2 deleted=2 failed=0 remaining=0 pendingStatus=NONE pendingRowsLowerBound=0 sdkClearAttempted=true)

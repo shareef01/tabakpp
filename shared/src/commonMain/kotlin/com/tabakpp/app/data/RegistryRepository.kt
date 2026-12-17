@@ -3,6 +3,7 @@ package com.tabakpp.app.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 const val LIVE_LOG_QUERY_LIMIT = 1_200L
 const val LIVE_DAYS_QUERY_LIMIT = 400L
@@ -27,6 +28,14 @@ interface RegistryRepository {
 
     /** `users/{uid}/days/{date}` (item 1 — dated daily-document model): today's live bucket. */
     fun subscribeToDay(uid: String, date: String): Flow<DayDocument?>
+    /**
+     * Metadata-carrying variant used by the optimistic-op ledger (IR-01).
+     * Default marks emissions server-confirmed so test fakes that only
+     * implement [subscribeToDay] keep their existing semantics; the Firebase
+     * implementation overrides it with real `fromCache/hasPendingWrites`.
+     */
+    fun subscribeToDaySnapshots(uid: String, date: String): Flow<DaySnapshot> =
+        subscribeToDay(uid, date).map { DaySnapshot(day = it, fromCache = false, hasPendingWrites = false) }
     /** Bounded window (comfortably covers the 366-day streak lookback) for chart/streak use. */
     fun subscribeToDays(uid: String): Flow<List<DayDocument>>
 
@@ -48,8 +57,13 @@ interface RegistryRepository {
      * `defaultUnitPrice` is supplied by the caller (already known from the
      * hydrated profile) so this never has to read `users/{uid}` — the hottest
      * write path stays fully decoupled from the profile document (item 12).
+     *
+     * Returns the day document's committed monotonic `rev` (web parity). The
+     * ViewModel acknowledges its optimistic op only when a day snapshot with
+     * `rev >=` this value arrives — a count comparison alone cannot tell
+     * "my write landed" from "another device moved the count".
      */
-    suspend fun updateLiveCounter(uid: String, trackerId: String, delta: Double, trackingDate: String, defaultUnitPrice: Double)
+    suspend fun updateLiveCounter(uid: String, trackerId: String, delta: Double, trackingDate: String, defaultUnitPrice: Double): Int
 
     /**
      * Close a tracking day: marks it complete and folds its stamped credit
@@ -167,7 +181,18 @@ interface RegistryRepository {
     suspend fun getLogDate(uid: String, logId: String): String? = null
 
     suspend fun addConfig(uid: String, config: TrackerConfig)
-    suspend fun updateConfig(uid: String, config: TrackerConfig)
+    /**
+     * Update a tracker config. When [trackingDate] is given and its day doc is
+     * still open and already stamps this tracker, the snapshot and aggregate
+     * credit are refreshed in the same transaction (DOM-02) so the open day's
+     * valuation matches the live config the dashboard shows.
+     */
+    suspend fun updateConfig(
+        uid: String,
+        config: TrackerConfig,
+        trackingDate: String? = null,
+        defaultUnitPrice: Double = 0.5
+    )
     /** `trackingDate` (optional) additionally strips this tracker out of today's still-open day, never a closed one. */
     suspend fun deleteConfig(uid: String, configId: String, trackingDate: String? = null)
     suspend fun reorderConfigs(uid: String, configId1: String, order1: Int, configId2: String, order2: Int)

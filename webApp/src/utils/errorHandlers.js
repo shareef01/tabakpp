@@ -61,6 +61,17 @@ export const mapFirestoreError = (err, fallback = 'Could not save. Try again.') 
   if (code === 'unavailable' || code === 'deadline-exceeded') {
     return 'Network error. Check your connection.';
   }
+  // Android parity (RegistryErrorMapper): surface contention and quota
+  // exhaustion as actionable copy instead of the generic fallback.
+  if (code === 'aborted' || msg.includes('ABORTED')) {
+    return 'A conflict was detected. Slow down and try again.';
+  }
+  if (code === 'resource-exhausted' || msg.includes('RESOURCE_EXHAUSTED')) {
+    return 'Too many requests. Slow down and try again.';
+  }
+  if (code === 'unauthenticated' || msg.includes('UNAUTHENTICATED')) {
+    return 'Sign-in required. Refresh and try again.';
+  }
   if (msg === 'NOTHING_TO_ARCHIVE') return 'Nothing to archive yet.';
   if (msg === 'DAY_CLOSED') return 'That day is already closed. Edit it in History instead.';
   if (msg === 'DAY_CLOSED_NO_SNAPSHOT') return 'This day is closed and this tracker was not used on it. Add it with a manual entry in History.';

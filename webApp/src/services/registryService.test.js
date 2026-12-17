@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { RegistryService, USER_SUBCOLLECTIONS } from './registryService';
+import { RegistryService, USER_SUBCOLLECTIONS, dayRev, nextDayRev, MAX_DAY_REV } from './registryService';
 import { SmokingCalculator } from '../utils/smokingCalculator';
 
 // In-memory Firestore fake. Only firebase/firestore is mocked; the real
@@ -156,10 +156,13 @@ const USER_PATH = `users/${UID}`;
 // cig: smoking, €1.00, limit 10 · ryo: smoking, €0.50, limit 5
 const CIG = { id: 'cig', type: 'CIGARETTE', limit: 10, pricePerUnit: 1.0 };
 
-const seedUser = (data) => fake.store.set(USER_PATH, data);
-const seedConfig = (c) => fake.store.set(`${USER_PATH}/configs/${c.id}`, c);
-const seedLog = (l) => fake.store.set(`${USER_PATH}/logs/${l.id}`, l);
-const seedDay = (date, data) => fake.store.set(`${USER_PATH}/days/${date}`, { date, ...data });
+// Clone like Firestore does: the fake applies updates in place, so storing the
+// caller's fixture object directly let one test mutate the shared CIG constant
+// and corrupt later tests.
+const seedUser = (data) => fake.store.set(USER_PATH, structuredClone(data));
+const seedConfig = (c) => fake.store.set(`${USER_PATH}/configs/${c.id}`, structuredClone(c));
+const seedLog = (l) => fake.store.set(`${USER_PATH}/logs/${l.id}`, structuredClone(l));
+const seedDay = (date, data) => fake.store.set(`${USER_PATH}/days/${date}`, structuredClone({ date, ...data }));
 const userDoc = () => fake.store.get(USER_PATH);
 const logDoc = (id) => fake.store.get(`${USER_PATH}/logs/${id}`);
 const dayDoc = (date) => fake.store.get(`${USER_PATH}/days/${date}`);
@@ -253,6 +256,157 @@ describe('RegistryService.adjustCounter (dated daily-document model — item 1 P
     // forbid from ever changing its trackerSnapshots (see firestore.rules).
     expect(dayDoc(DATE).trackerSnapshots.cig.target).toBe(2);
     expect(credit.wasted).toBeCloseTo(10); // 2 units * €5
+  });
+});
+
+describe('day revision (rev) contract — L-01', () => {
+  const DATE = '2026-07-20';
+  beforeEach(() => { seedConfig(CIG); seedUser({ lifetimeAggregates: baseAgg(), unitPrice: 0.5 }); });
+
+  it('returns the committed rev from adjustCounter and bumps it monotonically', async () => {
+    const first = await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    expect(first).toMatchObject({ rev: 1, counts: { cig: 1 } });
+    expect(dayDoc(DATE).rev).toBe(1);
+
+    const second = await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    expect(second.rev).toBe(2);
+    expect(dayDoc(DATE).rev).toBe(2);
+  });
+
+  it('continues from an existing document rev (including old docs without the field)', async () => {
+    seedDay(DATE, { counts: { cig: 1 }, trackerSnapshots: {}, status: 'open', rev: 7 });
+    expect((await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5)).rev).toBe(8);
+
+    seedDay('2026-07-19', { counts: { cig: 1 }, trackerSnapshots: {}, status: 'open' });
+    expect((await RegistryService.adjustCounter(UID, 'cig', 1, '2026-07-19', 0.5)).rev).toBe(1);
+  });
+
+  it('bumps rev on a closed-day late write and returns it', async () => {
+    seedDay(DATE, {
+      counts: { cig: 2 },
+      trackerSnapshots: { cig: { target: 10, unitPrice: 1, type: 'CIGARETTE', isFinanciallyTracked: true } },
+      aggregateCredit: { saved: 8, wasted: 2, smokingUnits: 2, baselineSaved: 0 },
+      status: 'closed', foldedIntoLifetime: true, rev: 3,
+    });
+    const result = await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    expect(result.rev).toBe(4);
+    expect(dayDoc(DATE).counts.cig).toBe(3);
+    expect(dayDoc(DATE).rev).toBe(4);
+  });
+
+  it('a no-op late write (minus on an unstamped tracker) reports the current rev without writing', async () => {
+    seedDay(DATE, {
+      counts: {},
+      trackerSnapshots: { cig: { target: 10, unitPrice: 1, type: 'CIGARETTE', isFinanciallyTracked: true } },
+      status: 'closed', foldedIntoLifetime: true, rev: 5,
+    });
+    const result = await RegistryService.adjustCounter(UID, 'cig', -1, DATE, 0.5);
+    expect(result.rev).toBe(5);
+    expect(dayDoc(DATE).rev).toBe(5);
+  });
+
+  it('bumps rev on closeDay, updateHistoricalDay, deleteProtocol and legacy migration day writes', async () => {
+    const snap = { cig: { target: 10, unitPrice: 1, type: 'CIGARETTE', isFinanciallyTracked: true } };
+    seedDay(DATE, { counts: { cig: 2 }, trackerSnapshots: snap, status: 'open', rev: 2 });
+    await RegistryService.closeDay(UID, DATE);
+    expect(dayDoc(DATE).rev).toBe(3);
+
+    await RegistryService.updateHistoricalDay(UID, DATE, { cig: 3 });
+    expect(dayDoc(DATE).rev).toBe(4);
+
+    seedDay('2026-07-18', { counts: { cig: 1 }, trackerSnapshots: snap, status: 'open', rev: 1 });
+    await RegistryService.deleteProtocol(UID, 'cig', '2026-07-18');
+    expect(dayDoc('2026-07-18').rev).toBe(2);
+  });
+
+  it('migrateLegacyActiveCounts bumps rev on the day it creates (and cleans up without a day write)', async () => {
+    seedConfig(CIG);
+    seedUser({ activeCounts: { cig: 2 }, dayStartHour: 6, lifetimeAggregates: baseAgg(), schemaVersion: 1 });
+    await RegistryService.migrateLegacyActiveCounts(UID);
+    const date = SmokingCalculator.getTrackingDate(new Date(), 6);
+    // Two writes: the claim (rev 1) and the completion stamp (rev 2).
+    expect(dayDoc(date).rev).toBe(2);
+    expect(dayDoc(date).legacyMigrationApplied).toBe(true);
+  });
+});
+
+describe('tombstoned profile — migrations and reconciliation stay quiet (L-02)', () => {
+  it('migrateLegacyActiveCounts does not attempt a rules-denied write on a tombstone', async () => {
+    // Wiped account whose Auth deletion failed: minimal marker, no schemaVersion.
+    seedUser({ deleting: true });
+    await RegistryService.migrateLegacyActiveCounts(UID);
+    // Before the guard this threw (real rules deny non-deleting updates) or
+    // wrote schemaVersion onto the tombstone. Neither may happen.
+    expect(userDoc()).toEqual({ deleting: true });
+  });
+
+  it('migrateAvatarToProfileMeta ignores a tombstoned profile', async () => {
+    seedUser({ deleting: true, avatar: 'data:legacy' });
+    await RegistryService.migrateAvatarToProfileMeta(UID);
+    expect(userDoc()).toEqual({ deleting: true, avatar: 'data:legacy' });
+    expect(metaDoc()).toBeUndefined();
+  });
+
+  it('reconcileStaleDays stops without writing when the profile is tombstoned', async () => {
+    seedUser({ deleting: true });
+    seedDay('2026-07-18', { counts: { cig: 2 }, trackerSnapshots: {}, status: 'open' });
+    await RegistryService.reconcileStaleDays(UID, '2026-07-21');
+    expect(dayDoc('2026-07-18').status).toBe('open');
+    expect(userDoc()).toEqual({ deleting: true });
+  });
+
+  it('matches a live account: reconcile still closes stale days', async () => {
+    seedUser({ lifetimeAggregates: baseAgg(), schemaVersion: 2 });
+    seedDay('2026-07-18', { counts: { cig: 2 }, trackerSnapshots: {}, aggregateCredit: { saved: 8, wasted: 2, smokingUnits: 2, baselineSaved: 0 }, status: 'open' });
+    await RegistryService.reconcileStaleDays(UID, '2026-07-21');
+    expect(dayDoc('2026-07-18').status).toBe('closed');
+  });
+});
+
+describe('updateProtocol — open-day snapshot restamp (DOM-02)', () => {
+  const DATE = '2026-07-20';
+  const snap = { cig: { target: 10, unitPrice: 1, type: 'CIGARETTE', isFinanciallyTracked: true } };
+  beforeEach(() => { seedConfig(CIG); seedUser({ lifetimeAggregates: baseAgg(), unitPrice: 0.5 }); });
+
+  it('restamps today\'s open-day snapshot and credit so close folds the post-edit valuation', async () => {
+    await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    expect(dayDoc(DATE).aggregateCredit).toEqual({ wasted: 1, saved: 9, smokingUnits: 1, baselineSaved: 0 });
+
+    await RegistryService.updateProtocol(UID, 'cig', { limit: 20, pricePerUnit: 2 }, DATE, 0.5);
+
+    const day = dayDoc(DATE);
+    expect(day.trackerSnapshots.cig).toMatchObject({ target: 20, unitPrice: 2 });
+    expect(day.aggregateCredit).toEqual({ wasted: 2, saved: 38, smokingUnits: 1, baselineSaved: 0 });
+    expect(day.rev).toBe(2);
+
+    await RegistryService.closeDay(UID, DATE);
+    expect(userDoc().lifetimeAggregates.wasted).toBeCloseTo(52); // 50 + 2, not 50 + 1
+    expect(userDoc().lifetimeAggregates.saved).toBeCloseTo(88); // 50 + 38, not 50 + 9
+  });
+
+  it('never restamps a closed day (historical snapshot stays frozen)', async () => {
+    seedDay(DATE, {
+      counts: { cig: 1 }, trackerSnapshots: snap, status: 'closed', foldedIntoLifetime: true, rev: 4,
+      aggregateCredit: { saved: 9, wasted: 1, smokingUnits: 1, baselineSaved: 0 },
+    });
+    await RegistryService.updateProtocol(UID, 'cig', { limit: 20, pricePerUnit: 2 }, DATE, 0.5);
+    const day = dayDoc(DATE);
+    expect(day.trackerSnapshots.cig.target).toBe(10);
+    expect(day.aggregateCredit.saved).toBe(9);
+    expect(day.rev).toBe(4);
+    expect(dayDoc(DATE).counts.cig).toBe(1);
+  });
+
+  it('leaves other days alone and updates only the config when no tracking date is given', async () => {
+    seedDay('2026-07-18', {
+      counts: { cig: 1 }, trackerSnapshots: snap, status: 'open', rev: 1,
+      aggregateCredit: { saved: 9, wasted: 1, smokingUnits: 1, baselineSaved: 0 },
+    });
+    await RegistryService.updateProtocol(UID, 'cig', { limit: 20, pricePerUnit: 2 }, null, 0.5);
+    expect(dayDoc('2026-07-18').trackerSnapshots.cig.target).toBe(10);
+    expect(dayDoc('2026-07-18').rev).toBe(1);
+    // Config itself is updated.
+    expect(fake.store.get(`${USER_PATH}/configs/cig`).limit).toBe(20);
   });
 });
 
@@ -1156,6 +1310,18 @@ describe('counts validation — invalid caller values are REJECTED, never forwar
     expect(fake.store.get(logPaths()[0]).counts).toEqual({ cig: 3 });
   });
 
+  it('does not coerce booleans, null, arrays, hex or exponent strings into counts', async () => {
+    for (const bad of [{ cig: true }, { cig: false }, { cig: null }, { cig: [2] }, { cig: '' }, { cig: ' ' }, { cig: '0x10' }, { cig: '1e3' }]) {
+      await expect(RegistryService.createManualEntry(UID, DATE, bad, 1.0, DATE)).rejects.toThrow('INVALID_COUNT');
+    }
+    expect(logPaths()).toHaveLength(0);
+  });
+
+  it('rejects a future-dated manual entry at the service layer too (rules cannot express it)', async () => {
+    await expect(RegistryService.createManualEntry(UID, '2026-07-21', { cig: 1 }, 1.0, DATE)).rejects.toThrow('FUTURE_DATE');
+    expect(logPaths()).toHaveLength(0);
+  });
+
   it('updateHistoricalDay rejects a fractional count and leaves the stored day untouched', async () => {
     seedDay(DATE, {
       counts: { cig: 4 },
@@ -1259,5 +1425,34 @@ describe('F-05 — financial rounding consistency across all LEGACY write paths'
     expect(userDoc().lifetimeAggregates.wasted).toBe(0.3);
     expect(userDoc().lifetimeAggregates.baselineSaved).toBe(0.3);
     expect(userDoc().lifetimeAggregates.smokingUnits).toBe(9);
+  });
+});
+
+
+describe('IR-03 — day revision normalization and ceiling', () => {
+  it('dayRev accepts only actual finite integers in [1, 1e9]', () => {
+    expect(dayRev({ rev: 1 })).toBe(1);
+    expect(dayRev({ rev: 5 })).toBe(5);
+    expect(dayRev({ rev: 1_000_000_000 })).toBe(1_000_000_000);
+    expect(dayRev({ rev: 10.0 })).toBe(10);
+    // Everything else is "no revision" (0) — never coerced.
+    for (const bad of [undefined, null, 0, -1, -7, 1.5, '10', '1e2', true, false, NaN, Infinity, {}, [], 1_000_000_001, 2_147_483_647, Number.MAX_SAFE_INTEGER]) {
+      expect(dayRev({ rev: bad }), `rev=${String(bad)}`).toBe(0);
+    }
+    expect(dayRev(null)).toBe(0);
+    expect(dayRev(undefined)).toBe(0);
+    expect(dayRev({})).toBe(0);
+  });
+
+  it('nextDayRev increments, normalizes invalid to 1 and wraps only at the ceiling', () => {
+    expect(nextDayRev({ rev: 1 })).toBe(2);
+    expect(nextDayRev({ rev: 999_999_999 })).toBe(1_000_000_000);
+    // Controlled wrap at exactly 1e9 (rules allow before==1e9 -> 1 only).
+    expect(nextDayRev({ rev: 1_000_000_000 })).toBe(1);
+    expect(MAX_DAY_REV).toBe(1_000_000_000);
+    // Missing/malformed/out-of-range repair to 1.
+    for (const bad of [undefined, null, 0, -7, 1.5, '10', true, { n: 1 }, 1_000_000_001, Number.MAX_SAFE_INTEGER]) {
+      expect(nextDayRev({ rev: bad }), `rev=${String(bad)}`).toBe(1);
+    }
   });
 });

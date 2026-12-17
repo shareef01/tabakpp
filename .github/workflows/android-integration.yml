@@ -938,6 +938,11 @@ jobs:
             timeout 10s "$ADB" kill-server > /dev/null 2>&1 || true
           }
           trap cleanup_emulator EXIT
+          # EXIT alone does not run when the step is cancelled or hits its
+          # timeout via a signal. Convert INT/TERM into a normal exit so the
+          # EXIT trap above still kills the emulator.
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
 
           ./ci-run-tests.sh
 

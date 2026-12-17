@@ -39,6 +39,9 @@ const defaultSettings = () => ({
   unitPrice: 0.5,
   unitsPerPack: 20,
   dayStartHour: 6,
+  // Persisted IANA zone when the account has one (OPTION_B server writes it);
+  // null means "follow the device zone", matching Android's resolvedTimeZone().
+  timeZone: null,
   purchaseType: 'PACK',
   pouchPrice: 0,
   estimatedYield: 0
@@ -223,7 +226,9 @@ const AppContent = () => {
 
   const [today, setToday] = useState(() => SmokingCalculator.getTrackingDate());
   useEffect(() => {
-    const tick = () => setToday(SmokingCalculator.getTrackingDate(new Date(), settings.dayStartHour));
+    // Same zone precedence as Android/trustedExecute: a stored profile zone
+    // wins over the device zone; null falls back to the device's local clock.
+    const tick = () => setToday(SmokingCalculator.getTrackingDate(new Date(), settings.dayStartHour, settings.timeZone));
     tick();
     const id = setInterval(tick, 30000);
     const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
@@ -234,7 +239,7 @@ const AppContent = () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', tick);
     };
-  }, [settings.dayStartHour]);
+  }, [settings.dayStartHour, settings.timeZone]);
 
   const registry = useRegistry(user, today, settings.unitPrice, setToday, undefined, listenerEpoch);
 
@@ -289,6 +294,7 @@ const AppContent = () => {
       unitPrice: profileSettings.unitPrice ?? 0.5,
       unitsPerPack: profileSettings.unitsPerPack ?? 20,
       dayStartHour: profileSettings.dayStartHour ?? 6,
+      timeZone: profileSettings.timeZone ?? null,
       purchaseType: profileSettings.purchaseType || 'PACK',
       pouchPrice: profileSettings.pouchPrice ?? 0,
       estimatedYield: profileSettings.estimatedYield ?? 0
@@ -304,6 +310,22 @@ const AppContent = () => {
   }, [avatar]);
 
   const [settingsError, setSettingsError] = useState(null);
+
+  // QA-02 / SEC-02: account-scoped editor/overlay state must never survive an
+  // account change. `AppShell` remounts this component on a uid change, so
+  // this reset is belt-and-braces for any path that keeps it mounted.
+  useEffect(() => {
+    setIsAddOpen(false);
+    setEditTarget(null);
+    setHistoryUpdate(null);
+    setEditProtocol(null);
+    setIsLogoutOpen(false);
+    setIsManualEntryOpen(false);
+    setShowEndDayConfirm(false);
+    setProtocolToDelete(null);
+    setBootstrapError(null);
+    setSettingsError(null);
+  }, [user?.uid]);
   const handleUpdateSettings = useCallback(async (upd) => {
     if (!user) return;
     try {
@@ -560,7 +582,7 @@ const AppContent = () => {
                         historyUpdate={historyUpdate}
                         configs={configs}
                         m={metrics}
-                        onEdit={setEditTarget}
+                        onEdit={(target) => setEditTarget({ ...target, __ownerUid: user.uid })}
                         onAddEntry={() => setIsManualEntryOpen(true)}
                         userId={user.uid}
                         today={today}
@@ -635,6 +657,9 @@ const AppContent = () => {
                 onClose={() => setEditTarget(null)}
                 onSave={async (id, counts) => {
                   const uid = user.uid;
+                  // Defense-in-depth: an edit target is only valid for the
+                  // account that opened it (AppShell also remounts on uid).
+                  if (editTarget.__ownerUid && editTarget.__ownerUid !== uid) return;
                   if (editTarget.__dayDoc) {
                     await updateHistoricalDay(editTarget.logDate, counts);
                     const record = await RegistryService.getHistoricalDay(uid, editTarget.logDate);
@@ -705,11 +730,23 @@ const AppContent = () => {
   );
 };
 
+/**
+ * Keys the whole application tree by account UID so a sign-out / sign-in (or
+ * a direct identity replacement in another tab) remounts every piece of
+ * session state — overlays, edit targets, errors, registry subscriptions —
+ * instead of the next account inheriting the previous account's UI state
+ * (QA-02 / SEC-02). Token refreshes keep the same uid and do not remount.
+ */
+const AppShell = () => {
+  const { user } = useAuth();
+  return <AppContent key={user?.uid ?? 'signed-out'} />;
+};
+
 const App = () => (
   <GlobalErrorBoundary>
     <AuthProvider>
       <MotionConfig reducedMotion="user">
-        <AppContent />
+        <AppShell />
       </MotionConfig>
     </AuthProvider>
   </GlobalErrorBoundary>

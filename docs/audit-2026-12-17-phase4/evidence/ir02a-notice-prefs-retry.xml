@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="legacy_upgrade_notice_pending" value="true" />
+    <boolean name="legacy_upgrade_cleanup_pending" value="true" />
+    <boolean name="legacy_upgrade_notice_acknowledged" value="false" />
+</map>

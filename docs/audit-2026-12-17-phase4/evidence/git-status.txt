@@ -1,0 +1,4 @@
+# Working tree state after the final metadata commit:
+# `git status --short` prints nothing (clean). Verified after commit.
+# Corrected candidate content commit: f984c89; final HEAD = metadata commit (see final report / git log -1).
+# Raw evidence is committed for Phase 4; prior-phase evidence/diffs are ignored in git.

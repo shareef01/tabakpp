@@ -9,8 +9,12 @@ import com.tabakpp.app.data.TrackerConfig
 import com.tabakpp.app.data.TrackerType
 import com.tabakpp.app.data.UserProfile
 import com.tabakpp.app.data.DayDocument
+import com.tabakpp.app.data.DaySnapshot
+import com.tabakpp.app.data.nextDayRev
+import com.tabakpp.app.data.normalizeDayRev
 import com.tabakpp.app.data.LogEntry
 import com.tabakpp.app.data.DailyFinancialRecord
+import com.tabakpp.app.data.LifetimeAggregates
 import com.tabakpp.app.data.TrackerSnapshot
 import com.tabakpp.app.domain.SmokingCalculator
 import dev.gitlive.firebase.Firebase
@@ -26,6 +30,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import com.google.android.gms.tasks.Tasks
@@ -1313,6 +1318,259 @@ class FirebaseRegistryRepositoryTest {
                 ownerPatch("users/$testUid", """{"fields":{"financialMode":{"stringValue":"LEGACY"}}}""")
             }.onFailure { Log.w(TAG, "failed to restore financialMode=LEGACY: ${it.message}") }
           }
+        }
+    }
+
+    // ============================================================
+    // Test O — Day write revision (L-01, web parity)
+    // ============================================================
+
+    @Test
+    fun testO_dayRev_incrementsOnCounterCloseAndLateWrites() {
+        runBlocking {
+            cleanDay(testUid, TEST_DATE)
+
+            assertEquals(1, repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, TEST_DATE, 0.5))
+            assertEquals(1, getDay(testUid, TEST_DATE)!!.rev)
+
+            assertEquals(2, repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, TEST_DATE, 0.5))
+            assertEquals(2, getDay(testUid, TEST_DATE)!!.rev)
+
+            repository.closeDay(testUid, TEST_DATE)
+            assertEquals(3, getDay(testUid, TEST_DATE)!!.rev)
+
+            // Late write on the closed day (same tracker, stamped) bumps rev too.
+            assertEquals(4, repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, TEST_DATE, 0.5))
+            assertEquals(4, getDay(testUid, TEST_DATE)!!.rev)
+        }
+    }
+
+    // ============================================================
+    // Test P — Tombstoned profile keeps migrations quiet (L-02)
+    // ============================================================
+
+    @Test
+    fun testP_tombstonedProfile_migrationsAndReconcileDoNotWrite() {
+        runBlocking {
+            // Minimal wipe marker (no schemaVersion): the DATA_WIPED_AUTH_REMAINED state.
+            ownerPatch("users/$testUid", """{"fields":{"deleting":{"booleanValue":true}}}""")
+
+            // Before the guard these attempted rules-denied updates and threw.
+            repository.migrateLegacyActiveCounts(testUid)
+            repository.migrateSmokingUnitsIfNeeded(testUid)
+            repository.migrateAvatarToProfileMeta(testUid)
+            repository.reconcileStaleDays(testUid, TEST_DATE)
+
+            val profile = firestore.collection("users").document(testUid).get().data<UserProfile>()
+            assertTrue(profile.deleting, "tombstone must survive")
+            assertEquals(0, profile.schemaVersion, "no migration write may touch the tombstone")
+
+            // The fence still holds: a normal profile write is denied.
+            val denied = runCatching {
+                firestore.collection("users").document(testUid)
+                    .updateFields { "unitPrice" to 2.0 }
+            }.exceptionOrNull()
+            assertNotNull(denied, "tombstoned profile must still reject non-deleting writes")
+            assertTrue(
+                extractFirestoreCode(denied as Exception) == FirestoreExceptionCode.PERMISSION_DENIED
+                    || denied.message?.lowercase()?.contains("permission") == true,
+                "expected permission denial, got: ${denied.message}",
+            )
+        }
+    }
+
+    // ============================================================
+    // Test Q — Editing a tracker restamps the open-day snapshot (DOM-02)
+    // ============================================================
+
+    @Test
+    fun testQ_updateConfig_restampsOpenDaySnapshotAndCloseFoldsIt() {
+        runBlocking {
+            cleanDay(testUid, TEST_DATE)
+
+            // Seed: config is limit 20 @ €0.50 (setup); one tap.
+            repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, TEST_DATE, 0.5)
+            val before = getDay(testUid, TEST_DATE)!!
+            assertEquals(20, before.trackerSnapshots[TEST_TRACKER_ID]!!.target)
+            assertEquals(1, before.rev)
+
+            // Edit target 20 -> 10, price 0.50 -> 1.00 without another tap.
+            val edited = TrackerConfig(
+                id = TEST_TRACKER_ID, name = "Cigarettes", limit = 10, order = 0,
+                type = TrackerType.CIGARETTE, pricePerUnit = 1.0,
+                isFinanciallyTracked = true, isPrimaryTracked = true, baseline = 20,
+                createdAt = Timestamp(0, 0), updatedAt = Timestamp(0, 0)
+            )
+            repository.updateConfig(testUid, edited, TEST_DATE, 0.5)
+
+            val after = getDay(testUid, TEST_DATE)!!
+            assertEquals(10, after.trackerSnapshots[TEST_TRACKER_ID]!!.target)
+            assertEquals(1.0, after.trackerSnapshots[TEST_TRACKER_ID]!!.unitPrice ?: 0.0, 1e-9)
+            assertEquals(2, after.rev)
+            // Post-edit valuation: 1 unit * €1 spent, (10-1) * €1 saved.
+            assertEquals(1.0, after.aggregateCredit!!.wasted, 1e-9)
+            assertEquals(9.0, after.aggregateCredit!!.saved, 1e-9)
+
+            // Closing now folds the post-edit valuation, not the pre-edit one.
+            repository.closeDay(testUid, TEST_DATE)
+            val profile = firestore.collection("users").document(testUid).get().data<UserProfile>()
+            assertEquals(1.0, profile.lifetimeAggregates.wasted, 1e-9)
+            assertEquals(9.0, profile.lifetimeAggregates.saved, 1e-9)
+        }
+    }
+
+    // ============================================================
+    // Test R — restoreLog rejects malformed stored counts (DOM-07)
+    // ============================================================
+
+    @Test
+    fun testR_restoreLog_rejectsMalformedStoredCounts() {
+        runBlocking {
+            val bad = LogEntry(
+                id = "malformed_restore",
+                logDate = TEST_DATE,
+                counts = mapOf(TEST_TRACKER_ID to 2.5),
+                aggregateCredit = LifetimeAggregates(saved = 1.0, wasted = 2.5, smokingUnits = 2.5),
+            )
+            assertFailsWith<IllegalArgumentException> {
+                repository.restoreLog(testUid, bad)
+            }
+            val exists = runCatching {
+                firestore.collection("users").document(testUid).collection("logs").document("malformed_restore").get().exists
+            }.getOrDefault(false)
+            assertFalse(exists, "malformed log must not be restored")
+        }
+    }
+
+    // ============================================================
+    // Phase 3 IR-01 — real Android SDK body metadata (memory cache)
+    // ============================================================
+
+    /**
+     * Verifies the actual Android Firestore SDK metadata delivered through
+     * [FirebaseRegistryRepository.subscribeToDaySnapshots] with memory-only
+     * persistence (`persistenceEnabled = false`):
+     *  - a plain local pending write is observed with hasPendingWrites=true;
+     *  - the subsequent metadata-only server confirmation is observed with
+     *    hasPendingWrites=false and fromCache=false (the ViewModel ignores the
+     *    pending/cache events and acks only on the server-confirmed one).
+     */
+    @Test
+    fun testS1_daySnapshotMetadata_memoryCachePendingThenServerConfirmed() {
+        runBlocking {
+            val date = "2099-12-30"
+            val createdRev = repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, date, 0.5)
+            assertEquals(1, createdRev)
+
+            val events = java.util.Collections.synchronizedList(mutableListOf<DaySnapshot>())
+            val job = launch {
+                repository.subscribeToDaySnapshots(testUid, date).collect { events.add(it) }
+            }
+            try {
+                withTimeout(12_000) {
+                    while (events.none { it.isServerConfirmed && it.day?.rev == 1 }) delay(50)
+                }
+                val firstFromCache = events.firstOrNull()?.fromCache
+                val targetRev = nextDayRev(1)
+                // Plain local write (not a transaction) -> SDK emits a local
+                // pending snapshot, then a metadata-only server confirmation.
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("users").document(testUid)
+                    .collection("days").document(date)
+                    .update(mapOf(
+                        "counts" to mapOf(TEST_TRACKER_ID to 2.0),
+                        "rev" to targetRev,
+                        "updatedTrackerId" to TEST_TRACKER_ID,
+                    ))
+                withTimeout(12_000) {
+                    while (events.none { it.hasPendingWrites && it.day?.rev == targetRev }) delay(20)
+                }
+                withTimeout(12_000) {
+                    while (events.none { it.isServerConfirmed && it.day?.rev == targetRev }) delay(20)
+                }
+                val pendingIdx = events.indexOfFirst { it.hasPendingWrites && it.day?.rev == targetRev }
+                val confirmedIdx = events.indexOfFirst { it.isServerConfirmed && it.day?.rev == targetRev }
+                assertTrue(pendingIdx >= 0, "expected local pending metadata snapshot")
+                assertTrue(confirmedIdx > pendingIdx, "server confirmation must follow pending (pending=$pendingIdx confirmed=$confirmedIdx)")
+                val confirmed = events[confirmedIdx]
+                assertFalse(confirmed.fromCache, "server confirmation must not be cache-only")
+                assertFalse(confirmed.hasPendingWrites, "server confirmation must have no pending writes")
+                assertTrue(pendingIdx > 0 || firstFromCache != null, "expected initial/cached snapshot before local pending")
+                Log.d(TAG, "IR01_ANDROID_EVENTS " + events.joinToString(",") { e ->
+                    "{rev=${e.day?.rev},fromCache=${e.fromCache},pending=${e.hasPendingWrites},server=${e.isServerConfirmed}}"
+                })
+            } finally {
+                job.cancel()
+            }
+        }
+    }
+
+    // ============================================================
+    // Phase 3 IR-03 — malformed / ceiling revision through real mutation
+    // ============================================================
+
+    private fun ownerSeedDay(date: String, revJson: String?) {
+        val revField = if (revJson == null) "" else ",\"rev\":$revJson"
+        ownerPatch(
+            "users/$testUid/days/$date",
+            "{\"fields\":{\"date\":{\"stringValue\":\"$date\"}," +
+                "\"counts\":{\"mapValue\":{\"fields\":{\"$TEST_TRACKER_ID\":{\"doubleValue\":2}}}}," +
+                "\"status\":{\"stringValue\":\"open\"}$revField}}"
+        )
+    }
+
+    /**
+     * Real GitLive/native decoder + real `updateLiveCounter` transaction +
+     * real rules. Malformed historical `rev` values must not make the day
+     * undecodable or the write rejected; they normalise to "no revision" and
+     * the write succeeds with rev=1 (ceiling wraps to 1; valid values increment).
+     */
+    @Test
+    fun testS2_dayRevNormalizationThroughRealMutation() {
+        runBlocking {
+            data class Case(val label: String, val json: String?, val decodedRev: Int?, val nextRev: Int)
+            val cases = listOf(
+                Case("valid-5", "{\"integerValue\":\"5\"}", 5, 6),
+                Case("exactly-max", "{\"integerValue\":\"1000000000\"}", 1_000_000_000, 1),
+                Case("missing", null, null, 1),
+                Case("null", "{\"nullValue\":null}", null, 1),
+                Case("numeric-string", "{\"stringValue\":\"10\"}", null, 1),
+                Case("boolean", "{\"booleanValue\":true}", null, 1),
+                Case("fraction", "{\"doubleValue\":1.5}", null, 1),
+                Case("negative", "{\"integerValue\":\"-7\"}", null, 1),
+                Case("zero", "{\"integerValue\":\"0\"}", null, 1),
+                Case("above-max", "{\"integerValue\":\"1000000001\"}", null, 1),
+                Case("int-max", "{\"integerValue\":\"2147483647\"}", null, 1),
+            )
+            for ((i, c) in cases.withIndex()) {
+                val date = "2099-11-${(i + 1).toString().padStart(2, '0')}"
+                ownerSeedDay(date, c.json)
+                val decoded = repository.getHistoricalDay(testUid, date)
+                assertNotNull(decoded, "day ${c.label} must remain decodable")
+                assertEquals(c.decodedRev, decoded.rev, "decoded rev for ${c.label}")
+                val before = decoded.counts[TEST_TRACKER_ID] ?: 0.0
+                val newRev = repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, date, 0.5)
+                assertEquals(c.nextRev, newRev, "new rev for ${c.label}")
+                val stored = repository.getHistoricalDay(testUid, date)
+                assertNotNull(stored)
+                assertEquals(c.nextRev, stored.rev, "stored rev for ${c.label}")
+                assertEquals(before + 1.0, stored.counts[TEST_TRACKER_ID] ?: 0.0, "stored count for ${c.label}")
+            }
+        }
+    }
+
+    @Test
+    fun testS3_dayRevWrapThenNextIncrement() {
+        runBlocking {
+            val date = "2099-11-29"
+            ownerSeedDay(date, "{\"integerValue\":\"1000000000\"}")
+            val r1 = repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, date, 0.5)
+            assertEquals(1, r1)
+            val r2 = repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, date, 0.5)
+            assertEquals(2, r2)
+            val stored = repository.getHistoricalDay(testUid, date)
+            assertEquals(2, stored?.rev)
+            assertEquals(4.0, stored?.counts?.get(TEST_TRACKER_ID))
         }
     }
 

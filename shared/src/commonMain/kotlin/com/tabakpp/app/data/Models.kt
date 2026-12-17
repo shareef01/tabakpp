@@ -1,7 +1,9 @@
+@file:Suppress("INVISIBLE_REFERENCE", "INVISIBLE_MEMBER")
 package com.tabakpp.app.data
 
 import dev.gitlive.firebase.firestore.BaseTimestamp
 import dev.gitlive.firebase.firestore.Timestamp
+import dev.gitlive.firebase.internal.FirebaseDecoderImpl
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -11,6 +13,64 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+
+/** Maximum day-document write revision accepted by `firestore.rules` (IR-03). */
+const val MAX_DAY_REV = 1_000_000_000
+
+/**
+ * IR-03: one normalisation contract for Web, Kotlin and rules. Only an actual
+ * finite whole number in `1..MAX_DAY_REV` is a valid revision; everything else
+ * (missing, null, numeric/other strings, booleans, fractions, <= 0, > ceiling,
+ * composites) is "no revision" (0). Never coerces strings/booleans/fractions.
+ */
+fun normalizeDayRevValue(raw: Any?): Int? = when (raw) {
+    is Int -> raw.takeIf { it in 1..MAX_DAY_REV }
+    is Long -> raw.takeIf { it in 1L..MAX_DAY_REV.toLong() }?.toInt()
+    is Short -> raw.toInt().takeIf { it in 1..MAX_DAY_REV }
+    is Byte -> raw.toInt().takeIf { it in 1..MAX_DAY_REV }
+    is Float -> raw.takeIf { it.isFinite() && it % 1f == 0f && it >= 1f && it <= MAX_DAY_REV.toFloat() }?.toInt()
+    is Double -> raw.takeIf { it.isFinite() && it % 1.0 == 0.0 && it >= 1.0 && it <= MAX_DAY_REV.toDouble() }?.toInt()
+    else -> null // String (even numeric), Boolean, Map, List, null, ...
+}
+
+/** Normalise an already-typed [Int]? revision (0 when absent/invalid). */
+fun normalizeDayRev(rev: Int?): Int = rev?.takeIf { it in 1..MAX_DAY_REV } ?: 0
+
+/**
+ * Next revision: 1 when absent/invalid, `rev + 1` below the ceiling, and a
+ * controlled wrap to 1 at exactly [MAX_DAY_REV] (rules allow only that wrap).
+ * Value above the ceiling or Int.MAX_VALUE is invalid -> 1; never overflows.
+ */
+fun nextDayRev(rev: Any?): Int {
+    val current = normalizeDayRevValue(rev) ?: 0
+    return if (current >= MAX_DAY_REV) 1 else current + 1
+}
+
+/**
+ * IR-03: lenient `rev` serializer. GitLive's numeric decoders coerce numeric
+ * strings and truncate fractions; this serializer inspects the raw Firestore
+ * value and normalises with [normalizeDayRevValue], so a malformed historical
+ * rev no longer makes the whole day undecodable (and is repaired to 1 on the
+ * next write, matching Web/rules).
+ */
+object LenientDayRevSerializer : KSerializer<Int?> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("LenientDayRev", PrimitiveKind.INT)
+
+    override fun deserialize(decoder: Decoder): Int? {
+        val firebase = decoder as? FirebaseDecoderImpl
+        if (firebase != null) return normalizeDayRevValue(firebase.value)
+        return try {
+            normalizeDayRevValue(decoder.decodeLong())
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: Int?) {
+        if (value == null) encoder.encodeNull() else encoder.encodeInt(value)
+    }
+}
 
 object TimestampOrLongSerializer : KSerializer<Timestamp?> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TimestampOrLong", PrimitiveKind.LONG)
@@ -280,8 +340,33 @@ data class DayDocument(
     @Serializable(with = BaseTimestampOrLongSerializer::class) val createdAt: BaseTimestamp? = null,
     @Serializable(with = BaseTimestampOrLongSerializer::class) val updatedAt: BaseTimestamp? = null,
     @Serializable(with = BaseTimestampOrLongSerializer::class) val closedAt: BaseTimestamp? = null,
-    val updatedTrackerId: String? = null
+    val updatedTrackerId: String? = null,
+    /**
+     * Monotonic write revision (web `dayRev` parity). Bumped by every
+     * count-mutating day write and returned to the caller; the optimistic
+     * pending-op ledger acknowledges an op when a day snapshot with
+     * `rev >= committedRev` arrives. Optional so an out-of-date client that
+     * never writes it stays compatible (GitLive ignores unknown fields on
+     * decode, so an older APK reading a rev-bearing day is unaffected).
+     */
+    @Serializable(with = LenientDayRevSerializer::class)
+    val rev: Int? = null
 )
+
+/**
+ * A `days/{date}` snapshot plus Firestore metadata (IR-01). The ViewModel must
+ * order optimistic-op revisions only on server-confirmed snapshots:
+ * `!fromCache && !hasPendingWrites`. Cached snapshots can predate a committed
+ * write; local pending snapshots (from a plain write) can include an unsynced
+ * value and must never be treated as server truth.
+ */
+data class DaySnapshot(
+    val day: DayDocument?,
+    val fromCache: Boolean = false,
+    val hasPendingWrites: Boolean = false,
+) {
+    val isServerConfirmed: Boolean get() = !fromCache && !hasPendingWrites
+}
 
 @Serializable
 data class LogEntry(
@@ -305,5 +390,3 @@ data class LogEntry(
     val trackerSnapshots: Map<String, TrackerSnapshot> = emptyMap(),
     val economicStatus: String? = null
 )
-
-

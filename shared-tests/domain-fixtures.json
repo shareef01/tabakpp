@@ -137,6 +137,65 @@
     { "case": "format_currency_tie_break_neg_10075", "op": "formatCurrency", "input": { "amount": -10.075 }, "expected": "-10,08 €" },
     { "case": "format_currency_small_scientific", "op": "formatCurrency", "input": { "amount": 1e-5 }, "expected": "0,00 €" },
     { "case": "format_currency_large_scientific", "op": "formatCurrency", "input": { "amount": 1.25e4 }, "expected": "12500,00 €" },
+    { "case": "format_currency_tie_break_large_4249x35", "op": "formatCurrency", "input": { "amount": 148.71499999999997 }, "expected": "148,72 €" },
+    { "case": "format_currency_tie_break_large_neg_4249x35", "op": "formatCurrency", "input": { "amount": -148.71499999999997 }, "expected": "-148,72 €" },
+
+    { "case": "money_round_3decimal_tie_4249_x_35", "op": "moneyRounding", "input": { "price": 4.249, "count": 35 }, "expected": 148.72 },
+    { "case": "money_round_3decimal_tie_4975_x_33", "op": "moneyRounding", "input": { "price": 4.975, "count": 33 }, "expected": 164.18 },
+    { "case": "money_round_3decimal_tie_1005_x_131", "op": "moneyRounding", "input": { "price": 1.005, "count": 131 }, "expected": 131.66 },
+    { "case": "money_round_3decimal_tie_0563_x_245", "op": "moneyRounding", "input": { "price": 0.563, "count": 245 }, "expected": 137.94 },
+    { "case": "money_round_3decimal_tie_negative_4249_x_35", "op": "moneyRounding", "input": { "price": -4.249, "count": 35 }, "expected": -148.72 },
+    { "case": "money_round_3decimal_nontie_4249_x_34", "op": "moneyRounding", "input": { "price": 4.249, "count": 34 }, "expected": 144.47 },
+    { "case": "money_round_small_tie_0125", "op": "moneyRounding", "input": { "price": 0.125, "count": 1 }, "expected": 0.13 },
+
+    { "case": "recovery_day_docs_stamped_targets", "op": "recoveryMinutes",
+      "input": {
+        "logs": [],
+        "dayDocs": [
+          { "date": "2024-05-18", "counts": { "c1": 3 }, "trackerSnapshots": { "c1": { "type": "CIGARETTE", "target": 10, "unitPrice": 1, "isFinanciallyTracked": true } }, "status": "closed" },
+          { "date": "2024-05-19", "counts": { "c1": 4 }, "trackerSnapshots": { "c1": { "type": "CIGARETTE", "target": 10, "unitPrice": 1, "isFinanciallyTracked": true } }, "status": "closed" }
+        ],
+        "configs": [{ "id": "c1", "limit": 10, "pricePerUnit": 1, "type": "CIGARETTE", "isPrimaryTracked": true }],
+        "activeCounts": { "c1": 2 },
+        "trackingDay": "2024-05-20"
+      },
+      "expected": 231 },
+    { "case": "recovery_live_target_does_not_revalue_stamped_days", "op": "recoveryMinutes",
+      "input": {
+        "logs": [],
+        "dayDocs": [
+          { "date": "2024-05-18", "counts": { "c1": 3 }, "trackerSnapshots": { "c1": { "type": "CIGARETTE", "target": 10, "unitPrice": 1, "isFinanciallyTracked": true } }, "status": "closed" },
+          { "date": "2024-05-19", "counts": { "c1": 4 }, "trackerSnapshots": { "c1": { "type": "CIGARETTE", "target": 10, "unitPrice": 1, "isFinanciallyTracked": true } }, "status": "closed" }
+        ],
+        "configs": [{ "id": "c1", "limit": 20, "pricePerUnit": 1, "type": "CIGARETTE", "isPrimaryTracked": true }],
+        "activeCounts": { "c1": 2 },
+        "trackingDay": "2024-05-20"
+      },
+      "expected": 341 },
+    { "case": "recovery_added_tracker_only_affects_today", "op": "recoveryMinutes",
+      "input": {
+        "logs": [],
+        "dayDocs": [
+          { "date": "2024-05-18", "counts": { "c1": 3 }, "trackerSnapshots": { "c1": { "type": "CIGARETTE", "target": 10, "unitPrice": 1, "isFinanciallyTracked": true } }, "status": "closed" },
+          { "date": "2024-05-19", "counts": { "c1": 4 }, "trackerSnapshots": { "c1": { "type": "CIGARETTE", "target": 10, "unitPrice": 1, "isFinanciallyTracked": true } }, "status": "closed" }
+        ],
+        "configs": [
+          { "id": "c1", "limit": 10, "pricePerUnit": 1, "type": "CIGARETTE", "isPrimaryTracked": true },
+          { "id": "c2", "limit": 5, "pricePerUnit": 1, "type": "CIGARETTE", "isPrimaryTracked": true }
+        ],
+        "activeCounts": { "c1": 2 },
+        "trackingDay": "2024-05-20"
+      },
+      "expected": 286 },
+    { "case": "recovery_legacy_logs_live_target_fallback", "op": "recoveryMinutes",
+      "input": {
+        "logs": [{ "id": "l1", "logDate": "2024-05-19", "counts": { "c1": 4 }, "origin": "DAY_RESET" }],
+        "dayDocs": [],
+        "configs": [{ "id": "c1", "limit": 10, "pricePerUnit": 1, "type": "CIGARETTE", "isPrimaryTracked": true }],
+        "activeCounts": { "c1": 2 },
+        "trackingDay": "2024-05-20"
+      },
+      "expected": 154 },
 
     { "case": "backfill_same_day_allowed", "op": "backfillAllowed",
       "input": { "date": "2024-05-20", "trackingDay": "2024-05-20" }, "expected": true },

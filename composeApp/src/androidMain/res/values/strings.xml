@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- IR-02-A one-time Android privacy upgrade notice (English is the only
+         currently supported application language; add values-<locale>/ strings
+         when new locales are supported). -->
+    <string name="privacy_upgrade_title">Privacy protection update</string>
+    <string name="privacy_upgrade_message">This update removes older locally stored tracking data to improve privacy. Offline changes that had not synchronized before the update may no longer be available. Data already synchronized with your account is not deleted by this cleanup.</string>
+    <string name="privacy_upgrade_message_retry">This update removes older locally stored tracking data to improve privacy. Offline changes that had not synchronized before the update may no longer be available. Data already synchronized with your account is not deleted by this cleanup. Some older local data could not be removed yet; tabak++ will try again the next time you open the app.</string>
+    <string name="privacy_upgrade_action">OK</string>
+</resources>

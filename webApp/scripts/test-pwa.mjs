@@ -54,15 +54,39 @@ function certificate() {
 }
 
 function executable() {
-  const candidates = [process.env.PUPPETEER_EXECUTABLE_PATH, process.env.CHROME_BIN, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
-  for (const base of [process.env.LOCALAPPDATA, process.env.APPDATA].filter(Boolean)) {
-    const cache = path.join(base, 'ms-playwright');
-    if (fs.existsSync(cache)) for (const folder of fs.readdirSync(cache).sort().reverse()) {
-      if (folder.startsWith('chromium-')) candidates.push(path.join(cache, folder, 'chrome-win64', 'chrome.exe'));
+  // Same precedence as scripts/check-a11y-axe.mjs and scripts/screenshot.mjs:
+  // explicit env path, then Playwright's per-platform download layouts (Linux,
+  // macOS, Windows), then system installs (CI runners ship /usr/bin/google-chrome).
+  const explicit = process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_BIN || process.env.CHROME_PATH;
+  if (explicit) {
+    assert(fs.existsSync(explicit), `Browser path does not exist: ${explicit}`);
+    return explicit;
+  }
+  const layouts = {
+    win32: ['chrome-win64/chrome.exe', 'chrome-win/chrome.exe'],
+    darwin: ['chrome-mac/Chromium.app/Contents/MacOS/Chromium', 'chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium'],
+    linux: ['chrome-linux/chrome', 'chrome-linux64/chrome'],
+  }[process.platform] ?? ['chrome-linux/chrome'];
+  const roots = [process.env.LOCALAPPDATA, process.env.APPDATA, process.env.HOME && path.join(process.env.HOME, '.cache')]
+    .filter(Boolean)
+    .map((base) => path.join(base, 'ms-playwright'));
+  const candidates = [];
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    for (const folder of fs.readdirSync(root).sort().reverse()) {
+      if (!folder.startsWith('chromium-')) continue;
+      for (const layout of layouts) candidates.push(path.join(root, folder, layout));
     }
   }
+  candidates.push(
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  );
   const found = candidates.find(candidate => candidate && fs.existsSync(candidate));
-  assert(found, 'Chromium required: set PUPPETEER_EXECUTABLE_PATH');
+  assert(found, 'No Chromium found. Set PUPPETEER_EXECUTABLE_PATH, or run `npx playwright install --with-deps chromium` (CI does).');
   return found;
 }
 

@@ -1,0 +1,2 @@
+e6791cb00a30437b15db86fd1bb261f1943646df87d8f1cc7d92510d3c2e60c7  /tmp/p4-legacy.apk
+eeec7374a81642eefb9a3e9004699fe424c2ca6f24cccbb6cd41d180dc97cea9  /tmp/p4-candidate-emulator.apk

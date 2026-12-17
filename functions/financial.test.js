@@ -452,6 +452,15 @@ test('Financial rounding: symmetric commercial half-away-from-zero precision pol
   assert.equal(roundMoney(-3 * 0.075), -0.23, '-3 * 0.075 rounds symmetrically to -0.23');
   assert.equal(roundMoney(1.4 + 0.005), 1.41, '1.4 + 0.005 = 1.4049999999999998 rounds to 1.41');
   assert.equal(roundMoney(-1.4 - 0.005), -1.41, '-1.4 - 0.005 rounds symmetrically to -1.41');
+  // QA-03: realistic 3-decimal price x integer count ties — the fixed 1e-12
+  // tolerance was below one ulp of the shifted value and rounded these DOWN.
+  // Mirrors the web/Kotlin clients and shared-tests/domain-fixtures.json.
+  assert.equal(roundMoney(4.249 * 35), 148.72);
+  assert.equal(roundMoney(4.975 * 33), 164.18);
+  assert.equal(roundMoney(1.005 * 131), 131.66);
+  assert.equal(roundMoney(0.563 * 245), 137.94);
+  assert.equal(roundMoney(-4.249 * 35), -148.72);
+  assert.equal(roundMoney(4.249 * 34), 144.47);
 
   // Repeated positive and negative lifetime corrections (no asymmetric drift)
   let lifetimeCorrection = 0;

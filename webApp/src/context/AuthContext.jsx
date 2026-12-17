@@ -77,6 +77,13 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const uid = user?.uid;
+  // Account-scoped failure state must not carry over to the next account
+  // (QA-02 / SEC-02): clear a previous deletion error whenever the identity
+  // changes or signs out.
+  useEffect(() => {
+    setDeleteError(null);
+  }, [uid]);
+
   // Complete Google reauth → delete after redirect. Lives here (not in
   // SettingsScreen) so it runs regardless of which tab is active on landing.
   useEffect(() => {

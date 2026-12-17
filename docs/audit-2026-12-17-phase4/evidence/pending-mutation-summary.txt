@@ -1,0 +1,4 @@
+legacy DB before upgrade: document_mutations=3, mutations=3, remote_documents=8 (real SQLite copy inspected on host; raw cache content NOT included in package)
+legacy DB file: firestore.%5BDEFAULT%5D.demo-tabakpp-test.%28default%29 + -journal
+server before upgrade: config name=Cigarettes limit=10; day 2026-12-16 cig=3.0 coffee=2.0
+server after upgrade: config name=Cigarettes limit=10 (offline pending edit lost by approved policy); day cig=3.0 coffee=2.0 preserved

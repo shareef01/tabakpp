@@ -17,6 +17,28 @@ const emptyRegistry = () => ({
 });
 
 /**
+ * Grace window for a committed counter op whose day snapshot has not yet
+ * confirmed its `rev`.
+ *
+ * In the normal case the listener delivers `snapshotRev >= committedRev`
+ * within a few hundred ms and the op is acknowledged immediately. If the
+ * snapshot never shows that rev (a released Android v1.0.6/v1.0.7 client
+ * full-replaced the day without `rev`, resetting the revision; or a legacy
+ * write superseded ours), the op must not stay in the overlay forever. After
+ * this grace window the op stops contributing and the latest server snapshot
+ * is authoritative; a later snapshot that does include the write will still
+ * update the displayed count. Exported so tests can pin the value.
+ */
+export const COUNTER_ACK_GRACE_MS = 1500;
+
+const clearAckTimer = (op) => {
+  if (op?.ackTimer != null) {
+    clearTimeout(op.ackTimer);
+    op.ackTimer = null;
+  }
+};
+
+/**
  * useRegistry (Hardened Cross-Platform Engine)
  *
  * `today` (the tracking date, computed by the caller from
@@ -96,7 +118,42 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
    * Operations for day A can never contaminate day B's baseline.
    */
   const latestServerCountsRef = useRef({});
+  // Monotonic `rev` of the last day snapshot seen for `today` (0 when the doc
+  // has no rev yet). A committed counter op is acknowledged exactly when a
+  // snapshot at or after its committed rev arrives — count comparison alone
+  // cannot tell "my write landed" from "another device moved the count".
+  const latestServerRevRef = useRef(0);
   const pendingOpsRef = useRef([]);
+  // Promises of counter transactions currently in flight. `endDay` waits for
+  // them so it never closes a day against pre-tap server counts (Android
+  // `counterWriteMutex` parity; a pending tap otherwise made closeDay throw
+  // NOTHING_TO_ARCHIVE or fold a partial day).
+  const inFlightCounterOpsRef = useRef(new Set());
+  const trackCounterWrite = useCallback((promise) => {
+    inFlightCounterOpsRef.current.add(promise);
+    const remove = () => { inFlightCounterOpsRef.current.delete(promise); };
+    promise.then(remove, remove);
+    return promise;
+  }, []);
+  const acknowledgeOp = useCallback((op) => {
+    if (!op || op.acknowledged) return;
+    op.acknowledged = true;
+    clearAckTimer(op);
+  }, []);
+  const clearPendingOps = useCallback(() => {
+    for (const op of pendingOpsRef.current) clearAckTimer(op);
+    pendingOpsRef.current = [];
+  }, []);
+  const discardPendingOps = useCallback((keep) => {
+    for (const op of pendingOpsRef.current) {
+      if (!keep(op)) clearAckTimer(op);
+    }
+    pendingOpsRef.current = pendingOpsRef.current.filter(keep);
+  }, []);
+  // Timers must never outlive the hook (account switch / unmount).
+  useEffect(() => () => {
+    for (const op of pendingOpsRef.current) clearAckTimer(op);
+  }, []);
   const activeCountsRef = useRef(activeCounts);
   activeCountsRef.current = activeCounts;
   const isEndingDayRef = useRef(isEndingDay);
@@ -146,19 +203,25 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
    * interval that throttles in background tabs. If the day has rolled over
    * (midnight, custom day-start, DST), the cached day and the optimistic
    * ledger are advanced first so the UI transitions in the same frame.
+   *
+   * The zone is the account's stored `timeZone` when present (OPTION_B server
+   * persists the zone it validated against), else the device zone — the same
+   * precedence trustedExecute and Android's `resolvedTimeZone()` use (QA-01).
    */
   const resolveTrackingDateForMutation = useCallback(() => {
     const dayStartHour = profileSettingsRef.current?.dayStartHour ?? SmokingCalculator.DAY_START_HOUR_DEFAULT;
-    const fresh = SmokingCalculator.getTrackingDate(nowFnRef.current(), dayStartHour);
+    const timeZone = profileSettingsRef.current?.timeZone ?? null;
+    const fresh = SmokingCalculator.getTrackingDate(nowFnRef.current(), dayStartHour, timeZone);
     if (fresh !== todayRef.current) {
       todayRef.current = fresh;
       latestServerCountsRef.current = {};
-      pendingOpsRef.current = pendingOpsRef.current.filter((o) => o.trackingDate === fresh);
+      latestServerRevRef.current = 0;
+      discardPendingOps((o) => o.trackingDate === fresh);
       publishCounterOverlay();
       onTrackingDayChangeRef.current?.(fresh);
     }
     return fresh;
-  }, [publishCounterOverlay]);
+  }, [publishCounterOverlay, discardPendingOps]);
 
   /** Taps are blocked while the user's dayStartHour is still unknown. */
   const guardDayStartKnown = useCallback(() => {
@@ -199,8 +262,10 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       setFinancialMode(null);
       setConfigsHasPendingWrites(false);
       setPendingConfigIds([]);
-      pendingOpsRef.current = [];
+      clearPendingOps();
       latestServerCountsRef.current = {};
+      latestServerRevRef.current = 0;
+      inFlightCounterOpsRef.current = new Set();
       setLoading(false);
       setRegistryError(null);
       setListenerErrors({});
@@ -226,7 +291,9 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     setRegistryError(null);
     setListenerErrors({});
     latestServerCountsRef.current = {};
-    pendingOpsRef.current = [];
+    latestServerRevRef.current = 0;
+    clearPendingOps();
+    inFlightCounterOpsRef.current = new Set();
 
     const onListenerError = (key) => (err) => {
       console.error(`[REGISTRY] ${key} listener error`, err);
@@ -252,6 +319,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
             unitPrice: 0.5,
             unitsPerPack: 20,
             dayStartHour: 6,
+            timeZone: null,
             purchaseType: 'PACK',
             pouchPrice: 0,
             estimatedYield: 0,
@@ -285,6 +353,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
             unitPrice: d.unitPrice ?? 0.5,
             unitsPerPack: d.unitsPerPack ?? 20,
             dayStartHour: d.dayStartHour ?? 6,
+            timeZone: d.timeZone ?? null,
             purchaseType: d.purchaseType || 'PACK',
             pouchPrice: d.pouchPrice ?? 0,
             estimatedYield: d.estimatedYield ?? 0,
@@ -300,6 +369,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
               prev.unitPrice === next.unitPrice &&
               prev.unitsPerPack === next.unitsPerPack &&
               prev.dayStartHour === next.dayStartHour &&
+              prev.timeZone === next.timeZone &&
               prev.purchaseType === next.purchaseType &&
               prev.pouchPrice === next.pouchPrice &&
               prev.estimatedYield === next.estimatedYield &&
@@ -341,7 +411,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       unsubDays();
       unsubAvatar();
     };
-  }, [uid, listenerEpoch, reportListenerError, clearListenerError]);
+  }, [uid, listenerEpoch, reportListenerError, clearListenerError, clearPendingOps]);
 
   /**
    * Canonical (OPTION B) daily ledgers — subscribed ONLY for accounts whose
@@ -412,8 +482,13 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       const list = byTracker[trackerId];
       const server = latestServerCountsRef.current[trackerId] || 0;
 
-      let settledIncrements = list.filter((o) => o.settled && o.delta > 0 && !o.acknowledged);
-      let settledDecrements = list.filter((o) => o.settled && o.delta < 0 && !o.acknowledged);
+      // Versioned ops are reconciled ONLY by the day-doc revision contract
+      // (listener ack, reset drop, or the bounded grace timer) — never by the
+      // legacy target-count heuristic. Keeping the heuristic out of versioned
+      // ops is what makes L-01 sound under concurrent and coalesced writes.
+      const versionedSettled = list.filter((o) => o.settled && o.committedRev != null && !o.acknowledged);
+      let settledIncrements = list.filter((o) => o.settled && o.committedRev == null && o.delta > 0 && !o.acknowledged);
+      let settledDecrements = list.filter((o) => o.settled && o.committedRev == null && o.delta < 0 && !o.acknowledged);
       const unacknowledgedInFlight = list.filter((o) => !o.settled && !o.acknowledged);
 
       // Cancel matching pairs of settled increments and decrements (net delta = 0)
@@ -442,10 +517,58 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       for (const op of unacknowledgedInFlight) {
         remaining.push(op);
       }
+      for (const op of versionedSettled) {
+        remaining.push(op);
+      }
     }
 
+    // Any op removed from the ledger must not leave a grace timer behind.
+    for (const op of pendingOpsRef.current) {
+      if (!remaining.includes(op)) clearAckTimer(op);
+    }
     pendingOpsRef.current = remaining;
   }, []);
+
+  /**
+   * If a committed versioned op's rev snapshot has not arrived by settlement,
+   * wait a bounded grace window for the listener to confirm it. Expiry means
+   * the write was superseded (e.g., an old Android client full-replaced the
+   * day and reset `rev`) or the listener is badly lagging; either way the
+   * server snapshot is authoritative and the op must stop contributing.
+   */
+  const scheduleAckGrace = useCallback((op) => {
+    if (!op || op.acknowledged || op.ackTimer != null) return;
+    op.ackTimer = setTimeout(() => {
+      op.ackTimer = null;
+      if (op.acknowledged || !pendingOpsRef.current.includes(op)) return;
+      op.acknowledged = true;
+      purgeAcknowledgedOrCanceledOps();
+      publishCounterOverlay();
+    }, COUNTER_ACK_GRACE_MS);
+  }, [purgeAcknowledgedOrCanceledOps, publishCounterOverlay]);
+
+  /**
+   * Settle a counter transaction and reconcile the optimistic ledger:
+   * - Unversioned (result carries no rev; mocks / parked OPTION_B route):
+   *   the legacy target-count heuristic in purge handles it.
+   * - Versioned: acknowledge immediately if the listener already delivered
+   *   `snapshotRev >= committedRev` (or a reset was observed while in flight);
+   *   otherwise wait for a confirming snapshot / the bounded grace window.
+   */
+  const settleCounterOp = useCallback((op, result) => {
+    const rev = Number(result?.rev);
+    op.committedRev = Number.isFinite(rev) ? Math.floor(rev) : null;
+    op.settled = true;
+    if (op.committedRev != null) {
+      if (latestServerRevRef.current >= op.committedRev || op.resetObserved) {
+        acknowledgeOp(op);
+      } else {
+        scheduleAckGrace(op);
+      }
+    }
+    purgeAcknowledgedOrCanceledOps();
+    publishCounterOverlay();
+  }, [acknowledgeOp, scheduleAckGrace, purgeAcknowledgedOrCanceledOps, publishCounterOverlay]);
 
   // Live "today" bucket — the dated day doc `today` currently points at. This
   // is the entire fix for item 1: `today` is recomputed independently of this
@@ -456,32 +579,76 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
   useEffect(() => {
     if (!uid || !today) return undefined;
     latestServerCountsRef.current = {};
+    latestServerRevRef.current = 0;
     // A tick-driven rollover (A-2) lands here without passing through
     // resolveTrackingDateForMutation: drop the previous date's ops so they
     // can never pair with today's in purgeAcknowledgedOrCanceledOps.
-    pendingOpsRef.current = pendingOpsRef.current.filter((o) => o.trackingDate === today);
+    discardPendingOps((o) => o.trackingDate === today);
     publishCounterOverlay();
 
-    const unsub = RegistryService.subscribeToDay(uid, today, (dayData) => {
+    const unsub = RegistryService.subscribeToDay(uid, today, (dayData, meta) => {
+      // IR-01: only a server-confirmed snapshot (not from cache, no local
+      // pending writes) may order revisions or become the overlay baseline.
+      // The SDK emits local pending snapshots (`hasPendingWrites: true`,
+      // `fromCache: false`) and cache snapshots (`fromCache: true`); treating
+      // either as server truth could acknowledge an op before the server has
+      // it or double-count a locally applied write. `meta` is absent in
+      // mocked unit tests and treated as server truth.
+      const isServer = meta
+        ? meta.fromCache === false && meta.hasPendingWrites === false
+        : true;
+      if (!isServer) {
+        clearListenerError('day');
+        return;
+      }
       const newCounts = dayData?.counts || {};
       latestServerCountsRef.current = newCounts;
+      const snapshotRev = Number(dayData?.rev) || 0;
+      const regressed = snapshotRev < latestServerRevRef.current;
+      latestServerRevRef.current = snapshotRev;
+      if (regressed) {
+        // Revision went backwards (legacy full replace removed/reset `rev`).
+        // In-flight ops may have committed before the overwrite; mark them so
+        // settlement does not keep their delta alive for the grace window.
+        for (const op of pendingOpsRef.current) {
+          if (op.trackingDate === today && !op.acknowledged && !op.settled) op.resetObserved = true;
+        }
+      }
 
-      // Reconcile pending operations against the updated server counts
+      // Reconcile pending operations against the updated server snapshot.
+      //
+      // Versioned ops (a committed counter transaction returned its day `rev`):
+      // a snapshot whose rev is at or after that commit already includes the
+      // write, so acknowledge — regardless of what the count is now (another
+      // device may have moved it further in either direction).
+      //
+      // Unversioned ops (in flight, or the parked OPTION_B callable route that
+      // returns no rev): keep the legacy target-count heuristic. It is only a
+      // best-effort overlay hint for that route; versioned ops never use it
+      // once committed, which removes the persistent double-count / dead-op
+      // failures under concurrent writes and coalesced snapshots.
       for (const op of pendingOpsRef.current) {
-        if (op.trackingDate === today && !op.acknowledged) {
-          const currentServer = newCounts[op.trackerId] || 0;
-          if (op.delta > 0) {
-            if (currentServer === op.targetCount) {
-              op.acknowledged = true;
-            } else if (currentServer > op.targetCount) {
-              op.targetCount = currentServer + op.delta;
-            }
-          } else if (op.delta < 0) {
-            if (currentServer === op.targetCount) {
-              op.acknowledged = true;
-            } else if (currentServer < op.targetCount) {
-              op.targetCount = Math.max(0, currentServer + op.delta);
-            }
+        if (op.trackingDate !== today || op.acknowledged) continue;
+        if (op.committedRev != null) {
+          // A server snapshot at/after the committed rev contains the write.
+          // A snapshot AFTER settlement whose rev is lower cannot contain it
+          // (revision reset by a legacy full replace, or a stale response):
+          // stop adding the op; later snapshots remain authoritative.
+          if (snapshotRev >= op.committedRev || op.settled) acknowledgeOp(op);
+          continue;
+        }
+        const currentServer = newCounts[op.trackerId] || 0;
+        if (op.delta > 0) {
+          if (currentServer === op.targetCount) {
+            acknowledgeOp(op);
+          } else if (currentServer > op.targetCount) {
+            op.targetCount = currentServer + op.delta;
+          }
+        } else if (op.delta < 0) {
+          if (currentServer === op.targetCount) {
+            acknowledgeOp(op);
+          } else if (currentServer < op.targetCount) {
+            op.targetCount = Math.max(0, currentServer + op.delta);
           }
         }
       }
@@ -503,7 +670,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     RegistryService.reconcileStaleDays(uid, today).catch(() => { /* best-effort */ });
 
     return () => unsub();
-  }, [uid, today, listenerEpoch, publishCounterOverlay, purgeAcknowledgedOrCanceledOps, reportListenerError, clearListenerError]);
+  }, [uid, today, listenerEpoch, publishCounterOverlay, purgeAcknowledgedOrCanceledOps, reportListenerError, clearListenerError, acknowledgeOp, discardPendingOps]);
 
   // First failing listener, in a stable order. Exposed separately so the UI
   // can offer Retry (re-subscribe) for sync failures, not just Dismiss.
@@ -663,23 +830,26 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       delta: 1,
       trackingDate,
       targetCount: Math.max(0, expectedBase + 1),
+      committedRev: null,
       settled: false,
       acknowledged: false,
+      resetObserved: false,
     };
     pendingOpsRef.current.push(op);
     publishCounterOverlay();
     try {
-      await runMutation(
+      const write = runMutation(
         () => RegistryService.adjustCounter(uid, id, 1, trackingDate, effectiveUnitPrice, op.id),
         'Could not update counter.'
       );
-      op.settled = true;
-      purgeAcknowledgedOrCanceledOps();
-      publishCounterOverlay();
+      trackCounterWrite(write);
+      const result = await write;
+      settleCounterOp(op, result);
       // The date this increment was written to — Undo must reverse exactly
       // this date, not whatever the tracking date is when Undo is clicked (F-01).
       return { trackingDate, operationId: op.id };
     } catch (e) {
+      clearAckTimer(op);
       pendingOpsRef.current = pendingOpsRef.current.filter((o) => o.id !== op.id);
       publishCounterOverlay();
       setRegistryError(e?.message === 'DAY_CLOSED_NO_SNAPSHOT'
@@ -687,7 +857,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
         : 'Could not save that change. Your count was restored.');
       throw e;
     }
-  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, publishCounterOverlay, purgeAcknowledgedOrCanceledOps, setRegistryError, resolveTrackingDateForMutation, guardDayStartKnown]);
+  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, publishCounterOverlay, settleCounterOp, setRegistryError, resolveTrackingDateForMutation, guardDayStartKnown, trackCounterWrite]);
 
   /**
    * Reverse one increment ON THE DATE IT WAS WRITTEN TO (F-01).
@@ -713,17 +883,19 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     const fresh = resolveTrackingDateForMutation();
     if (fresh === originalTrackingDate) return decrementRef.current(id);
     try {
-      return await runMutation(
+      const write = runMutation(
         () => RegistryService.adjustCounter(uid, id, -1, originalTrackingDate, effectiveUnitPrice, nextOpId()),
         'Could not undo that change.'
       );
+      trackCounterWrite(write);
+      return await write;
     } catch (e) {
       setRegistryError(e?.message === 'DAY_CLOSED_NO_SNAPSHOT' || e?.message === 'DAY_CLOSED'
         ? mapFirestoreError(e)
         : 'Could not undo that change. Edit the day in History instead.');
       throw e;
     }
-  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, resolveTrackingDateForMutation, guardDayStartKnown]);
+  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, resolveTrackingDateForMutation, guardDayStartKnown, trackCounterWrite]);
 
   const decrement = useCallback(async (id) => {
     if (!uid || (activeCountsRef.current[id] || 0) <= 0) return;
@@ -743,20 +915,23 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       delta: -1,
       trackingDate,
       targetCount: Math.max(0, expectedBase - 1),
+      committedRev: null,
       settled: false,
       acknowledged: false,
+      resetObserved: false,
     };
     pendingOpsRef.current.push(op);
     publishCounterOverlay();
     try {
-      await runMutation(
+      const write = runMutation(
         () => RegistryService.adjustCounter(uid, id, -1, trackingDate, effectiveUnitPrice, op.id),
         'Could not update counter.'
       );
-      op.settled = true;
-      purgeAcknowledgedOrCanceledOps();
-      publishCounterOverlay();
+      trackCounterWrite(write);
+      const result = await write;
+      settleCounterOp(op, result);
     } catch (e) {
+      clearAckTimer(op);
       pendingOpsRef.current = pendingOpsRef.current.filter((o) => o.id !== op.id);
       publishCounterOverlay();
       setRegistryError(e?.message === 'DAY_CLOSED_NO_SNAPSHOT'
@@ -764,7 +939,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
         : 'Could not save that change. Your count was restored.');
       throw e;
     }
-  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, publishCounterOverlay, purgeAcknowledgedOrCanceledOps, setRegistryError, resolveTrackingDateForMutation, guardDayStartKnown]);
+  }, [uid, effectiveUnitPrice, runMutation, requireOnline, nextOpId, publishCounterOverlay, settleCounterOp, setRegistryError, resolveTrackingDateForMutation, guardDayStartKnown, trackCounterWrite]);
   const decrementRef = useRef(decrement);
   decrementRef.current = decrement;
 
@@ -782,6 +957,15 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     const closeDate = resolveTrackingDateForMutation();
     setIsEndingDay(true);
     try {
+      // Wait for every counter transaction already in flight before asking the
+      // server to close the day (Android `counterWriteMutex` parity). Without
+      // this, closeDay could read pre-tap counts: on a new day it threw
+      // NOTHING_TO_ARCHIVE although the UI showed a count; with existing
+      // counts it folded a partial day. Loop because a tap may start while we
+      // wait; the click-time date above is preserved, as on Android.
+      while (inFlightCounterOpsRef.current.size > 0) {
+        await Promise.allSettled([...inFlightCounterOpsRef.current]);
+      }
       await runMutation(
         () => RegistryService.closeDay(uid, closeDate),
         'Could not close the tracking day. Try again.'
@@ -894,11 +1078,19 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
 
   const updateProtocol = useCallback(async (id, data) => {
     if (!uid) return;
+    // Online: transactionally restamp today's open-day snapshot (DOM-02).
+    // Offline: keep the queueable plain config edit (no restamp possible now).
+    // MIGRATING/OPTION_B accounts cannot write `days` directly (rules lock
+    // financial state); skip the restamp so the tracker edit itself still
+    // succeeds through the trusted boundary's later recompute (dormant Option B
+    // parity — Phase 2 D4).
+    const locked = financialMode === 'MIGRATING' || financialMode === 'OPTION_B';
+    const trackingDate = isOnlineRef.current && !locked ? resolveTrackingDateForMutation() : null;
     return runMutation(
-      () => RegistryService.updateProtocol(uid, id, data),
+      () => RegistryService.updateProtocol(uid, id, data, trackingDate, effectiveUnitPrice),
       'Could not update tracker.'
     );
-  }, [uid, runMutation]);
+  }, [uid, runMutation, resolveTrackingDateForMutation, effectiveUnitPrice, financialMode]);
 
   const deleteProtocol = useCallback(async (id) => {
     if (!uid) return;

@@ -28,7 +28,11 @@ export const roundMoney = (v) => {
   const abs = Math.abs(n);
   const parts = String(abs).split('e');
   const shifted = Number(parts[0] + 'e' + (parts[1] ? Number(parts[1]) + 2 : '2'));
-  const rounded = Math.round(shifted + 1e-12);
+  // Magnitude-scaled tolerance: exact decimal half-cent ties at realistic
+  // magnitudes (3-decimal prices x integer counts) sit one ulp below the tie
+  // in shifted space; a fixed 1e-12 rounded them down. Mirrors the clients.
+  const eps = Math.max(1e-12, Math.abs(shifted) * Number.EPSILON * 4);
+  const rounded = Math.round(shifted + eps);
   if (rounded === 0) return 0;
   const roundedParts = String(rounded).split('e');
   const result = Number(roundedParts[0] + 'e' + (roundedParts[1] ? Number(roundedParts[1]) - 2 : '-2'));
@@ -524,4 +528,3 @@ export const migrationPlan = (dates, configs = [], defaultUnitPrice = 0.5) => {
 };
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-

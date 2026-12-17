@@ -41,6 +41,19 @@ export const requireTrackingDate = (v, now = new Date()) => {
 };
 
 /**
+ * A manual backfill may target the user's current tracking day or an earlier
+ * one — never a future day (DOM-06). `requireTrackingDate`'s UTC+14 bound is too
+ * loose: for a user in UTC-5 it admits dates up to two days ahead of their
+ * tracking day, which would create future consumption and revive streaks.
+ * Clients already enforce `isBackfillDateAllowed`; the trusted boundary must
+ * too, against the server-resolved tracking date.
+ */
+export const requireBackfillDate = (date, currentTrackingDate) => {
+  if (date > currentTrackingDate) throw new HttpsError('failed-precondition', 'FUTURE_DATE');
+  return date;
+};
+
+/**
  * A Firestore document id safe to use as a single path segment. A `/` would
  * otherwise address a nested document the rules never validated.
  */

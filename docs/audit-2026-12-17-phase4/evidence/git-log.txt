@@ -1,0 +1,15 @@
+# Phase 4 corrected candidate git history (candidate content commit f984c89; metadata commit that adds this file is final HEAD)
+f984c89 docs(release): RC-01/RC-02 verification evidence, residual risks and candidate notes
+4535fd4 fix(android): RC-01 durable notice marker and RC-02 scan-completeness semantics
+36e7533 chore(release): record candidate commit, generated diffs and clean-tree metadata
+80a39ce test(release): Phase 4 qualification evidence for IR-02-A candidate
+5836ac2 docs(release): IR-02-A product decision, v1.0.25 notes/advisory, runbooks and verdicts
+d6dbb35 fix(android): IR-02-A explicit pending inspection, verified cleanup outcome and one-time privacy notice
+9e2a897 chore(ci): preserve emulator lifecycle guard and ignore prior-phase audit artifacts
+8a081bc docs(audit): Phase 3 release qualification, IR resolutions and final verdict
+b402930 fix(android): IR-01 metadata flow, IR-03 lenient rev/ceiling, IR-02 pending detection
+
+Branch: audit/2026-12-17
+Base: f83c11a; Phase 3 final: 8a081bc; superseded candidate: 80a39ce
+
+Final HEAD (metadata commit) is the commit that adds this file; use 'git rev-parse HEAD'.

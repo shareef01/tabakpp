@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.composeapp.ShowcaseScreenshotTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:24:57.823Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="9.43">
+  <properties/>
+  <testcase name="capturesTrackHistoryAndSettingsWithSyntheticData" classname="com.tabakpp.app.composeapp.ShowcaseScreenshotTest" time="8.91"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

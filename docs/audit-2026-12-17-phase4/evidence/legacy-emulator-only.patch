@@ -1,0 +1,179 @@
+diff --git a/androidApp/src/main/java/com/tabakpp/app/TabakApp.kt b/androidApp/src/main/java/com/tabakpp/app/TabakApp.kt
+index d0c84e3..980b531 100644
+--- a/androidApp/src/main/java/com/tabakpp/app/TabakApp.kt
++++ b/androidApp/src/main/java/com/tabakpp/app/TabakApp.kt
+@@ -1,28 +1,34 @@
+ package com.tabakpp.app
+ 
+ import android.app.Application
++import android.util.Log
+ import com.google.firebase.FirebaseApp
+ import com.tabakpp.app.di.initKoin
+ import org.koin.android.ext.koin.androidContext
+ 
++/**
++ * EMULATOR-ONLY v1.0.24 qualification build (Phase 3 IR-02). NOT production code.
++ * Configures emulator endpoints and runs the one-shot legacy seed/queue helper
++ * from shared/androidMain; persistence stays at the released default (enabled).
++ */
+ class TabakApp : Application() {
+     override fun onCreate() {
+-        // Force IPv4 before any Firebase/network initialization.
+-        // The Android emulator's 10.0.2.2 loopback alias is IPv4-only;
+-        // connecting via IPv6 (source ::) fails with ENETUNREACH.
+-        // Must be set BEFORE FirebaseApp.initializeApp() so that gRPC/OkHttp
+-        // channels created by the Firebase SDK use IPv4. TestTabakApp.onCreate()
+-        // also sets this but is not the Application class used by AndroidJUnitRunner
+-        // (it falls back to TabakApp from the debug build), so the property must
+-        // be set here to cover the actual initialization path.
+         System.setProperty("java.net.preferIPv4Stack", "true")
+         super.onCreate()
+-        // Spark-only stack: Auth + Firestore, authorized by Firestore Security
+-        // Rules. App Check is deliberately NOT installed (no provider, no token,
+-        // no enforcement) — see SECURITY.md.
+-        FirebaseApp.initializeApp(this)
+-        initKoin {
+-            androidContext(this@TabakApp)
++        val app = FirebaseApp.initializeApp(this)
++        Log.i(LegacyQualification.TAG, "Legacy v1.0.24 emulator-only build; project=${app?.options?.projectId}")
++        try {
++            LegacyEmulatorConfig.configure()
++        } catch (e: Exception) {
++            Log.e(LegacyQualification.TAG, "emulator config failed", e)
+         }
++        initKoin { androidContext(this@TabakApp) }
++        Thread {
++            try {
++                LegacyQualification.run(this)
++            } catch (e: Exception) {
++                Log.e(LegacyQualification.TAG, "LEGACY_FLOW_FAILED", e)
++            }
++        }.start()
+     }
+ }
+diff --git a/shared/src/androidMain/kotlin/com/tabakpp/app/LegacyQualification.kt b/shared/src/androidMain/kotlin/com/tabakpp/app/LegacyQualification.kt
+new file mode 100644
+index 0000000..3843e7b
+--- /dev/null
++++ b/shared/src/androidMain/kotlin/com/tabakpp/app/LegacyQualification.kt
+@@ -0,0 +1,120 @@
++package com.tabakpp.app
++
++import android.content.Context
++import android.util.Log
++import com.tabakpp.app.data.FirebaseRegistryRepository
++import com.tabakpp.app.data.TrackerConfig
++import com.tabakpp.app.data.TrackerType
++import com.tabakpp.app.data.UserProfile
++import dev.gitlive.firebase.Firebase
++import dev.gitlive.firebase.auth.auth
++import dev.gitlive.firebase.firestore.firestore
++import kotlinx.coroutines.runBlocking
++import kotlinx.coroutines.withTimeoutOrNull
++import java.io.File
++import java.time.ZoneOffset
++import java.time.ZonedDateTime
++
++/**
++ * EMULATOR-ONLY v1.0.24 qualification helper (Phase 3 IR-02).
++ *
++ * Lives in the throwaway legacy build's androidMain because androidApp does not
++ * compile against the GitLive Auth artifact directly. Persistence remains the
++ * released v1.0.24 default (enabled); writes use the unmodified v1.0.24
++ * FirebaseRegistryRepository.
++ */
++object LegacyQualification {
++    const val TAG = "LegacyV1024"
++    const val EMAIL = "<emulator-test-email>"
++    const val PASSWORD = "<emulator-test-password>"
++    const val PREFS = "legacy_seed"
++    const val QUEUE_MARKER = "queue_test"
++
++    fun run(context: Context) {
++        runBlocking { flow(context) }
++    }
++
++    private suspend fun flow(context: Context) {
++        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
++        val auth = Firebase.auth
++        val user = auth.currentUser ?: run {
++            val result = auth.signInWithEmailAndPassword(EMAIL, PASSWORD)
++            result.user ?: error("no auth user")
++        }
++        val uid = user.uid
++        Log.i(TAG, "LEGACY_SIGNED_IN uid=$uid")
++        val firestore = Firebase.firestore
++        val repo = FirebaseRegistryRepository(firestore)
++        val trackingDate = ZonedDateTime.now(ZoneOffset.UTC).minusHours(6).toLocalDate().toString()
++        val yesterday = ZonedDateTime.now(ZoneOffset.UTC).minusHours(6).minusDays(1).toLocalDate().toString()
++
++        if (!prefs.getBoolean("seeded", false)) {
++            seed(repo, uid, trackingDate, yesterday)
++            prefs.edit().putBoolean("seeded", true).putString("uid", uid).putString("date", trackingDate).apply()
++            Log.i(TAG, "LEGACY_SEED_DONE uid=$uid date=$trackingDate yesterday=$yesterday")
++        } else {
++            Log.i(TAG, "LEGACY_SEED_SKIPPED already seeded")
++        }
++
++        if (File(context.filesDir, QUEUE_MARKER).exists()) {
++            Log.i(TAG, "LEGACY_QUEUE_BEGIN waiting 10s for host to stop emulators")
++            Thread.sleep(10_000)
++            val config = TrackerConfig(
++                id = "cig0", name = "Cigarettes (offline edit)", limit = 15, order = 0,
++                type = TrackerType.CIGARETTE, pricePerUnit = 0.5,
++                isFinanciallyTracked = true, isPrimaryTracked = true, baseline = 10,
++            )
++            val r1 = withTimeoutOrNull(8_000) { runCatching { repo.updateConfig(uid, config) }.exceptionOrNull() }
++            Log.i(TAG, "LEGACY_QUEUE_CONFIG result=${r1 ?: "ok-or-timeout"}")
++            val r2 = withTimeoutOrNull(8_000) {
++                runCatching {
++                    val current = firestore.collection("users").document(uid).get().data<UserProfile>()
++                    repo.updateProfileSettings(uid, current.copy(name = "Legacy Offline Edit"))
++                }.exceptionOrNull()
++            }
++            Log.i(TAG, "LEGACY_QUEUE_PROFILE result=${r2 ?: "ok-or-timeout"}")
++            val r3 = withTimeoutOrNull(8_000) { runCatching { repo.updateAvatar(uid, "data:image/png;base64,offline-pending") }.exceptionOrNull() }
++            Log.i(TAG, "LEGACY_QUEUE_AVATAR result=${r3 ?: "ok-or-timeout"}")
++            val r4 = withTimeoutOrNull(8_000) { runCatching { repo.updateLiveCounter(uid, "cig0", 1.0, trackingDate, 0.5) }.exceptionOrNull() }
++            Log.i(TAG, "LEGACY_QUEUE_TRANSACTION result=${r4 ?: "ok-or-timeout"}")
++            Log.i(TAG, "LEGACY_QUEUE_DONE")
++        }
++    }
++
++    private suspend fun seed(repo: FirebaseRegistryRepository, uid: String, trackingDate: String, yesterday: String) {
++        repo.ensureUserDocument(uid, "Legacy Upgrade User")
++        repo.addConfig(uid, TrackerConfig(
++            id = "cig0", name = "Cigarettes", limit = 10, order = 0,
++            type = TrackerType.CIGARETTE, pricePerUnit = 0.5,
++            isFinanciallyTracked = true, isPrimaryTracked = true, baseline = 10,
++        ))
++        repo.addConfig(uid, TrackerConfig(
++            id = "coffee0", name = "Coffee", limit = 5, order = 1,
++            type = TrackerType.SIMPLE, pricePerUnit = 0.0,
++            isFinanciallyTracked = false, isPrimaryTracked = false, baseline = 5,
++        ))
++        repo.updateLiveCounter(uid, "cig0", 2.0, trackingDate, 0.5)
++        repo.updateLiveCounter(uid, "cig0", 1.0, trackingDate, 0.5)
++        repo.updateLiveCounter(uid, "coffee0", 2.0, trackingDate, 0.0)
++        try {
++            repo.createManualEntry(uid, yesterday, mapOf("cig0" to 2.0))
++        } catch (e: Exception) {
++            Log.w(TAG, "LEGACY_MANUAL_ENTRY_SKIPPED ${e.message}")
++        }
++        try {
++            repo.updateAvatar(uid, "data:image/png;base64,legacy-avatar")
++        } catch (e: Exception) {
++            Log.w(TAG, "LEGACY_AVATAR_SKIPPED ${e.message}")
++        }
++    }
++}
++
++/** Emulator endpoint configuration for the throwaway qualification build. */
++object LegacyEmulatorConfig {
++    fun configure() {
++        Firebase.auth.useEmulator("127.0.0.1", 9099)
++        // Do NOT change persistence: released v1.0.24 default is enabled so
++        // the real Firestore SDK creates its SQLite cache.
++        Firebase.firestore.useEmulator("127.0.0.1", 8080)
++    }
++}

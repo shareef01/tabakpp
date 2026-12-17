@@ -1124,12 +1124,24 @@ describe('remaining audit concurrency regressions', () => {
       await setDoc(doc(context.firestore(), 'users', UID, 'logs', 'zero_price'), {
         logDate: '2026-01-01', counts: { cig: 3 }, aggregateCredit: { saved: 0, wasted: 0, smokingUnits: 3, baselineSaved: 0 },
       });
+      await setDoc(doc(context.firestore(), 'users', UID, 'days', '2026-01-02'), {
+        date: '2026-01-02', counts: { cig: 2 },
+        trackerSnapshots: { cig: SmokingCalculator.buildTrackerSnapshot(cigConfig) },
+        aggregateCredit: { saved: 8, wasted: 2, smokingUnits: 2, baselineSaved: 0 },
+        status: 'open',
+      });
     });
     await updateDoc(doc(holder.db, 'users', UID), { smokingMigrationLeaseId: 'scan', smokingMigrationLeaseUntil: Timestamp.fromMillis(Date.now() + 60000) });
     const other = testEnv.authenticatedContext(UID).firestore();
     await expect(setDoc(doc(other, 'users', UID, 'logs', 'race'), { logDate: '2026-01-01', counts: { cig: 1 } })).rejects.toMatchObject({ code: 'permission-denied' });
     await expect(updateDoc(doc(other, 'users', UID, 'configs', 'cig'), { type: 'SIMPLE' })).rejects.toMatchObject({ code: 'permission-denied' });
     await expect(deleteDoc(doc(other, 'users', UID, 'logs', 'zero_price'))).rejects.toMatchObject({ code: 'permission-denied' });
+    // DOM-03: the migration lease also fences every mutation that could move
+    // `smokingUnits` between the migration's scan and its commit — a fold, a
+    // historical edit, or a manual log. None may commit while the lease is held.
+    await expect(RegistryService.closeDay(UID, '2026-01-02')).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(RegistryService.updateHistoricalDay(UID, '2026-01-02', { cig: 1 })).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(RegistryService.createManualEntry(UID, '2026-01-02', { cig: 1 }, 0.5, '2026-01-02')).rejects.toMatchObject({ code: 'permission-denied' });
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await updateDoc(doc(context.firestore(), 'users', UID), { smokingMigrationLeaseUntil: Timestamp.fromMillis(Date.now() - 1000) });
     });
@@ -1152,5 +1164,114 @@ describe('remaining audit concurrency regressions', () => {
     for (const name of ['configs', 'logs', 'days', 'meta']) expect((await getDocs(collection(holder.db, 'users', UID, name))).empty).toBe(true);
     await expect(deleteDoc(doc(other, 'users', UID))).rejects.toMatchObject({ code: 'permission-denied' });
     await expect(setDoc(doc(other, 'users', UID, 'logs', 'late'), { logDate: '2026-01-01', counts: {} })).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+});
+
+describe('L-01 — day write revision (rev) contract against real rules', () => {
+  const DATE = '2026-07-20';
+
+  it('bumps rev on counter, close, historical edit and closed-day late writes', async () => {
+    await seed();
+    const first = await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    expect(first.rev).toBe(1);
+    expect((await dayDoc(DATE)).rev).toBe(1);
+
+    const second = await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    expect(second.rev).toBe(2);
+    expect((await dayDoc(DATE)).rev).toBe(2);
+
+    await RegistryService.closeDay(UID, DATE);
+    expect((await dayDoc(DATE)).rev).toBe(3);
+
+    await RegistryService.updateHistoricalDay(UID, DATE, { cig: 1 });
+    expect((await dayDoc(DATE)).rev).toBe(4);
+
+    const late = await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    expect(late.rev).toBe(5);
+    expect((await dayDoc(DATE)).rev).toBe(5);
+  });
+
+  it('assigns unique increasing revs under concurrent counter transactions', async () => {
+    await seed();
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5)),
+    );
+    const revs = results.map((r) => r.rev).sort((a, b) => a - b);
+    expect(revs).toEqual([1, 2, 3, 4, 5]);
+    const doc = await dayDoc(DATE);
+    expect(doc.rev).toBe(5);
+    expect(doc.counts.cig).toBe(5);
+  });
+
+  it('keeps old-client updates (no rev) compatible with a rev-bearing day', async () => {
+    await seed();
+    await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    // Simulate an older client updating counts without knowing about rev.
+    await updateDoc(doc(holder.db, 'users', UID, 'days', DATE), {
+      counts: { cig: 2 }, updatedTrackerId: 'cig',
+    });
+    expect((await dayDoc(DATE)).rev).toBe(1);
+    // The next new-client write continues the sequence.
+    expect((await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5)).rev).toBe(2);
+  });
+});
+
+describe('L-02 — tombstoned profile keeps migrations and reconciliation quiet', () => {
+  it('migrateLegacyActiveCounts/migrateAvatarToProfileMeta complete without denied writes', async () => {
+    // Minimal wipe marker with no schemaVersion (the DATA_WIPED_AUTH_REMAINED state).
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users', UID), { deleting: true });
+    });
+    await expect(RegistryService.migrateLegacyActiveCounts(UID)).resolves.toBeUndefined();
+    await expect(RegistryService.migrateAvatarToProfileMeta(UID)).resolves.toBeUndefined();
+    expect(await profile()).toEqual({ deleting: true });
+    // Still tombstoned: the rules continue to reject non-deleting writes.
+    await expect(updateDoc(doc(holder.db, 'users', UID), { unitPrice: 2 })).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('reconcileStaleDays leaves a tombstoned account untouched', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users', UID), { deleting: true });
+      await setDoc(doc(context.firestore(), 'users', UID, 'days', '2026-07-18'), {
+        date: '2026-07-18', counts: { cig: 2 }, trackerSnapshots: {}, status: 'open',
+      });
+    });
+    await expect(RegistryService.reconcileStaleDays(UID, '2026-07-21')).resolves.toBeUndefined();
+    expect((await dayDoc('2026-07-18')).status).toBe('open');
+    expect(await profile()).toEqual({ deleting: true });
+  });
+});
+
+describe('DOM-02 — editing a tracker restamps the open day snapshot', () => {
+  const DATE = '2026-07-20';
+
+  it('refreshes the stamped snapshot + credit and close folds the post-edit valuation', async () => {
+    await seed();
+    await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    expect((await dayDoc(DATE)).aggregateCredit).toEqual({ saved: 9, wasted: 1, smokingUnits: 1, baselineSaved: 0 });
+
+    // Edit target 10 -> 20 and price 1 -> 2 while the day is open (no new tap).
+    await RegistryService.updateProtocol(UID, 'cig', { limit: 20, pricePerUnit: 2 }, DATE, 0.5);
+    const day = await dayDoc(DATE);
+    expect(day.trackerSnapshots.cig.target).toBe(20);
+    expect(day.trackerSnapshots.cig.unitPrice).toBe(2);
+    expect(day.aggregateCredit).toEqual({ saved: 38, wasted: 2, smokingUnits: 1, baselineSaved: 0 });
+    expect(day.rev).toBe(2);
+
+    await RegistryService.closeDay(UID, DATE);
+    const p = await profile();
+    expect(p.lifetimeAggregates.wasted).toBeCloseTo(2);
+    expect(p.lifetimeAggregates.saved).toBeCloseTo(38);
+  });
+
+  it('does not restamp a closed day', async () => {
+    await seed();
+    await RegistryService.adjustCounter(UID, 'cig', 1, DATE, 0.5);
+    await RegistryService.closeDay(UID, DATE);
+    // Editing the tracker after close must not rewrite what the closed day meant.
+    await RegistryService.updateProtocol(UID, 'cig', { limit: 20, pricePerUnit: 2 }, DATE, 0.5);
+    const day = await dayDoc(DATE);
+    expect(day.trackerSnapshots.cig.target).toBe(10);
+    expect(day.aggregateCredit.saved).toBe(9);
   });
 });

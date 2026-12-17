@@ -623,7 +623,7 @@ class ExportIntegrationTest {
         override fun subscribeToDay(uid: String, date: String) = kotlinx.coroutines.flow.MutableStateFlow<DayDocument?>(null)
         override fun subscribeToDays(uid: String) = kotlinx.coroutines.flow.MutableStateFlow(days)
         override fun subscribeToProfileExtra(uid: String) = kotlinx.coroutines.flow.MutableStateFlow<com.tabakpp.app.data.ProfileExtra?>(null)
-        override suspend fun updateLiveCounter(uid: String, trackerId: String, delta: Double, trackingDate: String, defaultUnitPrice: Double) {}
+        override suspend fun updateLiveCounter(uid: String, trackerId: String, delta: Double, trackingDate: String, defaultUnitPrice: Double): Int = 0
         override suspend fun closeDay(uid: String, date: String) {}
         override suspend fun reconcileStaleDays(uid: String, currentTrackingDate: String) {}
         override suspend fun updateHistoricalDay(uid: String, date: String, counts: Map<String, Double>) {}
@@ -641,7 +641,7 @@ class ExportIntegrationTest {
         override suspend fun adjustCounterAtomic(uid: String, date: String, trackerId: String, delta: Double, snapshots: Map<String, com.tabakpp.app.data.TrackerSnapshot>, defaultUnitPrice: Double, operationId: String) {}
         override suspend fun foldLedgerIntoLifetime(uid: String, date: String) {}
         override suspend fun addConfig(uid: String, config: TrackerConfig) {}
-        override suspend fun updateConfig(uid: String, config: TrackerConfig) {}
+        override suspend fun updateConfig(uid: String, config: TrackerConfig, trackingDate: String?, defaultUnitPrice: Double) {}
         override suspend fun deleteConfig(uid: String, configId: String, trackingDate: String?) {}
         override suspend fun reorderConfigs(uid: String, configId1: String, order1: Int, configId2: String, order2: Int) {}
         override suspend fun updateProfileSettings(uid: String, profile: UserProfile) {}

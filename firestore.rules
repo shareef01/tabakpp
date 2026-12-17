@@ -552,7 +552,10 @@ service cloud.firestore {
     function validDayShape(d) {
       return d.keys().hasOnly([
           'date', 'counts', 'trackerSnapshots', 'aggregateCredit', 'status',
-          'foldedIntoLifetime', 'legacyMigrationApplied', 'createdAt', 'updatedAt', 'closedAt', 'updatedTrackerId'
+          'foldedIntoLifetime', 'legacyMigrationApplied', 'createdAt', 'updatedAt', 'closedAt', 'updatedTrackerId',
+          // Monotonic write revision (see validDayUpdate). Optional so an
+          // out-of-date client that has never written it stays compatible.
+          'rev'
         ])
         && d.keys().hasAll(['date', 'counts', 'status'])
         && isDateString(d.date)
@@ -561,7 +564,12 @@ service cloud.firestore {
         && (!('aggregateCredit' in d) || validLifetimeAggregates(d.aggregateCredit))
         && d.status in ['open', 'closed']
         && (!('foldedIntoLifetime' in d) || d.foldedIntoLifetime is bool)
-        && (!('legacyMigrationApplied' in d) || d.legacyMigrationApplied is bool);
+        && (!('legacyMigrationApplied' in d) || d.legacyMigrationApplied is bool)
+        // `null` is treated as "no revision": an out-of-date client serializes
+        // its DayDocument model with `rev: null`, and must stay able to create
+        // days (GitLive writes null defaults). Serialized validation only runs
+        // on a present, non-null value.
+        && (!('rev' in d) || d.rev == null || (isWholeNumber(d.rev) && d.rev >= 1 && d.rev <= 1000000000));
     }
 
     function legacyClaimReleased() {
@@ -613,10 +621,36 @@ service cloud.firestore {
       let changed = d.diff(before).affectedKeys();
       return d.keys().hasOnly([
           'date', 'counts', 'trackerSnapshots', 'aggregateCredit', 'status',
-          'foldedIntoLifetime', 'legacyMigrationApplied', 'createdAt', 'updatedAt', 'closedAt', 'updatedTrackerId'
+          'foldedIntoLifetime', 'legacyMigrationApplied', 'createdAt', 'updatedAt', 'closedAt', 'updatedTrackerId',
+          'rev'
         ])
         && d.date == dateParam
         && d.date == before.date // date is the document identity — immutable
+        // Write revision (client-side optimistic-operation acknowledgement).
+        // Clients bump it on count-mutating day writes; a client that does not
+        // know the field (older APK/PWA) updates other fields and leaves it
+        // untouched, which is allowed. When changed it must be a valid whole
+        // number in [1, 1e9] and either:
+        //  - increase over a valid previous value,
+        //  - repair an invalid/missing previous value (treated as 0), or
+        //  - wrap exactly at the ceiling: before == 1e9 -> 1 (new epoch;
+        //    clients normalise out-of-range/fractional/string/boolean values
+        //    to 0 and reset to 1, never to >1e9). Reset-tolerant ack handles
+        //    the lower snapshot revision.
+        && (!changed.hasAny(['rev'])
+          // Removing rev (old client full-replace) or writing null is treated
+          // as "no revision" for compatibility.
+          || !('rev' in d) || d.rev == null
+          || (isWholeNumber(d.rev) && d.rev >= 1 && d.rev <= 1000000000
+            // Missing, null or invalid historical rev (including > 1e9, which
+            // no compliant client ever writes) is treated as 0 so a current
+            // client can repair the document; comparing an int to a string/
+            // object would otherwise be a rules evaluation error and
+            // permanently block that day's updates.
+            && (!('rev' in before) || !isWholeNumber(before.rev) || before.rev < 1 || before.rev > 1000000000
+              || d.rev > before.rev
+              // One controlled wrap at the ceiling (new revision epoch).
+              || (before.rev == 1000000000 && d.rev == 1))))
         && (!changed.hasAny(['counts']) || validCounterCountDelta(d, before) || validDayCountMap(d.counts))
         // Once a day is closed, its existing config stamps are frozen —
         // enforced by rules (item 2), not just a client convention.
