@@ -42,7 +42,7 @@ For the active Spark/LEGACY product:
   rev-aware rules; never restore v1.0.24 rules while rev docs exist) and the
   exceptional scrub-then-revert path is executable-tested.
 - Full active verification is green: web lint/unit 702/contract 96/coverage
-  (improved vs base)/build/PWA 27/a11y pending result; functions 77 + 30/30;
+  (improved vs base)/build/PWA 27/a11y 0 violations; functions 77 + 30/30;
   Kotlin host 254, compose 86, androidApp 2; lint 0 errors; assembleDebug +
   assembleRelease; iOS klib compile; Android instrumentation 38/38; audits 0;
   CI self-tests pass.

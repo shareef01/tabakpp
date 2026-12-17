@@ -12,9 +12,9 @@ outside git (`evidence/`), packaged in the Phase 2 ZIP.
 | P2-1 | `bcbcaf2` | `fix(rules): make rev repair malformed historical values and add compat matrix` | `firestore.rules` (malformed `before.rev` treated as 0), `shared-tests/rules/firestore.rules.v1.0.24`, `webApp/src/firestore.compat.rules.test.js` (17 emulator tests) |
 | P2-2 | `b4caf9a` | `fix(web): reset-tolerant counter ack, cache-aware rev ordering and locked-account edit guard` | `webApp/src/hooks/useRegistry.js` (bounded reset/grace ack, cache metadata, versioned ops excluded from heuristic, locked edit guard), `webApp/src/services/registryService.js` (`subscribeToDay` metadata), `useRegistry.test.jsx` (+9 tests), `App.test` unchanged |
 | P2-3 | `8a4c0db` | `fix(android): reset-tolerant ack, legacy cache cleanup and locked-account edit guard` | `RegistryViewModel.kt` (+4 tests), `LegacyFirestoreCacheCleanup.kt` + host test + instrumentation test, `TabakApp.kt`, `RegistryViewModelTest.kt` (+D4 guard test), `FirebaseRegistryRepositoryTest.kt` (remove nothing; diagnostic reverted) |
-| P2-4 | `d1178b6`* | `docs(audit): phase 2 adversarial review, corrections and evidence package` | `docs/audit-2026-12-17-phase2/**`, corrections in `docs/audit-2026-12-17/**` (README, 03, 08, 10; optional 01/04/07/11), evidence (untracked raw artifacts) |
+| P2-4 | `42f99b8`* | `docs(audit): phase 2 adversarial review, corrections and evidence package` | `docs/audit-2026-12-17-phase2/**`, corrections in `docs/audit-2026-12-17/**` (README, 03, 08, 10; optional 01/04/07/11), evidence (untracked raw artifacts) |
 
-* The docs commit hash is the pre-amend value; the final hash is in `git log` / `evidence/git-log.txt` (a docs-only amend changes only that commit).
+* Final commit hashes are in `evidence/git-log.txt`; a small follow-up docs commit finalizes hash/verdict wording.
 
 ## Code changes in detail
 
