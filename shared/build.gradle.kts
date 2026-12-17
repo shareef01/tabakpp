@@ -37,6 +37,11 @@ kotlin {
             implementation(libs.firebase.gitlive.auth)
             api(libs.firebase.gitlive.firestore)
             implementation(libs.firebase.gitlive.functions)
+            // IR-03: read the raw Firestore field value so malformed `rev`
+            // values (numeric strings, booleans, fractions) can be normalised
+            // instead of GitLive's coercing numeric decoders accepting/erroring
+            // unpredictably. Pinned to the same GitLive version as the SDK.
+            implementation(libs.firebase.gitlive.common.internal)
             implementation(libs.koin.core)
             implementation(libs.androidx.lifecycle.viewmodel)
         }

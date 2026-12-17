@@ -120,6 +120,27 @@ class FirebaseRegistryRepository(
             .map { if (it.exists) decodeDayDocument(it) else null }
     }
 
+    /**
+     * IR-01: request metadata-only updates (`snapshots(true)` = include
+     * metadata changes). Without it the SDK does not emit the transition
+     * `hasPendingWrites: true -> false` (or `fromCache: true -> false` when the
+     * data is unchanged), so the ViewModel could not order `rev` strictly on
+     * server-confirmed snapshots. Android's cache is in-memory
+     * (`persistenceEnabled = false`), but the same `fromCache`/pending metadata
+     * contract applies.
+     */
+    override fun subscribeToDaySnapshots(uid: String, date: String): Flow<DaySnapshot> {
+        return firestore.collection("users").document(uid).collection("days").document(date)
+            .snapshots(true) // includeMetadataChanges
+            .map { snap ->
+                DaySnapshot(
+                    day = if (snap.exists) decodeDayDocument(snap) else null,
+                    fromCache = snap.metadata.isFromCache,
+                    hasPendingWrites = snap.metadata.hasPendingWrites,
+                )
+            }
+    }
+
     override fun subscribeToDays(uid: String): Flow<List<DayDocument>> {
         return firestore.collection("users").document(uid).collection("days")
             .orderBy("date", Direction.DESCENDING)
@@ -245,16 +266,16 @@ class FirebaseRegistryRepository(
         if (isNewStamp && (day.counts[trackerId] ?: 0.0) > 0.0) throw IllegalStateException("DAY_CLOSED_NO_SNAPSHOT")
         // No write for these no-ops; report the current revision so the
         // optimistic op can settle against the snapshot that already shows it.
-        if (isNewStamp && delta <= 0.0) return day.rev ?: 0
+        if (isNewStamp && delta <= 0.0) return normalizeDayRev(day.rev)
         if (isNewStamp && day.trackerSnapshots.size >= 8) throw IllegalStateException("TRACKER_LIMIT")
         val snapshots = if (isNewStamp) {
             day.trackerSnapshots + (trackerId to SmokingCalculator.buildTrackerSnapshot(config, defaultUnitPrice))
         } else day.trackerSnapshots
         val counts = day.counts + (trackerId to maxOf(0.0, (day.counts[trackerId] ?: 0.0) + delta))
-        if (SmokingCalculator.countsEqual(counts, day.counts)) return day.rev ?: 0
+        if (SmokingCalculator.countsEqual(counts, day.counts)) return normalizeDayRev(day.rev)
         SmokingCalculator.requireHistoricalPrices(counts, snapshots)
         val newCredit = SmokingCalculator.computeDayCredit(counts, snapshots)
-        val rev = (day.rev ?: 0) + 1
+        val rev = nextDayRev(day.rev)
 
         if (day.foldedIntoLifetime) {
             val userRef = firestore.collection("users").document(uid)
@@ -414,7 +435,7 @@ class FirebaseRegistryRepository(
             val credit = SmokingCalculator.computeDayCredit(counts, trackerSnapshots, defaultUnitPrice)
             // Monotonic write revision (web parity): returned to the caller so
             // the optimistic-op ledger can acknowledge on snapshot rev >= this.
-            val rev = (existing?.rev ?: 0) + 1
+            val rev = nextDayRev(existing?.rev)
 
             // Match the web RegistryService.adjustCounter: use update() for
             // existing docs (field-level patch only) and set() for new docs.
@@ -505,7 +526,7 @@ class FirebaseRegistryRepository(
                     updateFields(dayRef) {
                         "status" to "closed"
                         "closedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
-                        "rev" to ((day.rev ?: 0) + 1)
+                        "rev" to nextDayRev(day.rev)
                     }
                 }
                 return@runTransaction
@@ -519,7 +540,7 @@ class FirebaseRegistryRepository(
                 "status" to "closed"
                 "foldedIntoLifetime" to true
                 "closedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
-                "rev" to ((day.rev ?: 0) + 1)
+                "rev" to nextDayRev(day.rev)
             }
             updateFields(userRef) {
                 "lifetimeAggregates.saved" to SmokingCalculator.roundMoney(profile.lifetimeAggregates.saved + credit.saved)
@@ -592,7 +613,7 @@ class FirebaseRegistryRepository(
                         if (decoded != null) {
                             updateFields(day.reference) {
                                 "status" to "open"
-                                "rev" to ((decoded.rev ?: 0) + 1)
+                                "rev" to nextDayRev(decoded.rev)
                             }
                         } else {
                             updateFields(day.reference) { "status" to "open" }
@@ -688,7 +709,7 @@ class FirebaseRegistryRepository(
                 "counts" to mergedCounts
                 "aggregateCredit" to newCredit
                 "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
-                "rev" to ((day.rev ?: 0) + 1)
+                "rev" to nextDayRev(day.rev)
             }
         }
     }
@@ -729,7 +750,7 @@ class FirebaseRegistryRepository(
                             "aggregateCredit" to credit
                             "updatedTrackerId" to id
                             "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
-                            "rev" to ((day.rev ?: 0) + 1)
+                            "rev" to nextDayRev(day.rev)
                         }
                     }
                     set(marker, LegacyMigrationMarker(date))
@@ -838,7 +859,7 @@ class FirebaseRegistryRepository(
             if (decodedDay != null && decodedDay.status != "closed") {
                 updateFields(dayRef) {
                     "legacyMigrationApplied" to true
-                    "rev" to ((decodedDay.rev ?: 0) + 1)
+                    "rev" to nextDayRev(decodedDay.rev)
                 }
             }
         }
@@ -1235,7 +1256,7 @@ class FirebaseRegistryRepository(
 
             val now = nowTimestamp()
             val serverTs = Timestamp.ServerTimestamp as BaseTimestamp
-            val rev = (day?.rev ?: 0) + 1
+            val rev = nextDayRev(day?.rev)
             if (daySnap.exists) {
                 updateFields(dayRef) {
                     "counts" to dayCounts
@@ -1479,7 +1500,7 @@ class FirebaseRegistryRepository(
                 "aggregateCredit.smokingUnits" to credit.smokingUnits
                 "aggregateCredit.baselineSaved" to credit.baselineSaved
                 "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
-                "rev" to ((day.rev ?: 0) + 1)
+                "rev" to nextDayRev(day.rev)
             }
         }
     }
@@ -1515,7 +1536,7 @@ class FirebaseRegistryRepository(
                             "trackerSnapshots" to trackerSnapshots
                             "aggregateCredit" to credit
                             "updatedAt" to (Timestamp.ServerTimestamp as BaseTimestamp)
-                            "rev" to ((day.rev ?: 0) + 1)
+                            "rev" to nextDayRev(day.rev)
                         }
                     }
                 }

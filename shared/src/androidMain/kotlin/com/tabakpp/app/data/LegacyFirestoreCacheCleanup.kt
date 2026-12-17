@@ -1,6 +1,7 @@
 package com.tabakpp.app.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import com.google.firebase.firestore.FirebaseFirestore
 import java.io.File
@@ -55,6 +56,16 @@ internal fun isLegacyFirestoreCacheFile(name: String): Boolean {
  * or holding the SQLite database while files are removed). A fresh install has
  * no matching files and returns without doing any work. Idempotent: later
  * launches find nothing to delete.
+ *
+ * IR-02 trade-off: a released v1.0.24 client can queue plain writes offline
+ * (config/profile/avatar `set`/`updateFields`; transactions fail and do not
+ * queue). Those pending mutations live in `document_mutations` inside the
+ * legacy SQLite DB and the new client cannot replay them. The sweep still
+ * deletes the DB (privacy priority: an unencrypted cache of user data must not
+ * survive upgrade), so unsynchronised legacy edits are discarded. To avoid
+ * silent loss we count pending mutations first and log a warning; the product
+ * decision for this trade-off is recorded in
+ * `docs/audit-2026-12-17-phase3/ANDROID_REAL_UPGRADE_VERIFICATION.md`.
  */
 object LegacyFirestoreCacheCleanup {
     private const val TAG = "LegacyFirestoreCache"
@@ -64,6 +75,16 @@ object LegacyFirestoreCacheCleanup {
         try {
             val cacheFiles = legacyCacheFiles(context)
             if (cacheFiles.isEmpty()) return
+
+            val pendingMutations = countPendingLegacyMutations(cacheFiles)
+            if (pendingMutations > 0) {
+                Log.w(
+                    TAG,
+                    "IR-02: legacy cache holds $pendingMutations unsynchronised mutation(s) " +
+                        "from the old app; deleting cache as privacy-priority (offline edits " +
+                        "cannot be replayed by the new client). Product decision required.",
+                )
+            }
 
             var deleted = 0
             var failed = 0
@@ -94,12 +115,35 @@ object LegacyFirestoreCacheCleanup {
             Log.i(
                 TAG,
                 "Legacy Firestore cache cleanup: matched=${cacheFiles.size} deleted=$deleted " +
-                    "failed=$failed sdkClearAttempted=$sdkClearAttempted",
+                    "failed=$failed pendingMutations=$pendingMutations sdkClearAttempted=$sdkClearAttempted",
             )
         } catch (t: Throwable) {
             // Best-effort startup hygiene: never let cleanup prevent launch.
             runCatching { Log.w(TAG, "Legacy Firestore cache cleanup skipped: ${t.javaClass.simpleName}") }
         }
+    }
+
+    /**
+     * Best-effort count of queued legacy writes in the Firestore SQLite DB
+     * (`document_mutations`). Read-only; never blocks or fails cleanup.
+     */
+    private fun countPendingLegacyMutations(cacheFiles: List<File>): Int {
+        var total = 0
+        for (file in cacheFiles) {
+            if (LEGACY_FIRESTORE_SIDECAR_SUFFIXES.any { file.name.endsWith(it) }) continue
+            var db: SQLiteDatabase? = null
+            try {
+                db = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+                db.rawQuery("SELECT COUNT(*) FROM document_mutations", null).use { c ->
+                    if (c.moveToFirst()) total += c.getInt(0)
+                }
+            } catch (_: Throwable) {
+                // Missing table / corrupt DB: treat as unknown (0) and continue.
+            } finally {
+                runCatching { db?.close() }
+            }
+        }
+        return total
     }
 
     private fun legacyCacheFiles(context: Context): List<File> {

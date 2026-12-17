@@ -548,16 +548,24 @@ class RegistryViewModel(
                     latestServerCounts = emptyMap()
                     latestServerRev = 0
                     publishCounterOverlay()
-                    if (uid == null) flowOf(null)
-                    else registryRepository.subscribeToDay(uid, day).catch { e ->
+                    if (uid == null) flowOf(DaySnapshot(day = null))
+                    else registryRepository.subscribeToDaySnapshots(uid, day).catch { e ->
                         setError(e, "Could not sync today's counts. Check your connection and try again.")
-                        emit(null)
+                        emit(DaySnapshot(day = null))
                     }
                 }
                 .catch { e ->
                     setError(e, "Could not sync today's counts. Check your connection and try again.")
                 }
-                .collect { day ->
+                .collect { snapshot ->
+                    // IR-01: order revisions and set the overlay baseline ONLY
+                    // from server-confirmed snapshots. Cached snapshots can
+                    // predate a commit; local pending snapshots can include an
+                    // unsynced write. The metadata-only server confirmation
+                    // (`hasPendingWrites: true -> false`) arrives because
+                    // subscribeToDaySnapshots requests metadata changes.
+                    if (!snapshot.isServerConfirmed) return@collect
+                    val day = snapshot.day
                     val newCounts = day?.counts ?: emptyMap()
                     latestServerCounts = newCounts
                     val snapshotRev = day?.rev ?: 0

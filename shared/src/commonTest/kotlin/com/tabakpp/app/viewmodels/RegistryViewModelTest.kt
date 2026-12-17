@@ -3,6 +3,7 @@ package com.tabakpp.app.viewmodels
 import com.tabakpp.app.data.AuthRepository
 import com.tabakpp.app.data.DailyFinancialRecord
 import com.tabakpp.app.data.DayDocument
+import com.tabakpp.app.data.DaySnapshot
 import com.tabakpp.app.data.LifetimeAggregates
 import com.tabakpp.app.data.LocalSettings
 import com.tabakpp.app.data.LogEntry
@@ -65,6 +66,8 @@ private class FakeRegistryRepository : RegistryRepository {
     val logsFlow = MutableStateFlow<List<LogEntry>>(emptyList())
     /** Today's dated day doc (item 1) — this, not the profile, is where live counts come from. */
     val dayFlow = MutableStateFlow<DayDocument?>(null)
+    /** Optional IR-01 metadata-carrying override; null uses the interface default (server truth). */
+    var daySnapshotFlow: MutableStateFlow<DaySnapshot>? = null
     val daysFlow = MutableStateFlow<List<DayDocument>>(emptyList())
     var olderDayPage = com.tabakpp.app.domain.HistoryPage<DayDocument>()
     var olderLogPage = com.tabakpp.app.domain.HistoryPage<LogEntry>()
@@ -111,6 +114,14 @@ private class FakeRegistryRepository : RegistryRepository {
         // DIFFERENT day's document. Dateless docs (legacy test helper shape)
         // stay date-agnostic so existing tests keep their meaning.
         return dayFlow.map { doc -> doc?.takeIf { it.date.isEmpty() || it.date == date } }
+    }
+    override fun subscribeToDaySnapshots(uid: String, date: String): Flow<DaySnapshot> {
+        val override = daySnapshotFlow
+        if (override != null) {
+            subscribeDayCalls.add(uid to date)
+            return override
+        }
+        return super.subscribeToDaySnapshots(uid, date)
     }
     override fun subscribeToDays(uid: String): Flow<List<DayDocument>> = daysFlow
     override fun subscribeToLedgers(uid: String): Flow<List<DailyFinancialRecord>> = ledgersFlow
@@ -1216,6 +1227,100 @@ class RegistryViewModelTest {
     }
 
     // --- Phase 2: legacy full-replace revision reset (Android v1.0.6/v1.0.7) ---
+
+    // --- IR-01: snapshot metadata gating (real SDK: pending + metadata-only confirmation) ---
+
+    @Test
+    fun pendingLocalSnapshot_isIgnoredUntilServerConfirmation_metadataOnly() {
+        val reg = FakeRegistryRepository()
+        val date0 = "2026-06-01" // FakeClock 2026-06-01T12:00Z, dayStartHour default 6
+        reg.daySnapshotFlow = MutableStateFlow(
+            DaySnapshot(DayDocument(date = date0, counts = mapOf("cig" to 5.0), rev = 10), fromCache = false, hasPendingWrites = false)
+        )
+        val (vm, _, _) = build(reg = reg)
+        scheduler.runCurrent()
+        assertEquals(5.0, vm.activeCounts.value["cig"])
+
+        val gate = CompletableDeferred<Unit>()
+        reg.liveCounterGate = gate
+        reg.liveCounterRev = 10 // committed rev 11
+        vm.increment("cig")
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+        gate.complete(Unit)
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+
+        // Local pending snapshot contains the write but is NOT server-confirmed.
+        reg.daySnapshotFlow!!.value = DaySnapshot(
+            DayDocument(date = date0, counts = mapOf("cig" to 6.0), rev = 11), fromCache = false, hasPendingWrites = true
+        )
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+        // Still ignored for baseline: a pending 99 must not replace server counts.
+        reg.daySnapshotFlow!!.value = DaySnapshot(
+            DayDocument(date = date0, counts = mapOf("cig" to 99.0), rev = 12), fromCache = false, hasPendingWrites = true
+        )
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+
+        // Metadata-only server confirmation (same rev 11/count 6, pending=false).
+        reg.daySnapshotFlow!!.value = DaySnapshot(
+            DayDocument(date = date0, counts = mapOf("cig" to 6.0), rev = 11), fromCache = false, hasPendingWrites = false
+        )
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+        // Op is acknowledged: a later remote snapshot is not double-counted.
+        reg.daySnapshotFlow!!.value = DaySnapshot(
+            DayDocument(date = date0, counts = mapOf("cig" to 7.0), rev = 12), fromCache = false, hasPendingWrites = false
+        )
+        scheduler.runCurrent()
+        assertEquals(7.0, vm.activeCounts.value["cig"])
+    }
+
+    @Test
+    fun cachedSnapshot_doesNotAckOrReplaceBaseline() {
+        val reg = FakeRegistryRepository()
+        val date0 = "2026-06-01"
+        reg.daySnapshotFlow = MutableStateFlow(
+            DaySnapshot(DayDocument(date = date0, counts = mapOf("cig" to 5.0), rev = 10), fromCache = false, hasPendingWrites = false)
+        )
+        val (vm, _, _) = build(reg = reg)
+        scheduler.runCurrent()
+
+        val gate = CompletableDeferred<Unit>()
+        reg.liveCounterGate = gate
+        reg.liveCounterRev = 10
+        vm.increment("cig")
+        scheduler.runCurrent()
+        gate.complete(Unit)
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+
+        // Cached snapshot with the committed rev: must not be treated as server.
+        reg.daySnapshotFlow!!.value = DaySnapshot(
+            DayDocument(date = date0, counts = mapOf("cig" to 6.0), rev = 11), fromCache = true, hasPendingWrites = false
+        )
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+        // A stale cached count must not replace the server baseline.
+        reg.daySnapshotFlow!!.value = DaySnapshot(
+            DayDocument(date = date0, counts = mapOf("cig" to 99.0), rev = 99), fromCache = true, hasPendingWrites = false
+        )
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+
+        // Server-confirmed snapshot acks; subsequent remote change is not double-counted.
+        reg.daySnapshotFlow!!.value = DaySnapshot(
+            DayDocument(date = date0, counts = mapOf("cig" to 6.0), rev = 11), fromCache = false, hasPendingWrites = false
+        )
+        scheduler.runCurrent()
+        reg.daySnapshotFlow!!.value = DaySnapshot(
+            DayDocument(date = date0, counts = mapOf("cig" to 7.0), rev = 12), fromCache = false, hasPendingWrites = false
+        )
+        scheduler.runCurrent()
+        assertEquals(7.0, vm.activeCounts.value["cig"])
+    }
 
     @Test
     fun legacyResetAfterCommit_dropsSettledOpInsteadOfLeavingItStuck() {

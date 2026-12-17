@@ -3,6 +3,7 @@ package com.tabakpp.app.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 const val LIVE_LOG_QUERY_LIMIT = 1_200L
 const val LIVE_DAYS_QUERY_LIMIT = 400L
@@ -27,6 +28,14 @@ interface RegistryRepository {
 
     /** `users/{uid}/days/{date}` (item 1 — dated daily-document model): today's live bucket. */
     fun subscribeToDay(uid: String, date: String): Flow<DayDocument?>
+    /**
+     * Metadata-carrying variant used by the optimistic-op ledger (IR-01).
+     * Default marks emissions server-confirmed so test fakes that only
+     * implement [subscribeToDay] keep their existing semantics; the Firebase
+     * implementation overrides it with real `fromCache/hasPendingWrites`.
+     */
+    fun subscribeToDaySnapshots(uid: String, date: String): Flow<DaySnapshot> =
+        subscribeToDay(uid, date).map { DaySnapshot(day = it, fromCache = false, hasPendingWrites = false) }
     /** Bounded window (comfortably covers the 366-day streak lookback) for chart/streak use. */
     fun subscribeToDays(uid: String): Flow<List<DayDocument>>
 
