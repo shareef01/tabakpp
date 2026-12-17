@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.ReducedMotionTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:45:49.530Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.021">
-  <properties/>
-  <testcase name="enabledAndPartialAnimatorScalesKeepAnimations" classname="com.tabakpp.app.ReducedMotionTest" time="0.014"/>
-  <testcase name="zeroAnimatorScaleRequestsReducedMotion" classname="com.tabakpp.app.ReducedMotionTest" time="0.0"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

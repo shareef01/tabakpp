@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.composeapp.ui.screens.LogItemA11yTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:46:35.288Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.131">
-  <properties/>
-  <testcase name="rowActionsNameTheirDaySoRowsAreDistinguishable" classname="com.tabakpp.app.composeapp.ui.screens.LogItemA11yTest" time="0.126"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

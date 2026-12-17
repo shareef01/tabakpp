@@ -1,5 +1,0 @@
-?? docs/audit-2026-12-17-phase2/complete-remediation.diff
-?? docs/audit-2026-12-17-phase2/evidence/
-?? docs/audit-2026-12-17-phase2/phase2-uncommitted.diff
-
---- tracked uncommitted diff ---
