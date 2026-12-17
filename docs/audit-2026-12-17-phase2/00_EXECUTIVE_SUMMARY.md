@@ -68,9 +68,9 @@ Phase 1 was not assumed correct. Independent challenges found:
 | PWA / axe a11y / build / prod audit | 27/27; 0 violations (16 combos); build 45 entries/2291 KiB; 0 vulnerabilities |
 | Functions | unit **77/77**; emulator integration **30/30** (correct project) |
 | Kotlin/Android JVM | shared host **254/254**, compose **86/86**, androidApp **2/2**; lint 0 errors/8 warnings; debug + release APKs; iOS klib compile |
-| Android instrumentation | **38/38 OK** in 59.4 s (`OK (38 tests)`), corrected harness; testL/testM pass; includes new cache test |
+| Android instrumentation | **38/38** — direct adb `OK (38 tests)` in 59.4 s **and** CI-like Gradle `connectedDebugAndroidTest` + JUnit gate **GATE: PASS**; testL/testM pass; includes new cache test |
 | Real v1.0.24→new upgrade cache check | **FIXED BUT NOT VERIFIED locally** (synthetic on-device file test passes); CI/device gate |
-| CI Gradle instrumentation/JUnit gate | not completed locally (host-load config timeouts); direct adb run passed; CI gate required |
+| CI Gradle instrumentation/JUnit gate | **PASS** locally (38/38, GATE: PASS); CI must run the same on the final pushed commit |
 | CI helper self-tests / pins / lockfile / diff check | all pass |
 
 Full commands, exit codes, counts and evidence paths: `10_VERIFICATION_MATRIX.md`
@@ -94,8 +94,9 @@ risks · `14` verdict.
 
 - No Option B activation/deployment, no Blaze, no App Check, no production
   access, no push/merge/tag/release/deploy.
-- Real old-APK upgrade cache check and CI Gradle instrumentation/JUnit gate are
-  conditions, not locally verified facts.
+- **Real old-APK upgrade cache check** remains a condition (the synthetic
+  on-device test and SDK bytecode proof pass); the local Gradle instrumentation +
+  JUnit gate passed, but CI must rerun it on the final pushed commit.
 - No manual TalkBack/VoiceOver/real-Safari pass; PWA/axe are Chromium-based.
 - iOS linking/Xcode not possible on Linux; klib compile only (iOS not a release
   target).

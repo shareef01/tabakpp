@@ -99,8 +99,25 @@ adb shell am instrument -w -r -e debug false -e timeout_msec 420000 \
 # Time: 59.435 / OK (38 tests)
 ```
 
-GitHub CI (`connectedDebugAndroidTest` + `android-test-results-gate.py`) will
-produce JUnit XML; the direct run above produced raw AndroidJUnitRunner output
-(`evidence/android-instrumentation-adb.txt`) because Gradle configuration was
-repeatedly starved by unrelated external host load. Both are honest raw outputs;
-no result is fabricated or reported unexecuted.
+## 4. CI-like Gradle run and JUnit gate (also passed)
+
+After external host load dropped, the same suite was run through Gradle +
+the repository's results gate on the corrected harness:
+
+```bash
+MARKER=$(mktemp); rm -rf androidApp/build/outputs/androidTest-results
+./gradlew :androidApp:connectedDebugAndroidTest --no-daemon --max-workers=2 \
+  -Pandroid.injected.adb.options.timeOutInMs=600000 \
+  -Pandroid.testInstrumentationRunnerArguments.debug=false \
+  -Pandroid.testInstrumentationRunnerArguments.timeout_msec=420000
+python3 .github/scripts/android-test-results-gate.py \
+  --results-dir androidApp/build/outputs/androidTest-results/connected \
+  --marker "$MARKER" --gradle-exit $?
+```
+
+Result: `BUILD SUCCESSFUL in 5m 12s`; `INSTRUMENTATION_RESULTS: files=1
+tests=38 executed=38 failures=0 errors=0 skipped=0 stale=0 failure_elements=0
+error_elements=0`; **`GATE: PASS`**. JUnit XML: `evidence/android-instrumentation-junit.xml`;
+log: `evidence/android-instrumentation-gradle.log`.
+
+Both runs are honest raw outputs; no result is fabricated or reported unexecuted.

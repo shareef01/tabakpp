@@ -21,13 +21,13 @@ established. Three items prevent an unconditional GO:
    they are real P1/P2 defects in the repository's dormant path and must stay
    unreachable until fixed.
 2. **Real old-APK upgrade verification** for the Android legacy-cache cleanup
-   was not executed locally (synthetic on-device file test + unit tests pass;
-   v1.0.24 debug builds do not target the emulator). This is a mandatory privacy
-   verification gate to confirm in CI/device.
-3. **CI Gradle instrumentation + JUnit gate** was not run to completion locally
-   due to repeated host-load configuration timeouts; the same 38 tests were
-   executed directly via `adb am instrument` and passed (`OK (38 tests)`). CI
-   must still produce the JUnit XML gate result on the final commit.
+   was not executed locally (synthetic on-device file test + SDK bytecode proof
+   pass; v1.0.24 debug builds do not target the emulator). This is the main
+   outstanding privacy verification condition to confirm in CI/device.
+3. **CI-on-final-commit gate**: the local CI-like Gradle instrumentation +
+   JUnit gate **passed** (`38/38`, `GATE: PASS`), in addition to the direct
+   `adb` run; CI must still run the same gate on the final pushed commit (this
+   branch was not pushed).
 
 ## Why CONDITIONAL GO rather than NO-GO
 
@@ -59,8 +59,8 @@ For the active Spark/LEGACY product:
    OB-1…OB-17 are closed and separately reviewed.
 2. **CI on the final commit is green**, including:
    - `Android Instrumentation Tests` workflow's `connectedDebugAndroidTest` +
-     `android-test-results-gate.py` (must show all tests pass; local direct
-     `adb` evidence is `OK (38 tests)`);
+     `android-test-results-gate.py` (local CI-like run passed: 38/38, GATE PASS;
+     final pushed commit still needs the same CI result);
    - web lint/unit/contract/coverage/rules/emulator/build/PWA/a11y;
    - functions unit + 30/30 emulator integration;
    - Android mobile task (host tests, lint, debug + release build) and iOS klib
