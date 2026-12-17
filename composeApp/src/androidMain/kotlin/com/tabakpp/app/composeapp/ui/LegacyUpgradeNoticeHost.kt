@@ -1,5 +1,6 @@
 package com.tabakpp.app.composeapp.ui
 
+import android.util.Log
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,7 +43,12 @@ fun LegacyUpgradeNoticeHost(reducedMotion: Boolean = false) {
     if (!state.shouldShowNotice) return
 
     val acknowledge = {
-        store.acknowledge()
+        // Acknowledgement is persisted synchronously (commit). On failure we
+        // still hide it for this process but must not claim durability: it may
+        // reappear after a restart (privacy-safe log, no sensitive data).
+        if (!store.acknowledge()) {
+            Log.w("LegacyUpgradeNotice", "Notice acknowledgement could not be persisted; it may reappear after restart")
+        }
         state = store.read()
     }
 

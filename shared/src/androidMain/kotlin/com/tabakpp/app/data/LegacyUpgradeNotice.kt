@@ -61,49 +61,83 @@ fun legacyUpgradeNoticeAfterCleanupResult(
     )
 }
 
-/** SharedPreferences persistence for [LegacyUpgradeNoticeState] (booleans only). */
-class LegacyUpgradeNoticeStore(context: Context) {
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+/**
+ * Persistence boundary for notice state. [write] must be synchronous/durable:
+ * return `true` only when the state has been committed so it survives process
+ * death, and `false` when the commit failed. Callers must not treat an
+ * in-memory SharedPreferences view as durable after `false`.
+ */
+interface LegacyUpgradeNoticePersistence {
+    fun read(): LegacyUpgradeNoticeState
+    fun write(state: LegacyUpgradeNoticeState): Boolean
+}
 
-    fun read(): LegacyUpgradeNoticeState = LegacyUpgradeNoticeState(
-        noticePending = prefs.getBoolean(KEY_NOTICE_PENDING, false),
-        acknowledged = prefs.getBoolean(KEY_ACKNOWLEDGED, false),
-        cleanupPending = prefs.getBoolean(KEY_CLEANUP_PENDING, false),
+/**
+ * SharedPreferences implementation. Uses `Editor.commit()` (synchronous disk
+ * write) rather than `apply()` so the pre-deletion marker is durable before
+ * destructive cleanup starts. The write is a tiny three-boolean update with no
+ * retry loop; failure returns `false` and never blocks startup indefinitely.
+ */
+internal class SharedPreferencesLegacyUpgradeNoticePersistence(context: Context) :
+    LegacyUpgradeNoticePersistence {
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences(LegacyUpgradeNoticeStore.PREFS_NAME, Context.MODE_PRIVATE)
+
+    override fun read(): LegacyUpgradeNoticeState = LegacyUpgradeNoticeState(
+        noticePending = prefs.getBoolean(LegacyUpgradeNoticeStore.KEY_NOTICE_PENDING, false),
+        acknowledged = prefs.getBoolean(LegacyUpgradeNoticeStore.KEY_ACKNOWLEDGED, false),
+        cleanupPending = prefs.getBoolean(LegacyUpgradeNoticeStore.KEY_CLEANUP_PENDING, false),
     )
 
-    fun markCleanupStarted(inspection: PendingMutationInspection?) {
+    override fun write(state: LegacyUpgradeNoticeState): Boolean =
+        prefs.edit()
+            .putBoolean(LegacyUpgradeNoticeStore.KEY_NOTICE_PENDING, state.noticePending)
+            .putBoolean(LegacyUpgradeNoticeStore.KEY_ACKNOWLEDGED, state.acknowledged)
+            .putBoolean(LegacyUpgradeNoticeStore.KEY_CLEANUP_PENDING, state.cleanupPending)
+            .commit()
+}
+
+/**
+ * Notice-state store. Every mutating method returns `true` only when the new
+ * state was durably committed (or no write was needed); `false` means the
+ * in-memory view may be ahead of disk and must NOT be claimed durable.
+ */
+class LegacyUpgradeNoticeStore internal constructor(
+    private val persistence: LegacyUpgradeNoticePersistence,
+) {
+    constructor(context: Context) : this(SharedPreferencesLegacyUpgradeNoticePersistence(context))
+
+    fun read(): LegacyUpgradeNoticeState = persistence.read()
+
+    /** @return true only when the pre-deletion marker is durably persisted. */
+    fun markCleanupStarted(inspection: PendingMutationInspection?): Boolean {
         val previous = read()
-        writeIfChanged(previous, legacyUpgradeNoticeAfterCleanupStart(previous, inspection))
+        return writeIfChanged(previous, legacyUpgradeNoticeAfterCleanupStart(previous, inspection))
     }
 
     fun recordCleanupResult(
         inspection: PendingMutationInspection?,
         outcome: LegacyCleanupOutcome,
         priorCleanupPending: Boolean = read().cleanupPending,
-    ) {
+    ): Boolean {
         val previous = read()
-        writeIfChanged(
+        return writeIfChanged(
             previous,
             legacyUpgradeNoticeAfterCleanupResult(previous, inspection, outcome, priorCleanupPending),
         )
     }
 
     /** Acknowledge/dismiss the notice. Never changes cleanup policy or files. */
-    fun acknowledge() {
+    fun acknowledge(): Boolean {
         val previous = read()
-        writeIfChanged(previous, previous.copy(noticePending = false, acknowledged = true))
+        return writeIfChanged(previous, previous.copy(noticePending = false, acknowledged = true))
     }
 
-    private fun writeIfChanged(previous: LegacyUpgradeNoticeState, next: LegacyUpgradeNoticeState) {
+    private fun writeIfChanged(previous: LegacyUpgradeNoticeState, next: LegacyUpgradeNoticeState): Boolean {
         // Fresh installs / clean synchronized upgrades that need no notice
-        // persist nothing at all.
-        if (previous == next) return
-        prefs.edit()
-            .putBoolean(KEY_NOTICE_PENDING, next.noticePending)
-            .putBoolean(KEY_ACKNOWLEDGED, next.acknowledged)
-            .putBoolean(KEY_CLEANUP_PENDING, next.cleanupPending)
-            .apply()
+        // persist nothing at all; that is already durable.
+        if (previous == next) return true
+        return persistence.write(next)
     }
 
     companion object {

@@ -134,6 +134,44 @@ class LegacyFirestoreCacheCleanupTest {
     }
 
     @Test
+    fun rc01NoticeMarkerUsesDurableCommitAndFailureIsHandled() {
+        val notice = codeOnly(
+            locate("shared/src/androidMain/kotlin/com/tabakpp/app/data/LegacyUpgradeNotice.kt").readText(),
+        )
+        assertTrue(notice.contains("LegacyUpgradeNoticePersistence"), "notice store must expose a persistence boundary")
+        assertTrue(notice.contains(".commit()"), "pre-deletion marker must use synchronous durable commit")
+        assertFalse(
+            Regex("""\.apply\(\)""").containsMatchIn(notice),
+            "notice state must not rely on asynchronous apply()",
+        )
+        assertTrue(notice.contains(": Boolean"), "store mutators must report persistence success/failure")
+        val cleanup = codeOnly(
+            locate("shared/src/androidMain/kotlin/com/tabakpp/app/data/LegacyFirestoreCacheCleanup.kt").readText(),
+        )
+        assertTrue(cleanup.contains("preDeletionNoticePersisted"), "cleanup must track pre-deletion marker durability")
+        assertTrue(cleanup.contains("noticeStatePersisted"), "cleanup must track final notice-state durability")
+        assertTrue(cleanup.contains("logNoticePersistenceFailure"), "cleanup must handle preference persistence failure")
+        assertFalse(cleanup.contains("Product decision required"), "obsolete wording must remain removed")
+    }
+
+    @Test
+    fun rc02ScanDistinguishesFailedListingFromConfirmedAbsence() {
+        val cleanup = codeOnly(
+            locate("shared/src/androidMain/kotlin/com/tabakpp/app/data/LegacyFirestoreCacheCleanup.kt").readText(),
+        )
+        assertTrue(cleanup.contains("scanLegacyCacheFiles("), "cleanup must use the scan result, not a bare file list")
+        assertTrue(cleanup.contains("scanComplete"), "scan completeness must be tracked")
+        assertTrue(cleanup.contains("databaseDirectoryListFailed"), "directory listing failure must be distinguished")
+        assertTrue(cleanup.contains("frameworkDatabaseListFailed"), "framework listing failure must be distinguished")
+        assertTrue(cleanup.contains("legacyCleanupOutcome("), "outcome decision must be pure/testable")
+        assertTrue(cleanup.contains("listFiles()"), "directory listing must be explicitly checked")
+        assertFalse(
+            Regex("""if\s*\(\s*cacheFiles\.isEmpty\(\)\s*\)\s*\{\s*val\s+result[^}]*NOTHING_TO_DO""", RegexOption.DOT_MATCHES_ALL).containsMatchIn(cleanup),
+            "empty file list must not unconditionally report NOTHING_TO_DO",
+        )
+    }
+
+    @Test
     fun androidBackupConfigurationExcludesAppData() {
         val manifest = locate("androidApp/src/main/AndroidManifest.xml").readText()
         val rules = locate("androidApp/src/main/res/xml/data_extraction_rules.xml").readText()

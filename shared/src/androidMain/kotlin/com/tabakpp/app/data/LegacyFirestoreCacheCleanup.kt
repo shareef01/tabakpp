@@ -46,6 +46,45 @@ private fun isLegacySidecar(name: String): Boolean =
 /** Filesystem-verified cleanup outcome. Only [REMOVED] is a confirmed removal. */
 enum class LegacyCleanupOutcome { NOTHING_TO_DO, REMOVED, INCOMPLETE }
 
+/**
+ * Result of scanning for legacy cache files.
+ *
+ * [scanComplete] is false when either the databases-directory listing failed
+ * (e.g. `listFiles()` returned null for an existing directory) or the
+ * framework `databaseList()` call threw. A failed listing is NEVER treated as
+ * a confirmed absence and never as confirmed removal; the cleanup reports
+ * INCOMPLETE and retries on the next startup.
+ */
+data class LegacyCacheScan(
+    val files: List<File>,
+    val scanComplete: Boolean,
+    val databaseDirectoryListFailed: Boolean,
+    val frameworkDatabaseListFailed: Boolean,
+)
+
+/**
+ * Pure outcome decision (host-testable). A failed/incomplete scan can never
+ * yield NOTHING_TO_DO or REMOVED: it returns INCOMPLETE so the next startup
+ * retries. Removal is confirmed only when the post-deletion re-scan is complete
+ * and no matching file remains and no deletion failed.
+ */
+internal fun legacyCleanupOutcome(
+    initialScanComplete: Boolean,
+    finalScanComplete: Boolean,
+    matchedFiles: Int,
+    remainingFiles: Int,
+    failedFiles: Int,
+): LegacyCleanupOutcome = when {
+    !finalScanComplete -> LegacyCleanupOutcome.INCOMPLETE
+    matchedFiles == 0 -> if (initialScanComplete && remainingFiles == 0 && failedFiles == 0) {
+        LegacyCleanupOutcome.NOTHING_TO_DO
+    } else {
+        LegacyCleanupOutcome.INCOMPLETE
+    }
+    remainingFiles == 0 && failedFiles == 0 -> LegacyCleanupOutcome.REMOVED
+    else -> LegacyCleanupOutcome.INCOMPLETE
+}
+
 data class LegacyCleanupResult(
     val matchedFiles: Int,
     val deletedFiles: Int,
@@ -54,6 +93,14 @@ data class LegacyCleanupResult(
     val outcome: LegacyCleanupOutcome,
     val pendingInspection: PendingMutationInspection?,
     val sdkClearAttempted: Boolean,
+    /** Initial and final filesystem scans were both complete. */
+    val scanComplete: Boolean,
+    val databaseDirectoryListFailed: Boolean,
+    val frameworkDatabaseListFailed: Boolean,
+    /** Null when no destructive deletion was attempted (nothing matched). */
+    val preDeletionNoticePersisted: Boolean?,
+    /** Final cleanup-result notice state was durably committed. */
+    val noticeStatePersisted: Boolean,
 ) {
     val removalConfirmed: Boolean get() = outcome == LegacyCleanupOutcome.REMOVED
     val retryRequired: Boolean get() = outcome == LegacyCleanupOutcome.INCOMPLETE
@@ -76,13 +123,19 @@ data class LegacyCleanupResult(
  *  - Classifies pending mutations as NONE/DETECTED/UNKNOWN using read-only
  *    COUNT inspection of `document_mutations` (diagnostic only; no payloads,
  *    paths, UIDs or tracking data are read/logged/exported/replayed).
- *  - Persists minimal notice state before deletion so an interrupted upgrade
- *    still delivers an accurate notice; all outcomes use the same
- *    privacy-priority deletion policy.
- *  - Deletes files, re-scans the filesystem and reports REMOVED only when no
- *    matching file remains and no deletion failed; otherwise INCOMPLETE with a
- *    retry on the next startup. Failure never blocks launch and never resets
- *    the app.
+ *  - Distinguishes confirmed absence (directory + framework listing both
+ *    succeeded) from an unsuccessful directory/framework inspection. A failed
+ *    listing returns INCOMPLETE, retries on the next startup and is never
+ *    reported as "nothing to do" or "removed".
+ *  - Persists the pre-deletion notice marker with a synchronous commit BEFORE
+ *    deleting files so an interrupted upgrade still delivers an accurate
+ *    notice. If the device cannot persist preferences, deletion still proceeds
+ *    (privacy priority) and a privacy-safe warning is logged; the notice may
+ *    then not survive process death (documented residual limitation).
+ *  - Deletes files, re-scans the filesystem and reports REMOVED only when the
+ *    final scan is complete, no matching file remains and no deletion failed;
+ *    otherwise INCOMPLETE with a retry on the next startup. Failure never blocks
+ *    launch and never resets the app.
  *  - `firebaseFirestore.clearPersistence()` is a secondary best-effort call; its
  *    return value is not used as confirmation of removal.
  *  - Ordinary filesystem deletion is not forensic or cryptographic secure
@@ -99,20 +152,35 @@ object LegacyFirestoreCacheCleanup {
             // clean synchronized upgrade in this same launch is not mistaken
             // for an interrupted prior launch.
             val priorCleanupPending = runCatching { store?.read()?.cleanupPending }.getOrNull() ?: false
-            val cacheFiles = legacyCacheFiles(context)
+            val initialScan = scanLegacyCacheFiles(context)
+            val cacheFiles = initialScan.files
+
             if (cacheFiles.isEmpty()) {
+                val outcome = legacyCleanupOutcome(
+                    initialScanComplete = initialScan.scanComplete,
+                    finalScanComplete = true,
+                    matchedFiles = 0,
+                    remainingFiles = 0,
+                    failedFiles = 0,
+                )
+                val noticeStatePersisted = runCatching {
+                    store?.recordCleanupResult(null, outcome, priorCleanupPending)
+                }.getOrNull() ?: false
+                if (!noticeStatePersisted) logNoticePersistenceFailure("final")
                 val result = LegacyCleanupResult(
                     matchedFiles = 0,
                     deletedFiles = 0,
                     failedFiles = 0,
                     remainingFiles = 0,
-                    outcome = LegacyCleanupOutcome.NOTHING_TO_DO,
+                    outcome = outcome,
                     pendingInspection = null,
                     sdkClearAttempted = false,
+                    scanComplete = initialScan.scanComplete,
+                    databaseDirectoryListFailed = initialScan.databaseDirectoryListFailed,
+                    frameworkDatabaseListFailed = initialScan.frameworkDatabaseListFailed,
+                    preDeletionNoticePersisted = null,
+                    noticeStatePersisted = noticeStatePersisted,
                 )
-                // A prior INCOMPLETE/interrupted run may still require a notice
-                // even when this run finds nothing left to delete.
-                runCatching { store?.recordCleanupResult(null, result.outcome, priorCleanupPending) }
                 logResult(result)
                 return result
             }
@@ -120,9 +188,14 @@ object LegacyFirestoreCacheCleanup {
             val databaseFiles = cacheFiles.filter { !isLegacySidecar(it.name) }
             val inspection = if (databaseFiles.isEmpty()) null else inspectLegacyPendingMutations(databaseFiles)
             logInspection(inspection)
-            // Persist the provisional notice/cleanup state BEFORE deleting any
-            // file so process death mid-cleanup still shows an accurate notice.
-            runCatching { store?.markCleanupStarted(inspection) }
+
+            // Durably persist the provisional notice/cleanup marker BEFORE
+            // deleting any file. commit() is synchronous; a false result is
+            // handled explicitly and never blocks the approved deletion policy.
+            val preDeletionNoticePersisted = runCatching {
+                store?.markCleanupStarted(inspection)
+            }.getOrNull() ?: false
+            if (!preDeletionNoticePersisted) logNoticePersistenceFailure("pre-deletion")
 
             var deleted = 0
             var failed = 0
@@ -144,12 +217,19 @@ object LegacyFirestoreCacheCleanup {
             }.isSuccess
 
             // Actual filesystem state is authoritative, not clearPersistence().
-            val remaining = legacyCacheFiles(context)
-            val outcome = if (remaining.isEmpty() && failed == 0) {
-                LegacyCleanupOutcome.REMOVED
-            } else {
-                LegacyCleanupOutcome.INCOMPLETE
-            }
+            val finalScan = scanLegacyCacheFiles(context)
+            val remaining = finalScan.files
+            val outcome = legacyCleanupOutcome(
+                initialScanComplete = initialScan.scanComplete,
+                finalScanComplete = finalScan.scanComplete,
+                matchedFiles = cacheFiles.size,
+                remainingFiles = remaining.size,
+                failedFiles = failed,
+            )
+            val noticeStatePersisted = runCatching {
+                store?.recordCleanupResult(inspection, outcome, priorCleanupPending)
+            }.getOrNull() ?: false
+            if (!noticeStatePersisted) logNoticePersistenceFailure("final")
             val result = LegacyCleanupResult(
                 matchedFiles = cacheFiles.size,
                 deletedFiles = deleted,
@@ -158,14 +238,24 @@ object LegacyFirestoreCacheCleanup {
                 outcome = outcome,
                 pendingInspection = inspection,
                 sdkClearAttempted = sdkClearAttempted,
+                scanComplete = initialScan.scanComplete && finalScan.scanComplete,
+                databaseDirectoryListFailed = initialScan.databaseDirectoryListFailed || finalScan.databaseDirectoryListFailed,
+                frameworkDatabaseListFailed = initialScan.frameworkDatabaseListFailed || finalScan.frameworkDatabaseListFailed,
+                preDeletionNoticePersisted = preDeletionNoticePersisted,
+                noticeStatePersisted = noticeStatePersisted,
             )
-            runCatching { store?.recordCleanupResult(inspection, outcome, priorCleanupPending) }
             logResult(result)
             result
         } catch (t: Throwable) {
             // Never let cleanup block launch; report INCOMPLETE (not success)
             // and let the notice/retry state handle the next startup.
-            runCatching { LegacyUpgradeNoticeStore(context).recordCleanupResult(null, LegacyCleanupOutcome.INCOMPLETE, priorCleanupPending = true) }
+            val noticeStatePersisted = runCatching {
+                LegacyUpgradeNoticeStore(context).recordCleanupResult(
+                    null,
+                    LegacyCleanupOutcome.INCOMPLETE,
+                    priorCleanupPending = true,
+                )
+            }.getOrNull() ?: false
             runCatching {
                 Log.w(
                     TAG,
@@ -181,6 +271,23 @@ object LegacyFirestoreCacheCleanup {
                 outcome = LegacyCleanupOutcome.INCOMPLETE,
                 pendingInspection = null,
                 sdkClearAttempted = false,
+                scanComplete = false,
+                databaseDirectoryListFailed = false,
+                frameworkDatabaseListFailed = false,
+                preDeletionNoticePersisted = null,
+                noticeStatePersisted = noticeStatePersisted,
+            )
+        }
+    }
+
+    /** Privacy-safe diagnostic only: operation stage, never user/path content. */
+    private fun logNoticePersistenceFailure(stage: String) {
+        runCatching {
+            Log.w(
+                TAG,
+                "IR-02-A: notice state could not be durably persisted at stage=$stage; " +
+                    "device may be unable to persist preferences; privacy-priority cleanup policy unchanged; " +
+                    "notice may not survive process death",
             )
         }
     }
@@ -216,25 +323,34 @@ object LegacyFirestoreCacheCleanup {
         val summary = "matched=${result.matchedFiles} deleted=${result.deletedFiles} " +
             "failed=${result.failedFiles} remaining=${result.remainingFiles} " +
             "pendingStatus=$pendingStatus pendingRowsLowerBound=$pendingRows " +
-            "sdkClearAttempted=${result.sdkClearAttempted}"
+            "sdkClearAttempted=${result.sdkClearAttempted} scanComplete=${result.scanComplete} " +
+            "dirListFailed=${result.databaseDirectoryListFailed} " +
+            "frameworkListFailed=${result.frameworkDatabaseListFailed} " +
+            "preDeletionNoticePersisted=${result.preDeletionNoticePersisted ?: "n/a"} " +
+            "noticeStatePersisted=${result.noticeStatePersisted}"
         when (result.outcome) {
             LegacyCleanupOutcome.NOTHING_TO_DO -> Log.i(
                 TAG,
-                "Legacy cache cleanup outcome=NOTHING_TO_DO; no matching legacy files found ($summary)",
+                "Legacy cache cleanup outcome=NOTHING_TO_DO; no matching legacy files found and scan was complete ($summary)",
             )
             LegacyCleanupOutcome.REMOVED -> Log.i(
                 TAG,
-                "Legacy cache cleanup outcome=REMOVED; removal confirmed by filesystem re-scan ($summary)",
+                "Legacy cache cleanup outcome=REMOVED; removal confirmed by complete filesystem re-scan ($summary)",
             )
             LegacyCleanupOutcome.INCOMPLETE -> Log.w(
                 TAG,
-                "Legacy cache cleanup outcome=INCOMPLETE; files remain and will be retried on next startup; " +
-                    "removal not confirmed ($summary)",
+                "Legacy cache cleanup outcome=INCOMPLETE; files may remain or scan was incomplete and will be retried " +
+                    "on next startup; removal not confirmed ($summary)",
             )
         }
     }
 
-    private fun legacyCacheFiles(context: Context): List<File> {
+    /**
+     * Scan for legacy cache files, distinguishing confirmed absence from an
+     * unsuccessful inspection. The narrow predicate is unchanged and unrelated
+     * files are never selected.
+     */
+    private fun scanLegacyCacheFiles(context: Context): LegacyCacheScan {
         val candidates = LinkedHashMap<String, File>()
 
         // Firestore's SQLiteOpenHelper resolves the DB via
@@ -242,21 +358,43 @@ object LegacyFirestoreCacheCleanup {
         // SQLite sidecars sit beside it; list the directory directly because
         // Context.databaseList() is not guaranteed to include them.
         val databasesDirectory = File(context.dataDir, DATABASES_DIRECTORY)
-        databasesDirectory.listFiles()?.forEach { file ->
-            if (file.isFile && isLegacyFirestoreCacheFile(file.name)) {
-                candidates[file.name] = file
+        var directoryListFailed = false
+        val directoryExists = runCatching { databasesDirectory.exists() }.getOrDefault(true)
+        if (directoryExists) {
+            val listed = runCatching { databasesDirectory.listFiles() }.getOrNull()
+            if (listed == null) {
+                // Existing directory could not be listed (permission/I/O):
+                // absence is NOT confirmed; fall through to the framework list
+                // and report an incomplete scan.
+                directoryListFailed = true
+            } else {
+                listed.forEach { file ->
+                    if (file.isFile && isLegacyFirestoreCacheFile(file.name)) {
+                        candidates[file.name] = file
+                    }
+                }
             }
         }
+        // If the directory does not exist, the filesystem listing confirms
+        // absence; the framework listing below is still consulted.
 
-        // Also honor Context.databaseList() (covers any Context/database path
-        // override and keeps the sweep tied to what the framework reports).
-        for (name in context.databaseList()) {
-            if (isLegacyFirestoreCacheFile(name)) {
-                val file = context.getDatabasePath(name)
-                if (file.isFile) candidates.putIfAbsent(name, file)
+        var frameworkListFailed = false
+        try {
+            for (name in context.databaseList()) {
+                if (isLegacyFirestoreCacheFile(name)) {
+                    val file = context.getDatabasePath(name)
+                    if (file.isFile) candidates.putIfAbsent(name, file)
+                }
             }
+        } catch (_: Throwable) {
+            frameworkListFailed = true
         }
 
-        return candidates.values.toList()
+        return LegacyCacheScan(
+            files = candidates.values.toList(),
+            scanComplete = !directoryListFailed && !frameworkListFailed,
+            databaseDirectoryListFailed = directoryListFailed,
+            frameworkDatabaseListFailed = frameworkListFailed,
+        )
     }
 }

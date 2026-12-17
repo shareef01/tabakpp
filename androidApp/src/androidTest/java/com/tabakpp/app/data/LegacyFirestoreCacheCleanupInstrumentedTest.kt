@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -135,6 +136,9 @@ class LegacyFirestoreCacheCleanupInstrumentedTest {
         assertEquals(PendingMutationStatus.NONE, result.pendingInspection?.status)
         assertEquals(0, result.pendingInspection?.pendingRowsLowerBound)
         assertTrue(result.removalConfirmed)
+        assertTrue(result.scanComplete)
+        assertEquals(true, result.preDeletionNoticePersisted)
+        assertTrue(result.noticeStatePersisted)
         assertTrue("must match at least the legacy DB", result.matchedFiles >= 1)
         assertEquals(result.matchedFiles, result.deletedFiles)
         assertEquals(0, result.remainingFiles)
@@ -159,6 +163,9 @@ class LegacyFirestoreCacheCleanupInstrumentedTest {
         assertEquals(PendingMutationStatus.DETECTED, result.pendingInspection?.status)
         assertEquals(1, result.pendingInspection?.databasesWithPending)
         assertEquals(2, result.pendingInspection?.pendingRowsLowerBound)
+        assertTrue(result.scanComplete)
+        assertEquals(true, result.preDeletionNoticePersisted)
+        assertTrue(result.noticeStatePersisted)
         assertFalse(db.exists())
 
         val state = store.read()
@@ -351,6 +358,105 @@ class LegacyFirestoreCacheCleanupInstrumentedTest {
         assertTrue(state.noticePending)
         assertTrue(state.shouldShowNotice)
         assertFalse(state.cleanupPending)
+    }
+
+    @Test
+    fun rc01_preDeletionMarkerIsDurableOnDiskBeforeDeletionAndSurvivesRestart() {
+        val db = createFirestoreDb(legacyBase, pendingRows = 2)
+        val inspection = PendingMutationInspection(
+            status = PendingMutationStatus.DETECTED,
+            databasesTotal = 1,
+            databasesInspected = 1,
+            databasesWithPending = 1,
+            databasesUnknown = 0,
+            pendingRowsLowerBound = 2,
+        )
+        // Simulate the first launch: marker committed before destructive work.
+        assertTrue(store.markCleanupStarted(inspection))
+        val prefsFile = File(context.dataDir, "shared_prefs/${LegacyUpgradeNoticeStore.PREFS_NAME}.xml")
+        assertTrue("notice prefs file must exist on disk after durable marker", prefsFile.exists())
+        val diskXml = prefsFile.readText()
+        assertTrue("pre-deletion marker must be on disk", diskXml.contains(LegacyUpgradeNoticeStore.KEY_NOTICE_PENDING))
+        assertTrue(diskXml.contains("value=\"true\""))
+
+        // Simulate process death before recordCleanupResult: a new store
+        // instance must observe the persisted pending notice; DB still exists.
+        val afterRestart = LegacyUpgradeNoticeStore(context).read()
+        assertTrue(afterRestart.noticePending)
+        assertTrue(afterRestart.cleanupPending)
+        assertTrue(afterRestart.shouldShowNotice)
+
+        // Simulate deletion having occurred, then next startup finds nothing.
+        databasesDir.listFiles()?.filter { it.name.startsWith("firestore.") }?.forEach { it.delete() }
+        val next = LegacyFirestoreCacheCleanup.cleanup(context)
+        assertEquals(LegacyCleanupOutcome.NOTHING_TO_DO, next.outcome)
+        assertTrue(next.scanComplete)
+        val recovered = store.read()
+        assertTrue(recovered.noticePending)
+        assertTrue(recovered.shouldShowNotice)
+        assertFalse(recovered.cleanupPending)
+    }
+
+    @Test
+    fun rc01_prefPersistenceFailureIsHandled_cleanupStillDeletesAndReportsNotDurable() {
+        val db = createFirestoreDb(legacyBase, pendingRows = 1)
+        val prefsDir = File(context.dataDir, "shared_prefs").apply { mkdirs() }
+        // Ensure prefs dir is otherwise valid; make commits fail for this run.
+        assertTrue(prefsDir.setWritable(false, false))
+        try {
+            val result = LegacyFirestoreCacheCleanup.cleanup(context)
+            // Privacy-priority deletion is preserved even when notice state
+            // cannot be persisted; persistence failure is reported, not hidden.
+            assertEquals(LegacyCleanupOutcome.REMOVED, result.outcome)
+            assertFalse(db.exists())
+            assertEquals(false, result.preDeletionNoticePersisted)
+            assertFalse(result.noticeStatePersisted)
+            assertFalse(result.retryRequired)
+        } finally {
+            prefsDir.setWritable(true, false)
+            context.getSharedPreferences(LegacyUpgradeNoticeStore.PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().clear().commit()
+        }
+        // Residual limitation: with no durable marker (and no prior state), a
+        // later startup cannot know a notice was required; it must not claim one.
+        val after = LegacyUpgradeNoticeStore(context).read()
+        assertFalse(after.shouldShowNotice)
+    }
+
+    @Test
+    fun rc02_failedDirectoryListingIsIncomplete_retriedNextStartup_notReportedAbsent() {
+        val db = createFirestoreDb(legacyBase, pendingRows = 1)
+        assertTrue(databasesDir.setReadable(false, false))
+        assertTrue(databasesDir.setExecutable(false, false))
+        try {
+            val result = LegacyFirestoreCacheCleanup.cleanup(context)
+            // The file exists but cannot be listed: never report NOTHING_TO_DO
+            // or REMOVED; retry next startup and show the retry notice.
+            assertEquals(LegacyCleanupOutcome.INCOMPLETE, result.outcome)
+            assertFalse(result.removalConfirmed)
+            assertTrue(result.retryRequired)
+            assertFalse(result.scanComplete)
+            assertTrue(result.databaseDirectoryListFailed || result.frameworkDatabaseListFailed)
+            assertEquals(0, result.matchedFiles)
+            assertNull(result.preDeletionNoticePersisted)
+            val state = store.read()
+            assertTrue(state.noticePending)
+            assertTrue(state.cleanupPending)
+            assertTrue(state.shouldShowNotice)
+        } finally {
+            databasesDir.setReadable(true, false)
+            databasesDir.setExecutable(true, false)
+            databasesDir.setWritable(true, false)
+        }
+
+        // Next startup with a readable directory finds and removes the DB.
+        val retry = LegacyFirestoreCacheCleanup.cleanup(context)
+        assertEquals(LegacyCleanupOutcome.REMOVED, retry.outcome)
+        assertTrue(retry.scanComplete)
+        assertFalse(db.exists())
+        val recovered = store.read()
+        assertFalse(recovered.cleanupPending)
+        assertTrue("interrupted/incomplete prior run still needs its notice", recovered.shouldShowNotice)
     }
 
     @Test
