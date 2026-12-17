@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.domain.DomainContractFixturesTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:04:48.196Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.132">
+  <properties/>
+  <testcase name="runsAllFixtures" classname="com.tabakpp.app.domain.DomainContractFixturesTest" time="0.132"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

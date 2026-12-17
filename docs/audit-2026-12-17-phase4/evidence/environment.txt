@@ -1,0 +1,11 @@
+## Environment (Phase 4 final)
+Thu Dec 17 05:12:46 AM UTC 2026
+Linux shareef01-Lenovo-Legion-5-15ARH05H 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+node v24.22.3 npm 11.19.1
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-26.04.1-Ubuntu)
+gradle Gradle 9.9.3
+firebase 15.38.1
+cores 16
+               total        used        free      shared  buff/cache   available
+Mem:            14Gi        12Gi       2.2Gi        98Mi       1.0Gi       2.1Gi

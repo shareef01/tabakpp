@@ -1,0 +1,2 @@
+5b3890db14e9265d136d4906415da4ec58c72fb04c2c9b50f121f112015f5ae7  androidApp/build/outputs/apk/debug/androidApp-debug.apk
+9e1853d51e4588c03b4992844c80186f748ef72b7366f0bf155a79fc8f62d1ff  androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.data.DayRevTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:04:47.875Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.01">
+  <properties/>
+  <testcase name="invalidAndCoercibleValuesNormaliseToNull" classname="com.tabakpp.app.data.DayRevTest" time="0.007"/>
+  <testcase name="typedHelpersMatchSharedContract" classname="com.tabakpp.app.data.DayRevTest" time="0.0"/>
+  <testcase name="daySnapshotServerConfirmedRequiresNeitherCacheNorPendingWrites" classname="com.tabakpp.app.data.DayRevTest" time="0.001"/>
+  <testcase name="nextRevisionIncrementsBelowCeilingAndWrapsOnlyAtCeiling" classname="com.tabakpp.app.data.DayRevTest" time="0.0"/>
+  <testcase name="nextRevisionNeverOverflowsAndRepairsInvalidToZero" classname="com.tabakpp.app.data.DayRevTest" time="0.0"/>
+  <testcase name="validIntegerValuesArePreserved" classname="com.tabakpp.app.data.DayRevTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

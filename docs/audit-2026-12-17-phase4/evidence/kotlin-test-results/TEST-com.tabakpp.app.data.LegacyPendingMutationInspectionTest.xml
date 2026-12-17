@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.data.LegacyPendingMutationInspectionTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:04:48.077Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.003">
+  <properties/>
+  <testcase name="multipleDatabasesPreserveConfirmedDetectionAndIncompleteInspection" classname="com.tabakpp.app.data.LegacyPendingMutationInspectionTest" time="0.001"/>
+  <testcase name="singleDatabaseOutcomesAreDistinct" classname="com.tabakpp.app.data.LegacyPendingMutationInspectionTest" time="0.001"/>
+  <testcase name="allNoneAcrossMultipleDatabasesIsCompleteAndNoNotice" classname="com.tabakpp.app.data.LegacyPendingMutationInspectionTest" time="0.0"/>
+  <testcase name="noDatabasesIsNone" classname="com.tabakpp.app.data.LegacyPendingMutationInspectionTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

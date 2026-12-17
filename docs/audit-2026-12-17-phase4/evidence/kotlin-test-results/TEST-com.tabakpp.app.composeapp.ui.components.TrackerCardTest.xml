@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:05:12.781Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.635">
+  <properties/>
+  <testcase name="baseline_hidesReductionHint_whenNotSet" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.046"/>
+  <testcase name="zeroTarget_actualZero_showsLimitReached" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.047"/>
+  <testcase name="zeroTarget_actualFive_showsFiveAboveTarget" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.051"/>
+  <testcase name="showsAboveTargetLabel_whenOverLimit" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.042"/>
+  <testcase name="incrementButton_invokesCallback" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.043"/>
+  <testcase name="spaciousDensity_showsNameCountRemainingAndBothControls" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.048"/>
+  <testcase name="decrementButton_isDisabled_atZero" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.042"/>
+  <testcase name="showsLimitReached_exactlyAtLimit_distinctFromOver" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.042"/>
+  <testcase name="baseline_showsReductionHint_whenSet" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.046"/>
+  <testcase name="rendersName_limitBadge_count_and_remaining" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.053"/>
+  <testcase name="decrementButton_invokesCallback_whenAboveZero" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.055"/>
+  <testcase name="zeroTarget_actualOne_showsOneAboveTarget" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.035"/>
+  <testcase name="compactDensity_showsNameCountRemainingAndBothControls" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.04"/>
+  <testcase name="comfortableDensity_showsNameCountRemainingAndBothControls" classname="com.tabakpp.app.composeapp.ui.components.TrackerCardTest" time="0.04"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

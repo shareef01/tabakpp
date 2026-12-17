@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.composeapp.ui.screens.TrackScreenUndoPillTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:05:15.123Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.102">
+  <properties/>
+  <testcase name="undoPill_sitsBelowTheList_neverOnTopOfIt" classname="com.tabakpp.app.composeapp.ui.screens.TrackScreenUndoPillTest" time="0.1"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,69 @@
+/home/shareef01/Development/Projects/Active/tabakpp/androidApp/build.gradle.kts:87: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+        targetSdk = libs.versions.android.targetSdk.get().toInt()
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "OldTargetApi":
+   When your application or sdk runs on a version of Android that is more
+   recent than your targetSdk specifies that it has been tested with, various
+   compatibility modes kick in. This ensures that your application continues
+   to work, but it may look out of place. For example, if the targetSdk is
+   less than 14, your app may get an option button in the UI.
+
+   To fix this issue, set the targetSdk to the highest available value. Then
+   test your app to make sure everything works correctly. You may want to
+   consult the compatibility notes to see what changes apply to each version
+   you are adding support for:
+   https://developer.android.com/reference/android/os/Build.VERSION_CODES.html
+   as well as follow this guide:
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.
+   html
+
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.html
+
+/home/shareef01/Development/Projects/Active/tabakpp/androidApp/src/debug/res/xml/network_security_config_debug.xml:14: Warning: The Network Security Configuration allows the use of user certificates in the release version of your app [AcceptsUserCertificates]
+            <certificates src="user" />
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "AcceptsUserCertificates":
+   Allowing user certificates could allow eavesdroppers to intercept data sent
+   by your app, which could impact the privacy of your users. Consider nesting
+   your app's trust-anchors inside a <debug-overrides> element to make sure
+   they are only available when android:debuggable is set to true.
+
+   https://goo.gle/AcceptsUserCertificates
+   https://developer.android.com/training/articles/security-config#TrustingDebugCa
+
+/home/shareef01/Development/Projects/Active/tabakpp/androidApp/src/main/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
+
+   Explanation for issues of type "ObsoleteSdkInt":
+   This check flags version checks that are not necessary, because the
+   minSdkVersion (or surrounding known API level) is already at least as high
+   as the version checked for.
+
+   Similarly, it also looks for resources in -vNN folders, such as values-v14
+   where the version qualifier is less than or equal to the minSdkVersion,
+   where the contents should be merged into the best folder.
+
+/home/shareef01/Development/Projects/Active/tabakpp/androidApp/build.gradle.kts:227: Warning: Use version catalog instead [UseTomlInstead]
+    androidTestImplementation("androidx.test:runner:1.7.0")
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/shareef01/Development/Projects/Active/tabakpp/androidApp/build.gradle.kts:228: Warning: Use version catalog instead [UseTomlInstead]
+    androidTestImplementation("androidx.test:rules:1.7.0")
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/shareef01/Development/Projects/Active/tabakpp/androidApp/build.gradle.kts:234: Warning: Use version catalog instead [UseTomlInstead]
+    androidTestImplementation("com.google.firebase:firebase-firestore")
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/shareef01/Development/Projects/Active/tabakpp/androidApp/build.gradle.kts:235: Warning: Use version catalog instead [UseTomlInstead]
+    androidTestImplementation("com.google.firebase:firebase-auth")
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/shareef01/Development/Projects/Active/tabakpp/androidApp/build.gradle.kts:236: Warning: Use version catalog instead [UseTomlInstead]
+    androidTestImplementation("androidx.test.ext:truth:1.7.0")
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseTomlInstead":
+   If your project is using a libs.versions.toml file, you should place all
+   Gradle dependencies in the TOML file. This lint check looks for version
+   declarations outside of the TOML file and suggests moving them (and in the
+   IDE, provides a quickfix to performing the operation automatically).
+
+0 errors, 8 warnings

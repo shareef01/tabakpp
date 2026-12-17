@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.domain.ExportIntegrationTest" tests="27" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:04:48.346Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.208">
+  <properties/>
+  <testcase name="repository-level export returns all data beyond UI limits" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.125"/>
+  <testcase name="no secrets in export" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.003"/>
+  <testcase name="export deterministic ordering - configs" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.003"/>
+  <testcase name="CSV formula neutralization is field-aware" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="CSV uses dot decimals not locale strings" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="manual log and dayDoc same date exported separately with provenance" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="tracking date stays YYYY-MM-DD no timezone shift" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="CSV neutralizes all formula prefixes" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="multiple years sorted ascending in export" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.001"/>
+  <testcase name="export deterministic ordering - days" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="export deterministic ordering - logs" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="CSV escaping for comma in name" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.001"/>
+  <testcase name="deterministic ordering - two runs produce identical output" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="Unicode tracker name preserved in CSV" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="generate sample export artifact for manual inspection" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="large export completes without truncation" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.021"/>
+  <testcase name="CSV empty export produces only header" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="legacy DAY_RESET log flagged as legacy_day_archive" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="JSON retains original text unchanged for formula-like names" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="historical day snapshot uses stamped economics not current config" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="export reads complete data beyond UI limits" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.004"/>
+  <testcase name="CSV header matches exact contract" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.003"/>
+  <testcase name="JSON export has exact contract shape" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="UI query limits are known constants" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.0"/>
+  <testcase name="null economics are blank not zero in CSV" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="logs-only record has null economics" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.002"/>
+  <testcase name="repository pagination boundary around 400 page size" classname="com.tabakpp.app.domain.ExportIntegrationTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
