@@ -127,6 +127,15 @@ documented divergence is preserved.
 
 ## I10 — Daily-document write revision (`rev`) and optimistic counter operations (L-01)
 
+> **Phase 2 revision (authoritative):** released Android v1.0.6/v1.0.7 full-replace days and remove
+> `rev`, so `rev` is not globally monotonic. The acknowledgement contract is now reset-tolerant and
+> bounded: a settled op is acked on `snapshotRev >= committedRev`, dropped on a later snapshot with
+> lower rev, or expires after a 1.5 s grace; an observed regression acks in-flight ops on
+> settlement; versioned ops never use the target heuristic; cache-only snapshots are ignored (web).
+> Malformed previous rev is treated as 0 (repair) in rules. See
+> `../audit-2026-12-17-phase2/02_CONCURRENCY_AND_REVISION_ANALYSIS.md`. The text below describes the
+> Phase 1 intent and remains in force only where consistent with that revision.
+
 - Every count/status/snapshot mutation of `days/{date}` writes a strictly increasing integer
   `rev` (absent on legacy documents = 0). `firestore.rules` accepts an optional positive integer
   `rev`; when a write changes a present value, it must increase (`d.rev > before.rev`). Old clients

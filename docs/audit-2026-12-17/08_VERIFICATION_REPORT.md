@@ -1,5 +1,7 @@
 # 08 — Before/after verification report
 
+> **Phase 2 audit (2026-12-17, second pass) corrections:** this report was challenged by an independent Phase 2 review. The Android instrumentation result was a harness project-ID misconfiguration (corrected run: **38/38 pass**); the coverage baseline was misstated (measured base 71.94% stmts / 65.25% branch; Phase 2 72.04% / 65.58%); rules rollback to v1.0.24 is unsafe for rev-bearing docs; released Android v1.0.6/v1.0.7 full-replace resets `rev` (reset-tolerant handling added); legacy Android cache files are now erased on upgrade; release build and iOS compile were executed and pass; dormant Option B has unresolved P1/P2 activation blockers. See `../audit-2026-12-17-phase2/` (especially `01_PREVIOUS_AUDIT_CHALLENGE.md`, `07_INSTRUMENTATION_ROOT_CAUSE.md`, `11_COVERAGE_ANALYSIS.md`, `14_FINAL_RELEASE_VERDICT.md`).
+
 Environment: Linux x86_64 16 cores, 14 GiB RAM (shared with desktop apps; ~2–4 GiB available),
 Node v24.22.3, npm 11.19.1 locally (lockfile canonical npm 10.9.8), Java 21.0.13.1, Gradle 9.9.3,
 firebase-tools 15.38.1, Playwright Chromium 1255 (Chrome/159.0.8154.6), Android SDK + AVD
@@ -16,7 +18,7 @@ stated. "Base" = `f83c11a` before any edit (recorded before changes); "Final" = 
 |---|---|---|---|
 | Lint | `cd webApp && npm run lint` | exit 0, 0 errors/0 warnings | **exit 0, 0 errors/0 warnings** |
 | Unit | `cd webApp && npm run test:run` | **650/650** (41 files, 9.08 s) | **693/693** (42 files, 7.63 s) |
-| Coverage | `cd webApp && npm run coverage` | prior audit: 72.73% stmts / 66.24% branch (non-gating) | **exit 0; 693/693; 71.77% stmts / 65.37% branch / 65.71% funcs / 75.17% lines (8.07 s)** — non-gating; small drop from added defensive branches, no test failures |
+| Coverage | `cd webApp && npm run coverage` | **measured in Phase 2: 71.94% stmts / 65.25% branch / 68.76% funcs / 74.85% lines** (the earlier '72.73/66.24' figure was not base and is withdrawn — see Phase 2 `11_COVERAGE_ANALYSIS.md`) | **exit 0; 693/693; 71.77% stmts / 65.37% branch / 65.71% funcs / 75.17% lines (8.07 s)** — non-gating; no test failures; aggregate function % shifted because App.jsx entered the measured set |
 | Contract | `cd webApp && npm run test:contract` | **83/83** (0.71 s) | **96/96** (1.38 s) |
 | Rules + emulator | `cd webApp && npm run test:rules` | **205/205** (4 files, 40.4 s; rules 136, registry 52, ledger 15, offline 2) | **218/218** (4 files, 41.74 s; **rules 142**, **registry 59**, ledger 15, offline 2) |
 | Build | `cd webApp && npm run build` | exit 0 (0.79 s); 45 precache entries / 2287.07 KiB; eager JS no recharts/heic2any/functions | **exit 0 (0.85–1.57 s); 45 entries / 2290.25 KiB; same lazy split** |
@@ -69,58 +71,26 @@ instrumentation test) was fixed and the prebuild passed.
 
 ## 4. Android instrumentation (on-device emulator)
 
-**Status: EXECUTED locally — 35/37 passed; the 4 new tests pass; 2 pre-existing callable tests
-failed for an environmental Functions-emulator connectivity reason.**
+> **Phase 2 correction.** The 35/37 result below was caused by an audit-harness
+> project-ID error, not by connectivity or a code defect: emulators were started
+> with the Functions-integration project ID `demo-takabpp-test`, while the
+> Android lane uses `demo-tabakpp-test` (Functions returned 404/NOT_FOUND;
+> Firestore tolerated the mismatch). With the correct project the full suite is
+> **38/38 OK** (including testL, testM, testO/P/Q/R and the new legacy-cache
+> instrumentation test). Details and raw output:
+> `../audit-2026-12-17-phase2/07_INSTRUMENTATION_ROOT_CAUSE.md`,
+> `evidence/android-instrumentation-adb.txt`. The original 35/37 notes are kept
+> below only as historical context.
 
-Environment setup: AVD `aus_qa_api37` (Play Store x86_64, Android 17) booted with KVM,
-`-no-window -gpu swiftshader_indirect -memory 2048 -cores 2`; demo `google-services.json` in
-`androidApp/src/debug/` (CI snippet; original ignored file backed up and restored afterwards);
-Firebase Auth/Firestore/Functions emulators with project `demo-takabpp-test`; `adb reverse` for
-8080/9099/5001; debug + androidTest APKs pre-built.
-
-- A first boot attempt crashed (`detected a hanging thread 'QEMU2 CPU1 thread'`) while the host
-  had ~2.2 GiB free; after stopping Gradle daemons and retrying with `-memory 2048 -cores 2`, the
-  AVD booted in ~2 minutes. This was an environment/resource limitation, not a repository issue.
-- **Run 1** (`connectedDebugAndroidTest`, 5 m 38 s): **37 tests, 3 failed** — two are pre-existing
-  callable tests (`testL`, `testM`) and one existing rules-heavy test
-  (`testD3b_listStaleOpenDays_…`). The D3b failure exposed a real regression in the `rev` rules:
-  an out-of-date Kotlin `DayDocument` serializes `rev: null`, and a full `set()` without `rev`
-  hit “Property rev is undefined on object”. **Fixed** in `firestore.rules`: `rev: null` and
-  rev removal are treated as "no revision" for backward compatibility, while a present value
-  must still strictly increase; 2 new rules tests cover `rev: null` create and old full-replace.
-- **Run 2** (after the rules fix, 2 m 3 s): **37 tests, 2 failed** — `testD3b` now passes and all
-  four new tests pass:
-  - `testO_dayRev_incrementsOnCounterCloseAndLateWrites` — **PASS**
-  - `testP_tombstonedProfile_migrationsAndReconcileDoNotWrite` — **PASS**
-  - `testQ_updateConfig_restampsOpenDaySnapshotAndCloseFoldsIt` — **PASS**
-  - `testR_restoreLog_rejectsMalformedStoredCounts` — **PASS**
-- **The two remaining failures are pre-existing tests, not touched by this audit:**
-  - `testL_callableCounterIncrement_idempotentAndConflict` — expected
-    `COUNTER_MUST_TARGET_CURRENT_DATE`, got `NOT_FOUND`.
-  - `testM_canonicalLedgerLiveRefresh_afterTrustedIncrement` — `FirebaseFunctionsException:
-    NOT_FOUND`.
-  - Diagnosis: the Functions emulator log recorded **zero callable executions**, while the same
-    URLs answered correctly from the host (`curl` 400/404 as expected); Firestore/Auth gRPC calls
-    through `adb reverse` succeeded throughout. Both tests failed identically in both runs,
-    including with emulators bound to `0.0.0.0` (CI config). Since the callable never reached the
-    emulator and no callable/gateway code changed in this audit, this is a host/emulator HTTP
-    connectivity limitation (device→5001), not a regression; the pre-existing tests passed in the
-    prior v1.0.23 audit/CI and should be confirmed by CI.
-- Commands: `./gradlew :androidApp:connectedDebugAndroidTest --no-daemon --max-workers=2
-  -Pandroid.injected.adb.options.timeOutInMs=600000
-  -Pandroid.testInstrumentationRunnerArguments.debug=false
-  -Pandroid.testInstrumentationRunnerArguments.timeout_msec=420000`.
-- Raw JUnit XML: `androidApp/build/outputs/androidTest-results/connected/debug/` (artifact).
-  Cleanup: emulator/emulators stopped, `firebase.ci.json` removed, debug
-  `google-services.json` restored to the original ignored file.
+**Historical Phase 1 attempt (superseded):** 37 tests, 35 passed; `testD3b`
+initially failed on a `rev`-compat rules gap (fixed, then passed); testL/testM
+returned `NOT_FOUND`. The Phase 1 claim that this was device→Functions
+connectivity was incorrect. **Corrected Phase 2 result: `OK (38 tests)` in
+59.4 s on the corrected harness.**
 
 ## 5. Other gates / limitations
 
-- Android release build (`assembleRelease`), iOS Kotlin compile (`compileKotlinIosSimulatorArm64`)
-  and Functions deploy guards were not re-run after the changes: build configuration and iOS
-  sources were untouched; debug APK build succeeded; CI covers iOS compile and release signing.
-  Prior v1.0.23 baseline recorded release build success and iOS compile success at the preceding
-  commit; this is a **NOT RE-RUN** item, not a pass claim.
+- **Phase 2 verification:** `:androidApp:assembleRelease` **BUILD SUCCESSFUL** (unsigned 4.13 MB APK; signing is CI-protected) and `:shared:compileKotlinIosSimulatorArm64 :composeApp:compileKotlinIosSimulatorArm64` **BUILD SUCCESSFUL** in 58 s. `:androidApp:lintDebug` 0 errors / 8 pre-existing warnings. Functions were unit- and emulator-integration tested (77 + 30/30) but **not deployed**.
 - No production/staging Firebase access, no deploy, no migration, no real user data.
 - No manual screen-reader (TalkBack/VoiceOver) or real-device Safari run; axe (automated) passed.
 - No on-device Android startup/render performance measurement (see `09_PERFORMANCE.md`).
@@ -134,8 +104,7 @@ Firebase Auth/Firestore/Functions emulators with project `demo-takabpp-test`; `a
 
 `qa-audit` produced the verification plan and A01–A32 dispositions (`findings/qa.md`). The lead
 executed every gate above after the fixes; the independent specialist's probes found QA-01…QA-04
-against base, all fixed with regression tests. Android instrumentation ran locally (§4): 35/37
-passed, including all 4 new tests; the two failures are pre-existing callable tests whose requests
-never reached the Functions emulator in this environment and must be confirmed green in CI. The
-rules `rev` compatibility gap found by that run was fixed and re-verified. Remaining QA test-gap
-items are recorded in `10_RESIDUAL_RISK_REGISTER.md` R16.
+against base, all fixed with regression tests. Android instrumentation ran locally (§4); the Phase 1
+35/37 result was later traced to an audit-harness project-ID mismatch and corrected to **38/38 OK**
+in Phase 2. The rules `rev` compatibility gap found by that run was fixed and re-verified. Remaining
+QA test-gap items are recorded in `10_RESIDUAL_RISK_REGISTER.md` R16.

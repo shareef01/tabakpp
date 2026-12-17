@@ -48,16 +48,23 @@ change to `/users/{uid}` rules except the day `rev` allowlist/validation.
 3. Optional: redeploy the parked Functions with the DOM-06/rounding changes only if/when Option B
    is activated (requires Blaze; explicitly not done by this audit).
 
-**Rollback:** revert clients first (they stop writing/expecting `rev`), then rules. Rolling back
-rules while new clients are live would deny rev-bearing day writes (they would fall back to
-UI error, no data corruption); avoid that order. No data rollback is needed because no existing
-document is rewritten.
+**Rollback (corrected by Phase 2 — see `../audit-2026-12-17-phase2/03_MIXED_VERSION_COMPATIBILITY.md`,
+`12_RELEASE_AND_ROLLBACK_PLAN.md`):** do **not** restore v1.0.24 rules while rev-bearing documents
+exist. Old rules reject *field-level* updates on any rev-bearing day (including legacy v1.0.8+ and
+current clients); only old v1.0.6/v1.0.7 full-replace succeeds (and strips `rev`). Recommended
+rollback is forward-only: roll back clients/web and keep the rev-aware rules (a strict superset for
+old clients). If the schema must be reversed, first stop new `rev` writes (web rollback + a no-rev
+Android build/adoption), then scrub `rev` from every `days` document under the rev-aware rules
+(`deleteField` is allowed; emulator-tested), verify zero `rev` documents, and only then deploy old
+rules. No data rollback is needed because no existing document is rewritten by rollout.
 
 ## 3. Mixed-version compatibility matrix
 
 | Writer → reader | Old web | Old Android | New web | New Android |
 |---|---|---|---|---|
-| Old client updates a rev-bearing day | allowed (rev unchanged) | allowed | allowed; `rev` stays, overlay only acks when a newer snapshot arrives | same |
+| Old v1.0.8+ updates a rev-bearing day (updated rules) | allowed (rev unchanged) | allowed | allowed; `rev` stays, overlay acks/reset-handles | same |
+| Old v1.0.6/v1.0.7 Android full-replaces a rev-bearing day (updated rules) | `rev` removed; current clients reset-handle | same | same | same |
+| Any field-level update on a rev-bearing day **under old v1.0.24 rules** | **denied** | **denied** | **denied** | **denied** |
 | New client updates a legacy rev-less day | n/a | n/a | sets `rev=1` | sets `rev=1` |
 | Old client creates a day after lease/migration | allowed (old shape) | allowed | readable, `rev` treated as 0 | readable, `rev` null |
 | Old client on closed day | frozen rules still apply | frozen rules still apply | rules allow rev bump on count correction | same |

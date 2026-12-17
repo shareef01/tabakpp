@@ -1,4 +1,6 @@
 # Lead findings (base `f83c11a`, audit/2026-12-17)
+> **Phase 2 note:** this file is the contemporaneous Phase 1 pre-fix evidence and is retained as historical record. Phase 2 corrected two claims: released Android v1.0.6/v1.0.7 full-replace days and reset `rev` (original L-01 assumption was incomplete; reset-tolerant bounded ack added), and testL/testM were a harness project-ID mismatch (38/38 pass). See `../audit-2026-12-17-phase2/`.
+
 
 These two findings were reproduced directly by the lead before specialist reports arrived.
 

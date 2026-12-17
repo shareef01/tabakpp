@@ -1,7 +1,9 @@
 # tabak++ — engineering, security and product audit, 2026-12-17 (v1.0.24 → audit branch)
 
 Base: `main` @ `f83c11a26c2aa2212b8588f1ba9993e6d7b2d3a6` (merge of PR #209, release `v1.0.24`).
-Audit branch: `audit/2026-12-17` (local only). **Nothing was pushed, tagged, released, deployed or
+Audit branch: `audit/2026-12-17` (local only). Phase 2 corrections are marked and detailed in `../audit-2026-12-17-phase2/`.
+> **Phase 2 audit (2026-12-17, second pass) corrections:** this report was challenged by an independent Phase 2 review. The Android instrumentation result was a harness project-ID misconfiguration (corrected run: **38/38 pass**); the coverage baseline was misstated (measured base 71.94% stmts / 65.25% branch; Phase 2 72.04% / 65.58%); rules rollback to v1.0.24 is unsafe for rev-bearing docs; released Android v1.0.6/v1.0.7 full-replace resets `rev` (reset-tolerant handling added); legacy Android cache files are now erased on upgrade; release build and iOS compile were executed and pass; dormant Option B has unresolved P1/P2 activation blockers. See `../audit-2026-12-17-phase2/` (especially `01_PREVIOUS_AUDIT_CHALLENGE.md`, `07_INSTRUMENTATION_ROOT_CAUSE.md`, `11_COVERAGE_ANALYSIS.md`, `14_FINAL_RELEASE_VERDICT.md`).
+ **Nothing was pushed, tagged, released, deployed or
 migrated.** Production was not touched; no paid services or App Check were enabled.
 Previous audits: [2026-12-08](../audit-2026-12-08/README.md),
 [2026-11-25](../audit-2026-11-25.md), [2026-11-12 master](../audit-2026-11-12/TABAKPP_MASTER_AUDIT.md),
@@ -140,7 +142,7 @@ Full commands, counts and timings: `08_VERIFICATION_REPORT.md`.
 | Gate | Result |
 |---|---|
 | Web lint / unit / contract / build | **PASS** — lint 0/0; 693/693 tests; 96/96 fixtures; build OK |
-| Web coverage | **PASS** (exit 0; 71.77% stmts / 65.37% branch, non-gating; no tests failed) |
+| Web coverage | **PASS** (exit 0; 71.77% stmts / 65.37% branch, non-gating; no tests failed). Phase 2 corrected baseline: base 71.94/65.25, Phase 2 72.04/65.58 |
 | Rules + Firestore emulator | **PASS** — 218/218 (rules 142, registry emulator 59, ledger 15, offline 2) |
 | PWA regression | **PASS** — 27 scenarios, Chromium 159, 0 worker/console errors (no env var needed) |
 | Accessibility (axe) | **PASS** — 0 violations, 16 view/viewport combos, 10 accents, 200% reflow |
@@ -148,9 +150,9 @@ Full commands, counts and timings: `08_VERIFICATION_REPORT.md`.
 | Kotlin/Android JVM | **PASS** — shared host 244/244, compose host 86/86, androidApp 2/2, lint 0 errors/8 warnings |
 | Production dependency audit | **PASS** — 0 vulnerabilities (was 1 moderate); functions 0 high/critical (7 moderate transitive, upstream) |
 | CI helper self-tests / action pins / lockfile | **PASS** — all script self-tests, pin validation, lockfile validator |
-| Android instrumentation | **EXECUTED locally — 35/37**; all 4 new tests pass; `testD3b` failed on a `rev`-compat rules gap then passed after fix; 2 pre-existing callable tests (`testL`/`testM`) got `NOT_FOUND` with zero Functions-emulator executions (device→5001 connectivity; pre-existing, unchanged code) — must be confirmed green in CI |
+| Android instrumentation | **Corrected in Phase 2 — 38/38 OK**: the Phase 1 35/37 and `NOT_FOUND` were an audit-harness project-ID mismatch (`demo-takabpp-test` vs `demo-tabakpp-test`), not connectivity; testD3b rev-compat fix verified; raw output in Phase 2 evidence |
 | Functions emulator integration | **PASS** (recorded above) |
-| Android release build / iOS compile | Not re-run this pass (unchanged build config; baseline `assembleDebug/Release` and CI iOS compile passed at v1.0.24; `assembleDebug` was re-run for instrumentation APK prebuild and succeeded) |
+| Android release build / iOS compile | **Phase 2: verified** — `:androidApp:assembleRelease` BUILD SUCCESSFUL (unsigned 4.13 MB); iOS klib compile BUILD SUCCESSFUL in 58 s; lint 0 errors/8 warnings |
 
 ## 8. Deliverables and further reading
 
@@ -181,10 +183,11 @@ untouched).
 
 ## 10. Verdict
 
-**PASS with documented residual risk**: baseline + new regression suites pass; all confirmed P1/P2
-defects are fixed and independently reviewable; P3 items are fixed or explicitly deferred; the
-Android on-device instrumentation ran 35/37 locally (4/4 new tests pass; two pre-existing callable
-tests failed for a device→Functions-emulator connectivity reason with zero emulator executions and
-must be confirmed in CI). Passing tests do not make this repository "secure" or
-"production-ready": the Spark owner-self-forgery residual, missing App Check, permanent tombstone,
-no durable offline outbox, and the deferred P3 parity items remain and are documented.
+**PASS with documented residual risk**: baseline + new regression suites pass; all confirmed active-path
+P1/P2 defects are fixed and independently reviewable; P3 items are fixed or explicitly deferred.
+Phase 2 corrected the instrumentation result to **38/38 OK**, found and fixed a released-client
+`rev` reset defect and a malformed-rev rules error, added Android legacy-cache erasure, and
+documented dormant Option B activation blockers (P1/P2) plus the unsafe old-rules rollback. Passing
+tests do not make this repository "secure" or "production-ready": the Spark owner-self-forgery
+residual, missing App Check, permanent tombstone, no durable offline outbox, dormant Option B
+defects, and deferred P3 items remain and are documented.

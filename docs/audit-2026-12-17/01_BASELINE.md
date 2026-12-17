@@ -1,4 +1,7 @@
-# 01 — Baseline evidence (2026-12-17, before any change)
+# 01 — Baseline
+
+> **Phase 2 note:** base `f83c11a` coverage measured directly in Phase 2 is **71.94% stmts / 65.25% branch / 68.76% funcs / 74.85% lines** (650 tests); the Phase 1 '72.73/66.24' baseline figure was inaccurate. See `../audit-2026-12-17-phase2/11_COVERAGE_ANALYSIS.md`.
+ evidence (2026-12-17, before any change)
 
 ## Repository state
 
