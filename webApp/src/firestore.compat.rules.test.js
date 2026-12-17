@@ -207,13 +207,37 @@ describe('updated rules', () => {
   });
 
   it('malformed historical rev is repairable by a current client (no rules evaluation error)', async () => {
-    for (const bad of ['not-a-number', 1.5, 0, -7, { n: 1 }, null]) {
+    // IR-03: numeric strings, booleans, fractions, <= 0, composites, null and
+    // values above the 1e9 ceiling are all invalid -> treated as 0 -> repair 1.
+    for (const bad of ['not-a-number', '10', 1.5, 0, -7, true, { n: 1 }, null, 1000000001]) {
       const date = '2026-06-01';
       await seed(newEnv, date, { ...dayNoRev(date), rev: bad });
       const db = newEnv.authenticatedContext('alice').firestore();
       await assertSucceeds(updateDoc(doc(db, `users/alice/days/${date}`), { counts: { cig: 5 }, rev: 1 }));
       expect((await readDay(newEnv, date)).rev).toBe(1);
     }
+  });
+
+  it('IR-03: exactly the ceiling wraps to 1; other decreases from the ceiling are rejected', async () => {
+    const db = await seed(newEnv, DATE, dayRev(DATE, 4, 1000000000));
+    // Legacy field update preserving the ceiling rev stays allowed.
+    await assertSucceeds(updateDoc(doc(db, `users/alice/days/${DATE}`), {
+      counts: { cig: 5 }, aggregateCredit: credit(5), updatedAt: serverTimestamp(),
+    }));
+    // Any decrease other than the controlled wrap to 1 is rejected.
+    await assertFails(updateDoc(doc(db, `users/alice/days/${DATE}`), { counts: { cig: 5 }, rev: 2 }));
+    await assertFails(updateDoc(doc(db, `users/alice/days/${DATE}`), { counts: { cig: 5 }, rev: 999999999 }));
+    // The single controlled wrap at the ceiling starts a new epoch.
+    await assertSucceeds(updateDoc(doc(db, `users/alice/days/${DATE}`), { counts: { cig: 5 }, rev: 1 }));
+    expect((await readDay(newEnv, DATE)).rev).toBe(1);
+    await assertSucceeds(updateDoc(doc(db, `users/alice/days/${DATE}`), { counts: { cig: 6 }, rev: 2 }));
+    expect((await readDay(newEnv, DATE)).rev).toBe(2);
+  });
+
+  it('IR-03: a historical rev above the ceiling is repairable to 1', async () => {
+    const db = await seed(newEnv, DATE, dayRev(DATE, 4, 1000000001));
+    await assertSucceeds(updateDoc(doc(db, `users/alice/days/${DATE}`), { counts: { cig: 5 }, rev: 1 }));
+    expect((await readDay(newEnv, DATE)).rev).toBe(1);
   });
 
   it('a legacy field update on a malformed-rev document leaves rev untouched and is allowed', async () => {

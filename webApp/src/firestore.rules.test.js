@@ -732,6 +732,16 @@ describe('day write revision (rev) — L-01 optimistic-operation ordering', () =
     await assertFails(updateDoc(doc(db, 'users/alice/days/2026-07-20'), { counts: { cig: 6 }, rev: 'x' }));
   });
 
+  it('IR-03: allows the single wrap at the 1e9 ceiling and rejects other resets', async () => {
+    const db = await seedAlice();
+    await setDoc(doc(db, 'users/alice/days/2026-07-26'), { ...day, date: '2026-07-26', rev: 1000000000 });
+    // Only the controlled wrap to 1 is accepted from the ceiling.
+    await assertFails(updateDoc(doc(db, 'users/alice/days/2026-07-26'), { counts: { cig: 5 }, rev: 2 }));
+    await assertSucceeds(updateDoc(doc(db, 'users/alice/days/2026-07-26'), { counts: { cig: 5 }, rev: 1 }));
+    expect((await getDoc(doc(db, 'users/alice/days/2026-07-26'))).data().rev).toBe(1);
+    await assertSucceeds(updateDoc(doc(db, 'users/alice/days/2026-07-26'), { counts: { cig: 6 }, rev: 2 }));
+  });
+
   it('lets an out-of-date client update a rev-bearing day without touching rev (compat)', async () => {
     const db = await seedAlice();
     await setDoc(doc(db, 'users/alice/days/2026-07-20'), { ...day, rev: 5 });

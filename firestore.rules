@@ -629,19 +629,28 @@ service cloud.firestore {
         // Write revision (client-side optimistic-operation acknowledgement).
         // Clients bump it on count-mutating day writes; a client that does not
         // know the field (older APK/PWA) updates other fields and leaves it
-        // untouched, which is allowed. When changed it must increase: the
-        // value is a per-document version, never a free-form field.
+        // untouched, which is allowed. When changed it must be a valid whole
+        // number in [1, 1e9] and either:
+        //  - increase over a valid previous value,
+        //  - repair an invalid/missing previous value (treated as 0), or
+        //  - wrap exactly at the ceiling: before == 1e9 -> 1 (new epoch;
+        //    clients normalise out-of-range/fractional/string/boolean values
+        //    to 0 and reset to 1, never to >1e9). Reset-tolerant ack handles
+        //    the lower snapshot revision.
         && (!changed.hasAny(['rev'])
           // Removing rev (old client full-replace) or writing null is treated
-          // as "no revision" for compatibility; a present value must increase.
+          // as "no revision" for compatibility.
           || !('rev' in d) || d.rev == null
           || (isWholeNumber(d.rev) && d.rev >= 1 && d.rev <= 1000000000
-            // Missing, null or malformed historical rev is treated as 0 so a
-            // current client can repair the document; comparing an int to a
-            // string/object would otherwise be a rules evaluation error and
+            // Missing, null or invalid historical rev (including > 1e9, which
+            // no compliant client ever writes) is treated as 0 so a current
+            // client can repair the document; comparing an int to a string/
+            // object would otherwise be a rules evaluation error and
             // permanently block that day's updates.
-            && (!('rev' in before) || !isWholeNumber(before.rev) || before.rev < 1
-              || d.rev > before.rev)))
+            && (!('rev' in before) || !isWholeNumber(before.rev) || before.rev < 1 || before.rev > 1000000000
+              || d.rev > before.rev
+              // One controlled wrap at the ceiling (new revision epoch).
+              || (before.rev == 1000000000 && d.rev == 1))))
         && (!changed.hasAny(['counts']) || validCounterCountDelta(d, before) || validDayCountMap(d.counts))
         // Once a day is closed, its existing config stamps are frozen —
         // enforced by rules (item 2), not just a client convention.
