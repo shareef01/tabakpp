@@ -1,3 +1,4 @@
-# Working tree state at package time (after the metadata commit):
+# Working tree state after the final metadata commit:
 # `git status --short` prints nothing (clean). Verified after commit.
-# Raw evidence is committed for Phase 4; prior-phase evidence/diffs are ignored.
+# Corrected candidate content commit: f984c89; final HEAD = metadata commit (see final report / git log -1).
+# Raw evidence is committed for Phase 4; prior-phase evidence/diffs are ignored in git.
