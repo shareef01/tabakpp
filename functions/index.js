@@ -21,7 +21,7 @@ import {
 } from './financial.js';
 import {
   MAX_COUNT, MAX_DAY_TRACKERS, consumeRateLimit, counterGraceTrackingDate, requireCounterDate, requireId,
-  requireRecentLogin, requireTrackingDate, resolveCurrentTrackingDate, resolveUserTrackingDate, isValidIanaTimeZone,
+  requireRecentLogin, requireTrackingDate, requireBackfillDate, resolveCurrentTrackingDate, resolveUserTrackingDate, isValidIanaTimeZone,
   sanitizeCounts, sanitizeHistoricalCounts,
 } from './validation.js';
 
@@ -191,6 +191,11 @@ export const executeFinancialOperation = onCall(async (request) => {
     // finished consumption to fold.
     if ((type === 'DAY_CLOSE' || type === 'ZERO_COUNT_DAY_CLOSE') && date > currentTrackingDate) {
       throw new HttpsError('failed-precondition', 'DAY_CLOSE_FUTURE_DATE');
+    }
+    // A manual entry may backfill today or earlier in the USER's tracking day,
+    // never a future day (the UTC+14 bound alone is too loose — DOM-06).
+    if (type === 'MANUAL_CREATE') {
+      requireBackfillDate(date, currentTrackingDate);
     }
 
     const { daySnap, day, logs, ledger, configs, ledgerSnap } = await readDateState(t, userRef, date);

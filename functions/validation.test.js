@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  isCalendarDate, requireTrackingDate, requireId, sanitizeCounts, sanitizeHistoricalCounts, resolveDayStartHour,
+  isCalendarDate, requireTrackingDate, requireBackfillDate, requireId, sanitizeCounts, sanitizeHistoricalCounts, resolveDayStartHour,
   requireRecentLogin, resolveCurrentTrackingDate,
   isValidIanaTimeZone, getZonedDateTimeParts, computeTrackingDateForZone, resolveUserTrackingDate,
   requireCounterDate, COUNTER_GRACE_MS, counterGraceTrackingDate, consumeRateLimit, RATE_LIMITS,
@@ -30,6 +30,15 @@ test('requireTrackingDate allows "today" in any timezone but not later', () => {
   assert.equal(requireTrackingDate('2026-10-12', now), '2026-10-12');
   assert.equal(code(() => requireTrackingDate('2026-10-13', now)), 'FUTURE_DATE');
   assert.equal(code(() => requireTrackingDate('../x', now)), 'INVALID_DATE');
+});
+
+test('requireBackfillDate rejects manual entries after the user tracking day (DOM-06)', () => {
+  // New York user at 2026-12-17T10:00Z: their tracking day (dayStart 6) is 2026-12-16.
+  // The UTC+14 bound would have admitted 2026-12-18; the user-relative bound does not.
+  assert.equal(requireBackfillDate('2026-12-16', '2026-12-16'), '2026-12-16');
+  assert.equal(requireBackfillDate('2026-12-15', '2026-12-16'), '2026-12-15');
+  assert.equal(code(() => requireBackfillDate('2026-12-17', '2026-12-16')), 'FUTURE_DATE');
+  assert.equal(code(() => requireBackfillDate('2026-12-18', '2026-12-16')), 'FUTURE_DATE');
 });
 
 test('requireId rejects path separators and oversize ids', () => {
