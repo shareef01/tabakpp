@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { RegistryService, USER_SUBCOLLECTIONS } from './registryService';
+import { RegistryService, USER_SUBCOLLECTIONS, dayRev, nextDayRev, MAX_DAY_REV } from './registryService';
 import { SmokingCalculator } from '../utils/smokingCalculator';
 
 // In-memory Firestore fake. Only firebase/firestore is mocked; the real
@@ -1425,5 +1425,34 @@ describe('F-05 — financial rounding consistency across all LEGACY write paths'
     expect(userDoc().lifetimeAggregates.wasted).toBe(0.3);
     expect(userDoc().lifetimeAggregates.baselineSaved).toBe(0.3);
     expect(userDoc().lifetimeAggregates.smokingUnits).toBe(9);
+  });
+});
+
+
+describe('IR-03 — day revision normalization and ceiling', () => {
+  it('dayRev accepts only actual finite integers in [1, 1e9]', () => {
+    expect(dayRev({ rev: 1 })).toBe(1);
+    expect(dayRev({ rev: 5 })).toBe(5);
+    expect(dayRev({ rev: 1_000_000_000 })).toBe(1_000_000_000);
+    expect(dayRev({ rev: 10.0 })).toBe(10);
+    // Everything else is "no revision" (0) — never coerced.
+    for (const bad of [undefined, null, 0, -1, -7, 1.5, '10', '1e2', true, false, NaN, Infinity, {}, [], 1_000_000_001, 2_147_483_647, Number.MAX_SAFE_INTEGER]) {
+      expect(dayRev({ rev: bad }), `rev=${String(bad)}`).toBe(0);
+    }
+    expect(dayRev(null)).toBe(0);
+    expect(dayRev(undefined)).toBe(0);
+    expect(dayRev({})).toBe(0);
+  });
+
+  it('nextDayRev increments, normalizes invalid to 1 and wraps only at the ceiling', () => {
+    expect(nextDayRev({ rev: 1 })).toBe(2);
+    expect(nextDayRev({ rev: 999_999_999 })).toBe(1_000_000_000);
+    // Controlled wrap at exactly 1e9 (rules allow before==1e9 -> 1 only).
+    expect(nextDayRev({ rev: 1_000_000_000 })).toBe(1);
+    expect(MAX_DAY_REV).toBe(1_000_000_000);
+    // Missing/malformed/out-of-range repair to 1.
+    for (const bad of [undefined, null, 0, -7, 1.5, '10', true, { n: 1 }, 1_000_000_001, Number.MAX_SAFE_INTEGER]) {
+      expect(nextDayRev({ rev: bad }), `rev=${String(bad)}`).toBe(1);
+    }
   });
 });

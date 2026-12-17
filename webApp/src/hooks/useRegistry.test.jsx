@@ -1294,7 +1294,10 @@ describe('Phase 2 — revision resets from legacy full-replace clients (v1.0.6/v
     expect(result.current.metrics.activeCounts.cig).toBe(6);
   });
 
-  it('out-of-order promise completion after a coalesced snapshot converges to the server count', async () => {
+  it('reverse-order promise completion after a coalesced snapshot: intermediate counts, convergence and ledger cleanup', async () => {
+    // IR-04: genuinely release releases[1] (rev 5) BEFORE releases[0] (rev 4)
+    // after a coalesced snapshot; assert intermediate UI counts, final
+    // convergence and that the pending-op ledger is actually empty.
     const releases = [];
     RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { releases.push(r); }));
     const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 3 }) });
@@ -1306,15 +1309,115 @@ describe('Phase 2 — revision resets from legacy full-replace clients (v1.0.6/v
     });
     expect(result.current.metrics.activeCounts.cig).toBe(7);
     // Coalesced server snapshot arrives before either promise resolves.
+    // rev5 already contains both writes: op2 (target 7) is acknowledged; op1
+    // is retargeted to 8 and remains pending -> overcount transient 8.
     act(() => cap.dayCb.current(dayData({ cig: 7 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(8);
+
+    // Reverse completion: the LATER op's promise resolves first.
+    await act(async () => {
+      releases[1]({ rev: 5, counts: { cig: 7 } });
+      await p2;
+    });
+    // op2 was already acknowledged; op1 is still unresolved -> overlay 8.
+    expect(result.current.metrics.activeCounts.cig).toBe(8);
+
     await act(async () => {
       releases[0]({ rev: 4, counts: { cig: 6 } });
-      releases[1]({ rev: 5, counts: { cig: 7 } });
-      await Promise.all([p1, p2]);
+      await p1;
     });
-    // Transiently the unresolved ops may still be in the ledger; once both
-    // promises settle their revs are <= the observed snapshot and they drop.
+    // Both resolved: rev5 >= both committed revs (5 and 4) -> op1 drops.
     expect(result.current.metrics.activeCounts.cig).toBe(7);
+
+    // Pending ledger cleanup: a further server snapshot at the same rev/count
+    // must not add any residual op delta (would be 8 or 9 if a leak remained).
+    act(() => cap.dayCb.current(dayData({ cig: 7 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+
+    // A follow-up decrement starts from the converged count and stays correct.
+    RegistryService.adjustCounter.mockResolvedValueOnce({ rev: 6, counts: { cig: 6 } });
+    await act(async () => { await result.current.decrement('cig'); });
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 6 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+  });
+
+  it('follow-up decrement during an overcount transient converges without corruption', async () => {
+    // Overcount transient: coalesced snapshot rev5/count7 acked op2 and
+    // retargeted op1 to 8, so UI shows 8 while the server is at 7 and op1 is
+    // still unresolved. A decrement pressed now must not corrupt final state.
+    const releases = [];
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { releases.push(r); }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 3 }) });
+    let p1;
+    let p2;
+    act(() => {
+      p1 = result.current.increment('cig');
+      p2 = result.current.increment('cig');
+    });
+    act(() => cap.dayCb.current(dayData({ cig: 7 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(8); // overcount transient
+
+    let p3;
+    act(() => { p3 = result.current.decrement('cig'); });
+    // Server baseline 7 + pending op1 (+1) + op3 (-1) = 7.
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+    expect(RegistryService.adjustCounter).toHaveBeenLastCalledWith(
+      'u1', 'cig', -1, TODAY, 0.5, expect.any(String),
+    );
+
+    // Resolve later op first, then earlier op; then the decrement.
+    await act(async () => {
+      releases[1]({ rev: 5, counts: { cig: 7 } });
+      await p2;
+    });
+    await act(async () => {
+      releases[0]({ rev: 4, counts: { cig: 6 } });
+      await p1;
+    });
+    // op1 acknowledged (rev5 >= 4); server baseline 7 + pending op3 (-1) = 6.
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    await act(async () => {
+      releases[2]({ rev: 6, counts: { cig: 6 } });
+      await p3;
+    });
+    // op3's rev6 is not yet observed: still overlay 6 (7 - 1).
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    // Authoritative snapshot rev6/count6 acknowledges op3.
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 6 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    // No residual pending delta on a later remote change.
+    act(() => cap.dayCb.current(dayData({ cig: 7 }, { rev: 7 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+  });
+
+  it('follow-up decrement during an undercount transient converges to the true server count', async () => {
+    // Undercount transient: op1 commits rev4/count6, then a stale server
+    // snapshot rev3/count5 arrives after settlement -> the settled op is
+    // dropped and the UI shows 5 while the server is actually at 6. A
+    // decrement pressed now must converge, not corrupt.
+    let release;
+    RegistryService.adjustCounter.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 3 }) });
+    let p1;
+    act(() => { p1 = result.current.increment('cig'); });
+    await act(async () => {
+      release({ rev: 4, counts: { cig: 6 } });
+      await p1;
+    });
+    // Stale snapshot with lower rev after settlement -> op1 dropped, undercount 5.
+    act(() => cap.dayCb.current(dayData({ cig: 5 }, { rev: 3 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+
+    // Attempted decrement while undercounting: baseline 5 -> optimistic 4;
+    // the real transaction reads server 6 and commits rev5/count5.
+    RegistryService.adjustCounter.mockResolvedValueOnce({ rev: 5, counts: { cig: 5 } });
+    await act(async () => { await result.current.decrement('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(4); // optimistic decrement
+    // Server confirmation rev5/count5 acknowledges op2 and converges.
+    act(() => cap.dayCb.current(dayData({ cig: 5 }, { rev: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 6 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
   });
 
   it('a cache-only stale snapshot does not acknowledge/drop a settled versioned op', async () => {
@@ -1333,6 +1436,89 @@ describe('Phase 2 — revision resets from legacy full-replace clients (v1.0.6/v
     // Server confirmation now acks it.
     act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 11 })));
     expect(result.current.metrics.activeCounts.cig).toBe(6);
+  });
+});
+
+describe('IR-01 — server-confirmed snapshot metadata contract', () => {
+  it('ignores a local pending snapshot and acks only on the metadata-only server confirmation', async () => {
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+
+    let pending;
+    act(() => { pending = result.current.increment('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    await act(async () => {
+      release({ rev: 11, counts: { cig: 6 } });
+      await pending;
+    });
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+
+    // Real SDK emits this local pending snapshot (fromCache:false,
+    // hasPendingWrites:true). It must not replace the server baseline or ack.
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 11 }), { fromCache: false, hasPendingWrites: true }));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    // Even a wildly different pending count is ignored (no baseline corruption).
+    act(() => cap.dayCb.current(dayData({ cig: 99 }, { rev: 12 }), { fromCache: false, hasPendingWrites: true }));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+
+    // Metadata-only server confirmation: same data as pending (rev11/count6)
+    // but hasPendingWrites:false. This is the only event that acks the op.
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 11 }), { fromCache: false, hasPendingWrites: false }));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    // Op acknowledged: a later server snapshot is not double-counted.
+    act(() => cap.dayCb.current(dayData({ cig: 7 }, { rev: 12 }), { fromCache: false, hasPendingWrites: false }));
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+  });
+
+  it('ignores cache snapshots for baseline and ordering; reconnect server snapshot converges', async () => {
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+    let pending;
+    act(() => { pending = result.current.increment('cig'); });
+    await act(async () => {
+      release({ rev: 11, counts: { cig: 6 } });
+      await pending;
+    });
+    // Reconnect cached snapshots (fromCache:true), including stale/absurd ones.
+    act(() => cap.dayCb.current(dayData({ cig: 5 }, { rev: 10 }), { fromCache: true, hasPendingWrites: false }));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    act(() => cap.dayCb.current(dayData({ cig: 99 }, { rev: 0 }), { fromCache: true, hasPendingWrites: false }));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    // A cache snapshot with hasPendingWrites:true is also not server truth.
+    act(() => cap.dayCb.current(dayData({ cig: 99 }, { rev: 12 }), { fromCache: true, hasPendingWrites: true }));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    // Server-confirmed snapshot arrives after reconnect and acks.
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 11 }), { fromCache: false, hasPendingWrites: false }));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    act(() => cap.dayCb.current(dayData({ cig: 7 }, { rev: 12 }), { fromCache: false, hasPendingWrites: false }));
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+  });
+
+  it('delayed confirmation beyond grace: expiry is bounded overlay fallback, later snapshot is authoritative', async () => {
+    vi.useFakeTimers();
+    try {
+      let release;
+      RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+      const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+      let pending;
+      act(() => { pending = result.current.increment('cig'); });
+      await act(async () => {
+        release({ rev: 11, counts: { cig: 6 } });
+        await pending;
+      });
+      // Confirmation delayed past the 1.5s grace: timer only stops the overlay
+      // contribution; it does not claim fresh server state. Until the real
+      // snapshot arrives the UI legitimately falls back to the last server
+      // snapshot (5), then the delayed rev11 snapshot restores 6.
+      await act(async () => { vi.advanceTimersByTime(1600); });
+      expect(result.current.metrics.activeCounts.cig).toBe(5);
+      act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 11 }), { fromCache: false, hasPendingWrites: false }));
+      expect(result.current.metrics.activeCounts.cig).toBe(6);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

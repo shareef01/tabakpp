@@ -134,7 +134,7 @@ const withDocId = (d) => ({ ...d.data(), id: d.id });
 const timestampMillis = (value) => value?.toMillis?.() ?? ((value?.seconds ?? 0) * 1000 + (value?.nanoseconds ?? 0) / 1000000);
 
 /**
- * Monotonic write revision of a `days/{date}` document (0 when absent).
+ * Monotonic write revision of a `days/{date}` document (0 when absent/invalid).
  *
  * Every count-mutating day write bumps it (`nextDayRev`) and returns the new
  * value to the caller. The optimistic-operation ledger uses it to decide
@@ -144,12 +144,26 @@ const timestampMillis = (value) => value?.toMillis?.() ?? ((value?.seconds ?? 0)
  * so strictly increasing `rev` values are a true version order. Old clients
  * never send the field and update other fields in place, so it stays untouched
  * on their writes and remains backward compatible.
+ *
+ * IR-03 contract (mirrored by Kotlin `normalizeDayRevValue`/`nextDayRev` and
+ * `firestore.rules`):
+ *  - A revision is valid ONLY as a finite integer number in [1, 1e9]. Missing,
+ *    null, strings (including numeric strings), booleans, fractions, <= 0 and
+ *    values above the ceiling are all invalid and normalise to 0 ("no rev").
+ *  - The next revision is `rev + 1` (1 when normalised to 0); at exactly the
+ *    ceiling 1_000_000_000 it wraps to 1, starting a new revision epoch. Rules
+ *    permit only that one wrap; the reset-tolerant acknowledgement contract
+ *    already handles a lower snapshot rev (bounded transient).
  */
+export const MAX_DAY_REV = 1_000_000_000;
 export const dayRev = (day) => {
-  const n = Number(day?.rev);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  const n = day?.rev;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_DAY_REV ? n : 0;
 };
-const nextDayRev = (day) => dayRev(day) + 1;
+export const nextDayRev = (day) => {
+  const current = dayRev(day);
+  return current >= MAX_DAY_REV ? 1 : current + 1;
+};
 
 const readProfileOnce = async (uid) => {
   const snap = await getDoc(doc(db, 'users', uid));
@@ -853,14 +867,23 @@ export const RegistryService = {
 
   subscribeToDay: (uid, date, onSuccess, onError) => {
     if (!uid || !date) return () => {};
-    return onSnapshot(doc(db, 'users', uid, 'days', date), (s) => {
-      // Metadata lets the optimistic-op ledger ignore cache-only snapshots
-      // when ordering `rev` (a cached snapshot can predate a committed write).
-      onSuccess(
-        s.exists() ? { ...s.data(), date: s.id } : null,
-        { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites }
-      );
-    }, onError);
+    // IR-01: request metadata-only updates too. Without `includeMetadataChanges`
+    // the SDK does NOT deliver the transition `hasPendingWrites: true -> false`
+    // (nor `fromCache: true -> false` when the data is unchanged), so a writer
+    // that had a local pending snapshot could never observe server confirmation.
+    // `onSuccess` receives `{fromCache, hasPendingWrites}` so the caller can
+    // order `rev` strictly on server-confirmed snapshots.
+    return onSnapshot(
+      doc(db, 'users', uid, 'days', date),
+      { includeMetadataChanges: true },
+      (s) => {
+        onSuccess(
+          s.exists() ? { ...s.data(), date: s.id } : null,
+          { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites }
+        );
+      },
+      onError
+    );
   },
 
   /**

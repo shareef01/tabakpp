@@ -587,16 +587,25 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     publishCounterOverlay();
 
     const unsub = RegistryService.subscribeToDay(uid, today, (dayData, meta) => {
+      // IR-01: only a server-confirmed snapshot (not from cache, no local
+      // pending writes) may order revisions or become the overlay baseline.
+      // The SDK emits local pending snapshots (`hasPendingWrites: true`,
+      // `fromCache: false`) and cache snapshots (`fromCache: true`); treating
+      // either as server truth could acknowledge an op before the server has
+      // it or double-count a locally applied write. `meta` is absent in
+      // mocked unit tests and treated as server truth.
+      const isServer = meta
+        ? meta.fromCache === false && meta.hasPendingWrites === false
+        : true;
+      if (!isServer) {
+        clearListenerError('day');
+        return;
+      }
       const newCounts = dayData?.counts || {};
       latestServerCountsRef.current = newCounts;
       const snapshotRev = Number(dayData?.rev) || 0;
-      // Only server-confirmed snapshots order revisions. A cached snapshot can
-      // be older than a committed write; letting it drive rev bookkeeping
-      // would drop live optimistic ops during reconnects. `meta` is absent in
-      // mocked tests and treated as server truth.
-      const isServer = meta?.fromCache !== true;
-      const regressed = isServer && snapshotRev < latestServerRevRef.current;
-      if (isServer) latestServerRevRef.current = snapshotRev;
+      const regressed = snapshotRev < latestServerRevRef.current;
+      latestServerRevRef.current = snapshotRev;
       if (regressed) {
         // Revision went backwards (legacy full replace removed/reset `rev`).
         // In-flight ops may have committed before the overwrite; mark them so
@@ -621,7 +630,6 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       for (const op of pendingOpsRef.current) {
         if (op.trackingDate !== today || op.acknowledged) continue;
         if (op.committedRev != null) {
-          if (!isServer) continue;
           // A server snapshot at/after the committed rev contains the write.
           // A snapshot AFTER settlement whose rev is lower cannot contain it
           // (revision reset by a legacy full replace, or a stale response):
