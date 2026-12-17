@@ -1,0 +1,883 @@
+rules_version = '2';
+// Deploy: firebase deploy --only firestore:rules
+//
+// App Check is NOT used: neither client installs a provider or sends a token,
+// so do not turn on enforcement in the Console as a "hardening" pass — it
+// would reject every request from the released clients. These Security Rules
+// are the authorization/data-validation boundary. Firebase API-key
+// restrictions limit API usage but do not authorize Firestore access. See
+// SECURITY.md and SETUP_GUIDE.md → "Adding App Check later" for the opt-in path.
+//
+// SCHEMA (v2 — dated daily-document model):
+//   users/{uid}                    profile + settings + lifetimeAggregates rollup.
+//     Legacy `activeCounts`/`avatar` fields are still ACCEPTED here (never
+//     required) so an out-of-date Android APK — this app has no forced-update
+//     mechanism — keeps working during the rollout. Updated clients never
+//     write `activeCounts`/`avatar` here; see `days` and `meta` below.
+//   users/{uid}/configs/{id}       trackers — target ("limit"), price, and now
+//     an optional `baseline` (item 3 — first-class reduction reference).
+//   users/{uid}/days/{YYYY-MM-DD}  THE fix for item 1: every count always
+//     belongs to an explicit tracking date decided at write time, never to a
+//     dateless mutable bucket. Also carries a per-tracker historical
+//     trackerSnapshots stamp (item 2) so editing/deleting/repricing a
+//     tracker later can never change what an old day meant. On a closed day,
+//     rules freeze the existing `trackerSnapshots` entries (a late tap may
+//     only add the first stamp of a tracker not yet on the day), `status`, `date`,
+//     `foldedIntoLifetime`, and `legacyMigrationApplied` (see
+//     validDayUpdate). `counts` and `aggregateCredit` remain writable by the
+//     authenticated owner — the application-layer `updateHistoricalDay`
+//     path additionally reconciles `lifetimeAggregates`. A day can be
+//     deleted only during an account wipe (profile tombstoned), and a
+//     tombstoned account can't create one, so delete + recreate can't
+//     bypass these freezes (TABAK-002).
+//   users/{uid}/logs/{id}          legacy ledger: manual backfill entries
+//     (still written here) and pre-migration day archives (`{date}_DAY`,
+//     no longer created by updated clients, but still readable).
+//   users/{uid}/meta/{id}          low-frequency profile extras (avatar) —
+//     split out so a large, rarely-changing blob never rides along on a
+//     high-frequency write (item 12). Today the only doc id used is `profile`.
+//   users/{uid}/dailyFinancials/{YYYY-MM-DD}  OPTION B canonical per-date
+//     financial ledger.
+//   users/{uid}/financialOperations/{id}  OPTION B request-idempotency
+//     receipts (immutable once written).
+//     Both are deployed with these rules but stay client-writable only while
+//     the account is LEGACY; in MIGRATING/OPTION_B the trusted Cloud Function
+//     is their only writer (see financialLocked). Production has no
+//     MIGRATING/OPTION_B accounts until the functions are deployed (Blaze).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isNumber(v) {
+      return v is int || v is float;
+    }
+
+    // Web JS numbers are floats; Android may write ints. Accept whole numbers either way.
+    function isWholeNumber(v) {
+      return isNumber(v) && v % 1 == 0;
+    }
+
+    function boundNumber(v, maxAbs) {
+      return isNumber(v) && v >= -maxAbs && v <= maxAbs;
+    }
+
+    function isDateString(v) {
+      return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function validLifetimeAggregates(a) {
+      return a is map
+        && a.keys().hasOnly(['saved', 'wasted', 'smokingUnits', 'baselineSaved'])
+        && (!('saved' in a) || boundNumber(a.saved, 100000000))
+        && (!('wasted' in a) || boundNumber(a.wasted, 100000000))
+        && (!('smokingUnits' in a) || (isNumber(a.smokingUnits) && a.smokingUnits >= 0 && a.smokingUnits <= 100000000))
+        // Baseline savings (item 3) share the same bounds as `saved` — both are
+        // non-negative money/units accumulations over a lifetime.
+        && (!('baselineSaved' in a) || (isNumber(a.baselineSaved) && a.baselineSaved >= -100000000 && a.baselineSaved <= 100000000));
+    }
+
+    // Fresh profile bootstrap — no forged lifetime totals on create.
+    function zeroAggregates(a) {
+      return a is map
+        && a.keys().hasOnly(['saved', 'wasted', 'smokingUnits', 'baselineSaved'])
+        && (!('saved' in a) || a.saved == 0)
+        && (!('wasted' in a) || a.wasted == 0)
+        && (!('smokingUnits' in a) || a.smokingUnits == 0)
+        && (!('baselineSaved' in a) || a.baselineSaved == 0);
+    }
+
+    // Dynamic tracker ids — bound size, keys, and each numeric value (matches
+    // InputSanitizer.counts, which allows up to 50 entries). Rules forbid
+    // recursion, so lists are unrolled.
+    //
+    // NOTE: the 50-slot unroll below is deliberately retained. A previous
+    // attempt narrowed it to 25 slots to relieve Firestore's hard 1000
+    // evaluated-sub-expression cap (charged per COMMIT), but the cap was still
+    // exceeded AND the narrowing rejected 26–50-entry maps that
+    // `InputSanitizer.counts` (`.take(50)`) still produces — a backward
+    // compatibility regression — so it was reverted.
+    function validCountValue(v) {
+      return v >= 0 && v <= 10000 && v % 1 == 0;
+    }
+
+    function validCountKey(k) {
+      // `k.size() >= 1` is implied by the `+` in the pattern below.
+      return k is string
+        && k.size() <= 64
+        && k.matches('^[A-Za-z0-9_-]+$');
+    }
+
+
+
+
+
+    function validCountEntry(m, k) {
+      let v = m[k];
+      return k.matches('^[A-Za-z0-9_-]{1,64}$') && v >= 0 && v <= 10000 && v % 1 == 0;
+    }
+    function validCountMap(counts) {
+      let keys = counts.keys();
+      let n = keys.size();
+      return counts is map && n <= 50
+        && (n <= 0 || validCountEntry(counts, keys[0]))
+        && (n <= 1 || validCountEntry(counts, keys[1]))
+        && (n <= 2 || validCountEntry(counts, keys[2]))
+        && (n <= 3 || validCountEntry(counts, keys[3]))
+        && (n <= 4 || validCountEntry(counts, keys[4]))
+        && (n <= 5 || validCountEntry(counts, keys[5]))
+        && (n <= 6 || validCountEntry(counts, keys[6]))
+        && (n <= 7 || validCountEntry(counts, keys[7]))
+        && (n <= 8 || validCountEntry(counts, keys[8]))
+        && (n <= 9 || validCountEntry(counts, keys[9]))
+        && (n <= 10 || validCountEntry(counts, keys[10]))
+        && (n <= 11 || validCountEntry(counts, keys[11]))
+        && (n <= 12 || validCountEntry(counts, keys[12]))
+        && (n <= 13 || validCountEntry(counts, keys[13]))
+        && (n <= 14 || validCountEntry(counts, keys[14]))
+        && (n <= 15 || validCountEntry(counts, keys[15]))
+        && (n <= 16 || validCountEntry(counts, keys[16]))
+        && (n <= 17 || validCountEntry(counts, keys[17]))
+        && (n <= 18 || validCountEntry(counts, keys[18]))
+        && (n <= 19 || validCountEntry(counts, keys[19]))
+        && (n <= 20 || validCountEntry(counts, keys[20]))
+        && (n <= 21 || validCountEntry(counts, keys[21]))
+        && (n <= 22 || validCountEntry(counts, keys[22]))
+        && (n <= 23 || validCountEntry(counts, keys[23]))
+        && (n <= 24 || validCountEntry(counts, keys[24]))
+        && (n <= 25 || validCountEntry(counts, keys[25]))
+        && (n <= 26 || validCountEntry(counts, keys[26]))
+        && (n <= 27 || validCountEntry(counts, keys[27]))
+        && (n <= 28 || validCountEntry(counts, keys[28]))
+        && (n <= 29 || validCountEntry(counts, keys[29]))
+        && (n <= 30 || validCountEntry(counts, keys[30]))
+        && (n <= 31 || validCountEntry(counts, keys[31]))
+        && (n <= 32 || validCountEntry(counts, keys[32]))
+        && (n <= 33 || validCountEntry(counts, keys[33]))
+        && (n <= 34 || validCountEntry(counts, keys[34]))
+        && (n <= 35 || validCountEntry(counts, keys[35]))
+        && (n <= 36 || validCountEntry(counts, keys[36]))
+        && (n <= 37 || validCountEntry(counts, keys[37]))
+        && (n <= 38 || validCountEntry(counts, keys[38]))
+        && (n <= 39 || validCountEntry(counts, keys[39]))
+        && (n <= 40 || validCountEntry(counts, keys[40]))
+        && (n <= 41 || validCountEntry(counts, keys[41]))
+        && (n <= 42 || validCountEntry(counts, keys[42]))
+        && (n <= 43 || validCountEntry(counts, keys[43]))
+        && (n <= 44 || validCountEntry(counts, keys[44]))
+        && (n <= 45 || validCountEntry(counts, keys[45]))
+        && (n <= 46 || validCountEntry(counts, keys[46]))
+        && (n <= 47 || validCountEntry(counts, keys[47]))
+        && (n <= 48 || validCountEntry(counts, keys[48]))
+        && (n <= 49 || validCountEntry(counts, keys[49]));
+    }
+
+    // trackerSnapshots (item 2): one stamped historical config per tracker
+    // touched that day.
+    //
+    // Deliberately CHEAPER than validCountMap/validSnapshotValue-with-hasOnly
+    // would be: Firestore charges a hard, non-negotiable cap of 1000
+    // evaluated sub-expressions per rules decision, and a full per-field
+    // `hasOnly` + type-checked validator here — combined with validCountMap
+    // already running in the same `validDayShape` call — measurably exceeded
+    // it in the emulator even for a single-entry map (see git history for the
+    // failing version). Only the two numeric fields that could otherwise be
+    // used to forge financial totals (`target`, `unitPrice`) are bounds-
+    // checked; this repo's Spark/no-Cloud-Functions threat model already
+    // accepts that an owner can misstate their own non-identity data (see
+    // isMutationOnlyUpdate's comment above) — the properties that must stay
+    // strict are cross-user isolation and overall map/size bounds, both of
+    // which this still enforces. Bounded to 8 trackers/day — a `days` doc's
+    // per-write cost has to leave headroom for a SECOND document (usually
+    // `users/{uid}`) validated in the same transaction commit, since the
+    // 1000-expression budget is charged per commit, not per document.
+    function validSnapshotValue(v) {
+      let target = v.get('target', 0);
+      let baseline = v.get('baseline', null);
+      let price = v.get('unitPrice', null);
+      return v is map && v.size() <= 7
+        && target >= 0 && target <= 10000 && target % 1 == 0
+        && (baseline == null || (baseline >= 0 && baseline <= 10000 && baseline % 1 == 0))
+        && (price == null || (price >= 0 && price <= 1000));
+    }
+
+    function validSnapshotEntry(m, k) {
+      let v = m[k];
+      let target = v.get('target', 0);
+      let baseline = v.get('baseline', null);
+      let price = v.get('unitPrice', null);
+      return k.matches('^[A-Za-z0-9_-]{1,64}$') && v is map && v.size() <= 7
+        && target >= 0 && target <= 10000 && target % 1 == 0
+        && (baseline == null || (baseline >= 0 && baseline <= 10000 && baseline % 1 == 0))
+        && (price == null || (price >= 0 && price <= 1000));
+    }
+
+    function validSnapshotMap(m) {
+      let keys = m.keys();
+      let n = m.size();
+      return m is map && n <= 8
+        && (n < 1 || validSnapshotEntry(m, keys[0]))
+        && (n < 2 || validSnapshotEntry(m, keys[1]))
+        && (n < 3 || validSnapshotEntry(m, keys[2]))
+        && (n < 4 || validSnapshotEntry(m, keys[3]))
+        && (n < 5 || validSnapshotEntry(m, keys[4]))
+        && (n < 6 || validSnapshotEntry(m, keys[5]))
+        && (n < 7 || validSnapshotEntry(m, keys[6]))
+        && (n < 8 || validSnapshotEntry(m, keys[7]));
+    }
+
+    // Day-doc counts get their OWN, smaller-bounded map validator rather than
+    // reusing the shared 50-slot validCountMap (legacy `activeCounts`/`logs`
+    // keep that bound) — again purely to leave commit-level expression
+    // headroom now that a `days` write is often paired with a `users/{uid}`
+    // write in the same transaction (endDay/updateHistoricalDay/migration).
+
+
+    function validDayCountMap(counts) {
+      let keys = counts.keys();
+      let n = keys.size();
+      return counts is map && n <= 25
+        && (n <= 0 || validCountEntry(counts, keys[0]))
+        && (n <= 1 || validCountEntry(counts, keys[1]))
+        && (n <= 2 || validCountEntry(counts, keys[2]))
+        && (n <= 3 || validCountEntry(counts, keys[3]))
+        && (n <= 4 || validCountEntry(counts, keys[4]))
+        && (n <= 5 || validCountEntry(counts, keys[5]))
+        && (n <= 6 || validCountEntry(counts, keys[6]))
+        && (n <= 7 || validCountEntry(counts, keys[7]))
+        && (n <= 8 || validCountEntry(counts, keys[8]))
+        && (n <= 9 || validCountEntry(counts, keys[9]))
+        && (n <= 10 || validCountEntry(counts, keys[10]))
+        && (n <= 11 || validCountEntry(counts, keys[11]))
+        && (n <= 12 || validCountEntry(counts, keys[12]))
+        && (n <= 13 || validCountEntry(counts, keys[13]))
+        && (n <= 14 || validCountEntry(counts, keys[14]))
+        && (n <= 15 || validCountEntry(counts, keys[15]))
+        && (n <= 16 || validCountEntry(counts, keys[16]))
+        && (n <= 17 || validCountEntry(counts, keys[17]))
+        && (n <= 18 || validCountEntry(counts, keys[18]))
+        && (n <= 19 || validCountEntry(counts, keys[19]))
+        && (n <= 20 || validCountEntry(counts, keys[20]))
+        && (n <= 21 || validCountEntry(counts, keys[21]))
+        && (n <= 22 || validCountEntry(counts, keys[22]))
+        && (n <= 23 || validCountEntry(counts, keys[23]))
+        && (n <= 24 || validCountEntry(counts, keys[24]));
+    }
+
+    // Canonical UserProfile keys (shared Android/KMP + web).
+    // `activeCounts`/`avatar` are LEGACY — still accepted for as long as an
+    // out-of-date client may write them, but updated clients never do
+    // (see `days` and `meta` below). `schemaVersion`/`unmigratedLegacyCounts`
+    // are written once by the activeCounts->days migration.
+    function validUserKeys(data) {
+      return data.keys().hasOnly([
+        'name', 'accent', 'widgetSize', 'purchaseType', 'unitPrice', 'unitsPerPack',
+        'pouchPrice', 'estimatedYield', 'dayStartHour', 'activeCounts',
+        'lifetimeAggregates', 'smokingUnitsMigrated', 'avatar', 'createdAt', 'updatedAt',
+        'ecoMode', 'retailPrice', 'retailQty', 'ryoPrice', 'ryoYield',
+        'deleting', 'smokingMigrationLeaseId', 'smokingMigrationLeaseUntil', 'schemaVersion', 'migratingLegacyCounts', 'migratingLegacyDate',
+          'migratingLegacyId', 'migratingLegacyVersion', 'migratingLegacyUnitPrice',
+        // OPTION B — account financial write mode ('LEGACY' | 'OPTION_B').
+        'financialMode', 'timeZone'
+      ]);
+    }
+
+    /**
+     * 'LEGACY' | 'MIGRATING' | 'OPTION_B' — authoritative server-side state.
+     * Reads the pre-commit user document. `database` is in scope here (see
+     * accountWritable); `userId` is passed in because this function is
+     * declared above the `users/{userId}` match that binds it.
+     */
+    function financialModeOf(database, userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.get('financialMode', 'LEGACY');
+    }
+
+    /**
+     * Phase-3 trusted-boundary lock. Once an account is MIGRATING or OPTION_B,
+     * ordinary clients may NOT write ANY financial state (days / logs /
+     * dailyFinancials / financialOperations, or the profile's
+     * lifetimeAggregates). The trusted Cloud Function writes via the Admin SDK,
+     * which bypasses these rules — so the rules close the direct-client path,
+     * but the FINANCIAL INTEGRITY boundary is the function, not the rules
+     * (see docs/financial-semantics.md §21).
+     */
+    function financialLocked(database, userId) {
+      let m = financialModeOf(database, userId);
+      return m == 'MIGRATING' || m == 'OPTION_B';
+    }
+
+    function validSettingsShape(d) {
+      return (!('name' in d) || (d.name is string && d.name.size() <= 100))
+        && (!('accent' in d) || (d.accent is string && d.accent.matches('^#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?$')))
+        && (!('purchaseType' in d) || d.purchaseType in ['PACK', 'POUCH'])
+        && (!('dayStartHour' in d) || (isWholeNumber(d.dayStartHour) && d.dayStartHour >= 0 && d.dayStartHour <= 23))
+        && (!('unitPrice' in d) || (isNumber(d.unitPrice) && d.unitPrice >= 0 && d.unitPrice <= 1000))
+        && (!('unitsPerPack' in d) || (isWholeNumber(d.unitsPerPack) && d.unitsPerPack >= 1 && d.unitsPerPack <= 1000))
+        && (!('pouchPrice' in d) || (isNumber(d.pouchPrice) && d.pouchPrice >= 0 && d.pouchPrice <= 10000))
+        && (!('estimatedYield' in d) || (isWholeNumber(d.estimatedYield) && d.estimatedYield >= 0 && d.estimatedYield <= 10000))
+        && (!('widgetSize' in d) || d.widgetSize in ['SMALL', 'MEDIUM', 'LARGE'])
+        && (!('timeZone' in d) || d.timeZone == null || (d.timeZone is string && d.timeZone.size() >= 1 && d.timeZone.size() <= 64))
+        && (!('avatar' in d) || d.avatar == null || (d.avatar is string && d.avatar.size() <= 100000));
+    }
+
+    function smokingLeaseHeld(d) {
+      let until = d.get('smokingMigrationLeaseUntil', null);
+      return until is timestamp && request.time < until;
+    }
+    function accountWritable(uid) {
+      let path = /databases/$(database)/documents/users/$(uid);
+      return !existsAfter(path) || (getAfter(path).data.get('deleting', false) != true && !smokingLeaseHeld(getAfter(path).data));
+    }
+    function accountDeletable(uid) {
+      let path = /databases/$(database)/documents/users/$(uid);
+      return !exists(path) || !smokingLeaseHeld(get(path).data) || get(path).data.get('deleting', false) == true;
+    }
+    function profileExistsAfter(uid) {
+      return existsAfter(/databases/$(database)/documents/users/$(uid));
+    }
+    // The profile carries the account-wipe tombstone. A missing profile is NOT
+    // tombstoned: current clients always write the marker before wiping.
+    function accountTombstoned(uid) {
+      let path = /databases/$(database)/documents/users/$(uid);
+      return exists(path) && get(path).data.get('deleting', false) == true;
+    }
+    function validSmokingLease(d) {
+      return (d.get('smokingMigrationLeaseId', null) == null || validCountKey(d.smokingMigrationLeaseId))
+        && (d.get('smokingMigrationLeaseUntil', null) == null
+          || (d.smokingMigrationLeaseUntil is timestamp && d.smokingMigrationLeaseUntil > request.time
+            && d.smokingMigrationLeaseUntil <= request.time + duration.value(180, 's')));
+    }
+    function smokingMigrationFinish(d, before) {
+      let old = before.get('lifetimeAggregates', {});
+      return smokingLeaseHeld(before) && d.get('smokingUnitsMigrated', false) == true
+        && !('smokingMigrationLeaseId' in d) && !('smokingMigrationLeaseUntil' in d)
+        && d.diff(before).affectedKeys().hasOnly(['smokingUnitsMigrated', 'smokingMigrationLeaseId', 'smokingMigrationLeaseUntil', 'lifetimeAggregates'])
+        && d.lifetimeAggregates.get('saved', 0) == old.get('saved', 0)
+        && d.lifetimeAggregates.get('wasted', 0) == old.get('wasted', 0)
+        && d.lifetimeAggregates.get('baselineSaved', 0) == old.get('baselineSaved', 0)
+        && validLifetimeAggregates(d.lifetimeAggregates);
+    }
+    // The tombstone may never drop financialMode: a bare `{deleting: true}`
+    // overwrite of a MIGRATING/OPTION_B profile would default the account back
+    // to LEGACY and reopen every client financial path. Locked accounts use the
+    // diff form (only `deleting` changes) and the trusted deleteAccountData.
+    function validDeletionUpdate(d, before) {
+      return d.get('deleting', false) == true
+        && d.get('financialMode', 'LEGACY') == before.get('financialMode', 'LEGACY')
+        && (d.keys().hasOnly(['deleting']) || d.diff(before).affectedKeys().hasOnly(['deleting']));
+    }
+    function validLegacyClaimMetadata(d) {
+      return (d.get('migratingLegacyId', null) == null || validCountKey(d.migratingLegacyId))
+        && (d.get('migratingLegacyVersion', null) == null || d.migratingLegacyVersion == 3)
+        && (d.get('migratingLegacyUnitPrice', null) == null
+          || (isNumber(d.migratingLegacyUnitPrice) && d.migratingLegacyUnitPrice >= 0 && d.migratingLegacyUnitPrice <= 1000));
+    }
+    function validCreateProfile() {
+      let d = request.resource.data;
+      // Full profile validation, except that activeCounts and
+      // migratingLegacyCounts use cheap size()==0 checks instead of the
+      // 50-entry unrolled validCountMap: both must be empty on a fresh create.
+      // This avoids exceeding Firestore's 1000-expression evaluation budget
+      // for the 17-field UserProfile bootstrap document.
+      return validUserKeys(d) && validLegacyClaimMetadata(d) && validSmokingLease(d)
+        && d.get('deleting', false) == false
+        && validSettingsShape(d)
+        && (!('lifetimeAggregates' in d) || zeroAggregates(d.lifetimeAggregates))
+        && (!('activeCounts' in d) || d.activeCounts.size() == 0)
+        && (!('migratingLegacyCounts' in d) || d.migratingLegacyCounts.size() == 0)
+        && (!('smokingUnitsMigrated' in d) || d.smokingUnitsMigrated is bool)
+        && (!('schemaVersion' in d) || (isWholeNumber(d.schemaVersion) && d.schemaVersion >= 0 && d.schemaVersion <= 1000))
+        && (!('migratingLegacyDate' in d) || d.migratingLegacyDate == null || isDateString(d.migratingLegacyDate))
+        && (!('avatar' in d) || d.avatar == null || (d.avatar is string && d.avatar.size() <= 100000))
+        // Retired eco keys (F-07) are never accepted on create. No client has
+        // ever sent them here: the Kotlin UserProfile has never declared them
+        // (absent since the initial snapshot) and web ensureUserDocument writes
+        // a fixed shape without them. They stay in validUserKeys only so the
+        // settings update path can deleteField() them off older documents.
+        && !d.keys().hasAny(['ecoMode', 'retailPrice', 'retailQty', 'ryoPrice', 'ryoYield'])
+        // A client-created profile always starts LEGACY. MIGRATING/OPTION_B are
+        // set only by the trusted migration function (Admin SDK); accepting them
+        // here would let a client self-assign a mode — together with deleting
+        // its profile, a way out of (or into) the trusted-write lock.
+        && (!('financialMode' in d) || d.financialMode == 'LEGACY');
+    }
+
+    // Counter/archive path: only validate fields this write may change.
+    // Do NOT re-check avatar/name/legacy keys — a large avatar otherwise
+    // blocks every increment even though activeCounts is the only change.
+    // Kept for an out-of-date client still using the pre-days-model path;
+    // updated clients never write activeCounts (see `days` subcollection).
+    function validMutationUpdate() {
+      let d = request.resource.data;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      // `!('activeCounts' in d)` guards the case migrateLegacyActiveCounts
+      // introduced: activeCounts: deleteField() removes the key entirely, so
+      // it is still "changed" but no longer present to validate. Referencing
+      // a missing map field inside validCountMap's unrolled checks is what
+      // was blowing Firestore's per-commit rules expression budget here.
+      return (!changed.hasAny(['smokingMigrationLeaseId', 'smokingMigrationLeaseUntil']) || validSmokingLease(d))
+        && (!changed.hasAny(['smokingUnitsMigrated']) || d.smokingUnitsMigrated != true || smokingMigrationFinish(d, resource.data))
+        && (!changed.hasAny(['deleting']))
+        && (!changed.hasAny(['activeCounts']) || !('activeCounts' in d) || validCountMap(d.activeCounts))
+        && (!changed.hasAny(['lifetimeAggregates']) || validLifetimeAggregates(d.lifetimeAggregates))
+        && (!changed.hasAny(['smokingUnitsMigrated']) || d.smokingUnitsMigrated is bool)
+        && (!changed.hasAny(['schemaVersion']) || (isWholeNumber(d.schemaVersion) && d.schemaVersion >= 0 && d.schemaVersion <= 1000))
+        // migratingLegacyCounts/-Date: only ever set together with a legacy
+        // activeCounts clear, or deleted together during cleanup — either
+        // direction is a mutation-shaped change, never a settings one.
+        && (!changed.hasAny(['migratingLegacyCounts']) || !('migratingLegacyCounts' in d) || d.migratingLegacyCounts == resource.data.get('activeCounts', {}) || validCountMap(d.migratingLegacyCounts))
+        && (!changed.hasAny(['migratingLegacyDate']) || !('migratingLegacyDate' in d) || isDateString(d.migratingLegacyDate))
+        && (!changed.hasAny(['migratingLegacyId', 'migratingLegacyVersion', 'migratingLegacyUnitPrice']) || validLegacyClaimMetadata(d))
+        // Older clients cannot clear a resumable claim without removing its fence.
+        && (resource.data.get('migratingLegacyVersion', null) != 3
+          || !changed.hasAny(['migratingLegacyCounts', 'migratingLegacyDate'])
+          || !('migratingLegacyVersion' in d));
+    }
+
+    // Settings path: validate only fields this write changes (parity with
+    // validMutationUpdate). Do NOT re-check activeCounts / aggregates / an
+    // existing oversized avatar — those would brick every settings save.
+    function validSettingsUpdate() {
+      let d = request.resource.data;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return (!changed.hasAny(['name']) || (d.name is string && d.name.size() <= 100))
+        && (!changed.hasAny(['accent'])
+          || (d.accent is string && d.accent.matches('^#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?$')))
+        && (!changed.hasAny(['purchaseType']) || d.purchaseType in ['PACK', 'POUCH'])
+        && (!changed.hasAny(['dayStartHour'])
+          || (isWholeNumber(d.dayStartHour) && d.dayStartHour >= 0 && d.dayStartHour <= 23))
+        && (!changed.hasAny(['unitPrice'])
+          || (isNumber(d.unitPrice) && d.unitPrice >= 0 && d.unitPrice <= 1000))
+        && (!changed.hasAny(['unitsPerPack'])
+          || (isWholeNumber(d.unitsPerPack) && d.unitsPerPack >= 1 && d.unitsPerPack <= 1000))
+        && (!changed.hasAny(['pouchPrice'])
+          || (isNumber(d.pouchPrice) && d.pouchPrice >= 0 && d.pouchPrice <= 10000))
+        && (!changed.hasAny(['estimatedYield'])
+          || (isWholeNumber(d.estimatedYield) && d.estimatedYield >= 0 && d.estimatedYield <= 10000))
+        && (!changed.hasAny(['widgetSize']) || d.widgetSize in ['SMALL', 'MEDIUM', 'LARGE'])
+        && (!changed.hasAny(['timeZone'])
+          || d.timeZone == null
+          || (d.timeZone is string && d.timeZone.size() >= 1 && d.timeZone.size() <= 64))
+        // (financialMode is not a settings field: the users/{uid} update rule
+        // rejects any client change to it — only the trusted function sets it.)
+        // `!('avatar' in d)` additionally covers `avatar: deleteField()` (used
+        // by migrateAvatarToProfileMeta/updateAvatar's legacy-field cleanup) —
+        // see validMutationUpdate's comment on why referencing a field that
+        // was just deleted, rather than guarding for its absence first, is
+        // more than a style nit here.
+        && (!changed.hasAny(['avatar'])
+          || !('avatar' in d)
+          || d.avatar == null
+          || (d.avatar is string && d.avatar.size() <= 100000))
+        // Retired eco keys are allowlisted in isSettingsOnlyUpdate only so
+        // clients can strip them (deleteField()); a changed one must be gone
+        // afterwards, so they cannot be used as unbounded free-form storage.
+        // Unchanged copies on older profiles stay untouched and do not block saves.
+        && !changed.intersection(['ecoMode', 'retailPrice', 'retailQty', 'ryoPrice', 'ryoYield'].toSet())
+          .hasAny(d.keys());
+    }
+
+    // Spark-safe defense (no Cloud Functions): settings writes cannot touch
+    // counters/aggregates, and mutation writes cannot touch identity/economics.
+    // Owners can still forge aggregates in a dedicated mutation write on Spark;
+    // this is an accepted residual (own data only), not something a client
+    // control can close — App Check is not used.
+    // 'createdAt' is deliberately absent: it is set once at profile creation and
+    // a settings save has no business rewriting account age.
+    function isSettingsOnlyUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly([
+          'name', 'accent', 'widgetSize', 'purchaseType', 'unitPrice', 'unitsPerPack',
+          'pouchPrice', 'estimatedYield', 'dayStartHour', 'avatar', 'updatedAt',
+          'ecoMode', 'retailPrice', 'retailQty', 'ryoPrice', 'ryoYield', 'timeZone'
+        ]);
+    }
+
+    function isMutationOnlyUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly([
+          'activeCounts', 'lifetimeAggregates', 'smokingUnitsMigrated', 'updatedAt',
+          'deleting', 'smokingMigrationLeaseId', 'smokingMigrationLeaseUntil', 'schemaVersion', 'migratingLegacyCounts', 'migratingLegacyDate',
+          'migratingLegacyId', 'migratingLegacyVersion', 'migratingLegacyUnitPrice'
+        ]);
+    }
+
+    function validLogEntry() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'logDate', 'counts', 'origin', 'finalizedAt', 'clientTimestamp', 'id',
+          'isArchive', 'isManual', 'aggregateCredit', 'trackerSnapshots', 'economicStatus'
+        ])
+        && d.keys().hasAll(['logDate', 'counts'])
+        && isDateString(d.logDate)
+        && validCountMap(d.counts)
+        && (!('origin' in d) || d.origin in ['DAY_RESET', 'MANUAL_ENTRY', 'LEGACY_RECOVERY'])
+        && (!('isArchive' in d) || d.isArchive is bool)
+        && (!('isManual' in d) || d.isManual is bool)
+        && (!('economicStatus' in d) || d.economicStatus == null || d.economicStatus == 'UNKNOWN')
+        // Log snapshots are bounded owner-supplied metadata, like the stamped credit.
+        // Domain writers validate economic fields; updates below freeze the stamp.
+        && (!('trackerSnapshots' in d) || (d.trackerSnapshots is map && d.trackerSnapshots.size() <= 8))
+        // Same shape and bounds as the profile totals it accumulates into.
+        && (!('aggregateCredit' in d) || validLifetimeAggregates(d.aggregateCredit));
+    }
+
+    function validConfig() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'name', 'limit', 'order', 'type', 'pricePerUnit', 'isFinanciallyTracked',
+          'isPrimaryTracked', 'baseline', 'createdAt', 'updatedAt', 'id'
+        ])
+        && d.keys().hasAll(['name', 'limit', 'order'])
+        && d.name is string
+        && d.name.size() <= 80
+        && isWholeNumber(d.limit)
+        && d.limit >= 0
+        && d.limit <= 10000
+        && isWholeNumber(d.order)
+        && d.order >= 0
+        && d.order <= 1000
+        && (!('type' in d) || d.type in ['CIGARETTE', 'RYO_ROLL', 'JOINT_KING', 'SIMPLE'])
+        && (!('pricePerUnit' in d) || d.pricePerUnit == null || (isNumber(d.pricePerUnit) && d.pricePerUnit >= 0 && d.pricePerUnit <= 1000))
+        && (!('isFinanciallyTracked' in d) || d.isFinanciallyTracked is bool)
+        && (!('isPrimaryTracked' in d) || d.isPrimaryTracked is bool)
+        // Baseline (item 3): explicit reference consumption. null = "not set" —
+        // never required, never inferred.
+        && (!('baseline' in d) || d.baseline == null || (isWholeNumber(d.baseline) && d.baseline >= 0 && d.baseline <= 10000));
+    }
+
+    // Dated daily document (item 1/2 — the core data-integrity fix).
+    function validDayShape(d) {
+      return d.keys().hasOnly([
+          'date', 'counts', 'trackerSnapshots', 'aggregateCredit', 'status',
+          'foldedIntoLifetime', 'legacyMigrationApplied', 'createdAt', 'updatedAt', 'closedAt', 'updatedTrackerId'
+        ])
+        && d.keys().hasAll(['date', 'counts', 'status'])
+        && isDateString(d.date)
+        && validDayCountMap(d.counts)
+        && (!('trackerSnapshots' in d) || validSnapshotMap(d.trackerSnapshots))
+        && (!('aggregateCredit' in d) || validLifetimeAggregates(d.aggregateCredit))
+        && d.status in ['open', 'closed']
+        && (!('foldedIntoLifetime' in d) || d.foldedIntoLifetime is bool)
+        && (!('legacyMigrationApplied' in d) || d.legacyMigrationApplied is bool);
+    }
+
+    function legacyClaimReleased() {
+      return getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('migratingLegacyVersion', null) != 3;
+    }
+
+    function validDayCreate(dateParam) {
+      let d = request.resource.data;
+      return validDayShape(d) && d.date == dateParam
+        && (d.get('legacyMigrationApplied', false) != true || legacyClaimReleased());
+    }
+
+    // Update path validates only fields THIS write actually changes (same
+    // shape as validMutationUpdate/validSettingsUpdate above) rather than
+    // re-validating the whole document shape on every write — both for
+    // expression-budget headroom (see validSnapshotValue's comment) and
+    // because it is the only way an already-valid field can be left alone by
+    // a write that does not touch it.
+    // Single-tracker counter writes validate their actual delta. Unchanged
+    // entries were validated when written; the hint cannot bypass this diff.
+    function validCounterCountDelta(d, before) {
+      let id = d.get('updatedTrackerId', '');
+      return id is string && validCountKey(id) && d.counts is map && d.counts.size() <= 25
+        && d.counts.diff(before.counts).affectedKeys().hasOnly([id])
+        && (!(id in d.counts) || validCountValue(d.counts[id]));
+    }
+
+    function validCounterSnapshotDelta(d, before) {
+      let id = d.get('updatedTrackerId', '');
+      let snapshots = d.trackerSnapshots;
+      return id is string && validCountKey(id) && snapshots is map && snapshots.size() <= 8
+        && snapshots.diff(before.get('trackerSnapshots', {})).affectedKeys().hasOnly([id])
+        && (!(id in snapshots) || validSnapshotValue(snapshots[id]));
+    }
+    // Closed day, late tap of a tracker not yet stamped that day (TABAK-001):
+    // the write may only ADD the stamp for `updatedTrackerId`. Every existing
+    // stamp stays frozen (no change, no removal).
+    function validLateSnapshotAdd(d, before) {
+      let id = d.get('updatedTrackerId', '');
+      let snapshots = d.trackerSnapshots;
+      let diff = snapshots.diff(before.get('trackerSnapshots', {}));
+      return id is string && validCountKey(id) && snapshots is map && snapshots.size() <= 8
+        && diff.affectedKeys().hasOnly([id]) && diff.addedKeys().hasAll([id])
+        && validSnapshotValue(snapshots[id]);
+    }
+    function validDayUpdate(dateParam) {
+      let d = request.resource.data;
+      let before = resource.data;
+      let changed = d.diff(before).affectedKeys();
+      return d.keys().hasOnly([
+          'date', 'counts', 'trackerSnapshots', 'aggregateCredit', 'status',
+          'foldedIntoLifetime', 'legacyMigrationApplied', 'createdAt', 'updatedAt', 'closedAt', 'updatedTrackerId'
+        ])
+        && d.date == dateParam
+        && d.date == before.date // date is the document identity — immutable
+        && (!changed.hasAny(['counts']) || validCounterCountDelta(d, before) || validDayCountMap(d.counts))
+        // Once a day is closed, its existing config stamps are frozen —
+        // enforced by rules (item 2), not just a client convention.
+        // `counts`/`aggregateCredit` may still change (a
+        // deliberate historical correction via updateHistoricalDay), but never
+        // what a stamped tracker *meant* at the time. The one closed-day
+        // stamp change allowed is adding the first stamp of a tracker on a
+        // late tap (validLateSnapshotAdd, TABAK-001).
+        && (!changed.hasAny(['trackerSnapshots'])
+          || (before.get('status', 'open') != 'closed' && (validCounterSnapshotDelta(d, before) || validSnapshotMap(d.trackerSnapshots)))
+          || (before.get('status', 'open') == 'closed' && validLateSnapshotAdd(d, before)))
+        && (!changed.hasAny(['aggregateCredit']) || validLifetimeAggregates(d.aggregateCredit))
+        // A day cannot be reopened once closed (one-way transition).
+        && (!changed.hasAny(['status']) || (d.status in ['open', 'closed'] && before.get('status', 'open') != 'closed'))
+        // foldedIntoLifetime/legacyMigrationApplied can only go from unset/false
+        // -> true, never back, on an update — so an official client can never
+        // re-trigger a credit. (Delete + create is blocked by the delete rule.)
+        && (!changed.hasAny(['foldedIntoLifetime'])
+          || (d.foldedIntoLifetime is bool && (!('foldedIntoLifetime' in before) || before.foldedIntoLifetime != true)))
+        && (!changed.hasAny(['legacyMigrationApplied'])
+          || (d.legacyMigrationApplied is bool && (!('legacyMigrationApplied' in before) || before.legacyMigrationApplied != true)
+            && (d.legacyMigrationApplied != true || legacyClaimReleased())));
+    }
+
+    function validMetaShape() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['avatar', 'updatedAt'])
+        && (!('avatar' in d) || d.avatar == null || (d.avatar is string && d.avatar.size() <= 100000));
+    }
+
+    // ---- OPTION B canonical daily financial ledger -------------------------
+    // users/{uid}/dailyFinancials/{date} — the ONE authoritative day-level credit
+    // for a date. Reuses the day-doc validators (validDayCountMap / validSnapshotMap
+    // / validLifetimeAggregates) so the per-commit expression budget stays within
+    // the same envelope as a `days` write.
+    /** Component-level completeness map persisted by the trusted backend. */
+    function validUnresolvedComponents(d) {
+      return d is map
+        && d.keys().hasOnly(['spent', 'saved', 'baselineSaved', 'smokingUnits'])
+        && (!('spent' in d) || d.spent is bool)
+        && (!('saved' in d) || d.saved is bool)
+        && (!('baselineSaved' in d) || d.baselineSaved is bool)
+        && (!('smokingUnits' in d) || d.smokingUnits is bool);
+    }
+
+    function validLedgerKeys(d) {
+      return d.keys().hasOnly([
+          'date', 'countsByTracker', 'snapshots', 'canonicalCredit', 'ledgerSchemaVersion',
+          'ambiguous', 'missingConfig', 'foldedIntoLifetime', 'migratedFromLegacy',
+          // Server/ledger metadata persisted by the Kotlin client + trusted function.
+          'eligible', 'conflicting', 'unresolvedComponents',
+          'createdAt', 'updatedAt'
+        ]);
+    }
+
+    function validLedgerShape() {
+      let d = request.resource.data;
+      return validLedgerKeys(d)
+        && d.keys().hasAll(['date', 'countsByTracker', 'canonicalCredit'])
+        && isDateString(d.date)
+        && validDayCountMap(d.countsByTracker)
+        && (!('snapshots' in d) || validSnapshotMap(d.snapshots))
+        && validLifetimeAggregates(d.canonicalCredit)
+        && (!('ledgerSchemaVersion' in d) || (isWholeNumber(d.ledgerSchemaVersion) && d.ledgerSchemaVersion >= 1 && d.ledgerSchemaVersion <= 1000))
+        && (!('ambiguous' in d) || d.ambiguous is bool)
+        && (!('missingConfig' in d) || (d.missingConfig is list && d.missingConfig.size() <= 50))
+        && (!('migratedFromLegacy' in d) || d.migratedFromLegacy is bool)
+        && (!('eligible' in d) || d.eligible is bool)
+        && (!('conflicting' in d) || (d.conflicting is list && d.conflicting.size() <= 50))
+        && (!('unresolvedComponents' in d) || validUnresolvedComponents(d.unresolvedComponents))
+        && (!('foldedIntoLifetime' in d) || d.foldedIntoLifetime is bool);
+    }
+
+    function validLedgerCreate(dateParam) {
+      return validLedgerShape() && request.resource.data.date == dateParam;
+    }
+
+    function validLedgerUpdate(dateParam) {
+      let d = request.resource.data;
+      let before = resource.data;
+      let changed = d.diff(before).affectedKeys();
+      return validLedgerKeys(d)
+        && d.date == dateParam
+        && d.date == before.date // date is the document identity — immutable
+        && (!changed.hasAny(['countsByTracker']) || validDayCountMap(d.countsByTracker))
+        && (!changed.hasAny(['snapshots']) || validSnapshotMap(d.snapshots))
+        && (!changed.hasAny(['canonicalCredit']) || validLifetimeAggregates(d.canonicalCredit))
+        && (!changed.hasAny(['ledgerSchemaVersion']) || (isWholeNumber(d.ledgerSchemaVersion) && d.ledgerSchemaVersion >= 1 && d.ledgerSchemaVersion <= 1000))
+        && (!changed.hasAny(['ambiguous']) || d.ambiguous is bool)
+        && (!changed.hasAny(['missingConfig']) || (d.missingConfig is list && d.missingConfig.size() <= 50))
+        && (!changed.hasAny(['migratedFromLegacy']) || d.migratedFromLegacy is bool)
+        && (!changed.hasAny(['eligible']) || d.eligible is bool)
+        && (!changed.hasAny(['conflicting']) || (d.conflicting is list && d.conflicting.size() <= 50))
+        && (!changed.hasAny(['unresolvedComponents']) || validUnresolvedComponents(d.unresolvedComponents))
+        // foldedIntoLifetime is one-way: it can only go unset/false -> true.
+        && (!changed.hasAny(['foldedIntoLifetime'])
+          || (d.foldedIntoLifetime is bool && (!('foldedIntoLifetime' in before) || before.foldedIntoLifetime != true)));
+    }
+
+    // users/{uid}/financialOperations/{operationId} — request-idempotency receipt.
+    // Immutable once written (allow update: false), so a retried logical action
+    // can never rewrite its own result.
+    function validOperationReceipt() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'operationId', 'operationType', 'sourceDocumentPath', 'trackingDate',
+          'payloadFingerprint', 'resultStatus', 'result', 'createdAt'
+        ])
+        && d.keys().hasAll(['operationId', 'operationType', 'payloadFingerprint', 'resultStatus'])
+        && d.operationId is string && d.operationId.size() >= 1 && d.operationId.size() <= 128
+        && d.operationType in ['createManualLog', 'updateManualLog', 'deleteManualLog', 'restoreManualLog', 'adjustCounter']
+        && d.payloadFingerprint is string && d.payloadFingerprint.size() <= 2000
+        && d.resultStatus == 'OK'
+        && (!('sourceDocumentPath' in d) || (d.sourceDocumentPath is string && d.sourceDocumentPath.size() <= 300))
+        && (!('trackingDate' in d) || isDateString(d.trackingDate))
+        && (!('result' in d) || d.result is map);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      // The `{deleting: true}` tombstone is permanent by design (TABAK-007,
+      // accepted): no rule clears it, so an old session or stale token can
+      // never recreate data after an account wipe. The flip side is that an
+      // owner who tombstones their own profile through a raw API call can't
+      // undo it; recovery is deleting the Firebase Auth user (support action).
+      allow create: if isOwner(userId) && (validCreateProfile() || request.resource.data.keys().hasOnly(['deleting']) && request.resource.data.deleting == true);
+      // The client may never rewrite its own financial mode (the trusted
+      // migration function owns LEGACY→MIGRATING→OPTION_B via the Admin SDK),
+      // and once the account is MIGRATING/OPTION_B the lifetime aggregates are
+      // server-owned. Deletion tombstones and the bounded lease protocol have
+      // their own narrowly-scoped paths (#83); everything else stays behind
+      // the mutation/settings split.
+      allow update: if isOwner(userId) && (validDeletionUpdate(request.resource.data, resource.data)
+        || (resource.data.get('deleting', false) != true
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['financialMode'])
+          // Locked accounts get no lease protocol: a self-granted lease would
+          // otherwise open smokingMigrationFinish and its smokingUnits write.
+          // Every finish clears the lease keys, so this closes that branch too.
+          && (!financialLocked(database, userId)
+              || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lifetimeAggregates', 'smokingMigrationLeaseId', 'smokingMigrationLeaseUntil']))
+          && (smokingMigrationFinish(request.resource.data, resource.data)
+            || (!smokingLeaseHeld(resource.data)
+              && (
+                (isMutationOnlyUpdate() && validMutationUpdate()) ||
+                (isSettingsOnlyUpdate() && validSettingsUpdate())
+              )))));
+      // A MIGRATING/OPTION_B profile cannot be deleted by the client: deleting
+      // and recreating it (as LEGACY) would drop the financial-mode lock while
+      // the account's financial history stays in place, re-opening every
+      // direct-write path the lock closes. Locked accounts are already unable
+      // to client-wipe their logs/days (see below), so this adds no new
+      // restriction to account deletion — that needs a trusted path. A held
+      // migration lease likewise blocks deletion; a tombstoned account can
+      // never be deleted by the client, so the marker survives token reuse.
+      allow delete: if isOwner(userId)
+        && !financialLocked(database, userId)
+        && resource.data.get('deleting', false) != true
+        && !smokingLeaseHeld(resource.data);
+
+      match /configs/{configId} {
+        allow read: if isOwner(userId);
+        // A tracker needs an existing profile (TABAK-007). accountWritable
+        // alone treats a missing profile as writable, which let configs exist
+        // with no profile. Both clients only reach "add tracker" after the
+        // profile has loaded. existsAfter also allows a batch that creates
+        // the profile and a config together.
+        allow create, update: if isOwner(userId) && profileExistsAfter(userId) && accountWritable(userId) && validConfig();
+        allow delete: if isOwner(userId) && !financialLocked(database, userId) && accountDeletable(userId);
+      }
+
+      match /logs/{logId} {
+        allow read: if isOwner(userId);
+        // Phase-3 lock: in MIGRATING/OPTION_B the trusted callable is the only
+        // writer of consumption; direct client writes are rejected outright.
+        allow create: if isOwner(userId) && !financialLocked(database, userId) && accountWritable(userId) && validLogEntry();
+        // logDate is immutable: an edit may only re-count the day it already
+        // belongs to. Relabelling a log to another date would move counts
+        // between days while lifetimeAggregates stayed put.
+        allow update: if isOwner(userId) && !financialLocked(database, userId) && accountWritable(userId)
+          && validLogEntry()
+          && request.resource.data.logDate == resource.data.logDate
+          && request.resource.data.get('trackerSnapshots', {}) == resource.data.get('trackerSnapshots', {});
+        allow delete: if isOwner(userId) && !financialLocked(database, userId) && accountDeletable(userId);
+      }
+
+      match /days/{date} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && !financialLocked(database, userId) && accountWritable(userId) && validDayCreate(date);
+        allow update: if isOwner(userId) && !financialLocked(database, userId) && accountWritable(userId) && validDayUpdate(date);
+        // Day deletes are allowed only during an account wipe, i.e. once the
+        // profile is tombstoned (`deleting: true`), which every client wipe
+        // since v1.0.9 does before deleting subcollections. Otherwise delete +
+        // recreate would bypass the closed-day freezes above (audit 2026-11-12
+        // TABAK-002): a tombstoned account rejects every create
+        // (accountWritable), so a deleted day can't come back rewritten.
+        // Android v1.0.6–v1.0.8 wiped without tombstoning first; their account
+        // deletion now stops at `days` and can be finished from a current client.
+        allow delete: if isOwner(userId) && !financialLocked(database, userId) && accountTombstoned(userId);
+      }
+
+      match /meta/{metaId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && accountWritable(userId) && (
+          (metaId == 'profile' && validMetaShape()) ||
+          (metaId == 'dayStatusBackfill' && !financialLocked(database, userId)
+            && request.resource.data.keys().hasOnly(['afterDate', 'complete'])
+            && (request.resource.data.afterDate == '' || isDateString(request.resource.data.afterDate))
+            && request.resource.data.complete is bool) ||
+          (metaId.matches('^legacy_[0-9-]+_[A-Za-z0-9_-]+_[0-9]+$')
+            && request.resource.data.keys().hasOnly(['date', 'applied'])
+            && isDateString(request.resource.data.date)
+            && request.resource.data.applied == true));
+        allow delete: if isOwner(userId) && !financialLocked(database, userId) && accountDeletable(userId);
+      }
+
+      // OPTION B canonical daily financial ledger. For a LEGACY account the
+      // ledger is app-maintained and, like the day doc, is owner-writable —
+      // same Spark residual as `days` (an owner can misstate their own
+      // non-identity data; cross-user isolation and shape bounds still hold).
+      match /dailyFinancials/{date} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && !financialLocked(database, userId) && accountWritable(userId) && validLedgerCreate(date);
+        allow update: if isOwner(userId) && !financialLocked(database, userId) && accountWritable(userId) && validLedgerUpdate(date);
+        allow delete: if isOwner(userId) && !financialLocked(database, userId) && accountDeletable(userId);
+      }
+
+      // Request-idempotency receipts (created once per logical operation).
+      match /financialOperations/{operationId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && !financialLocked(database, userId) && accountWritable(userId) && validOperationReceipt();
+        allow update: if false; // immutable once written
+        allow delete: if isOwner(userId) && !financialLocked(database, userId) && accountDeletable(userId);
+      }
+
+      // AUD-016: receipts written by the trusted `executeFinancialOperation`
+      // callable live in a SEPARATE namespace that no client can ever read or
+      // write, in any financial mode. A forged LEGACY-gateway receipt in
+      // `financialOperations` therefore can never satisfy the callable's
+      // idempotency check or replay a client-authored `result`. The Admin SDK
+      // bypasses rules, so only the callable writes here. Explicit deny for
+      // documentation — the catch-all below would deny these anyway.
+      match /trustedOperations/{operationId} {
+        allow read, write: if false;
+      }
+
+      // Item 2: Server-controlled restoration evidence tombstones.
+      // Explicit deny — only trusted executeFinancialOperation callable manages this.
+      match /trustedDeletedLogs/{logId} {
+        allow read, write: if false;
+      }
+
+      // Per-user rate-limit counters for the trusted callable. A client that
+      // could write here could reset its own limit. Explicit deny.
+      match /trustedRateLimits/{limiterId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

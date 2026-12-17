@@ -636,7 +636,12 @@ service cloud.firestore {
           // as "no revision" for compatibility; a present value must increase.
           || !('rev' in d) || d.rev == null
           || (isWholeNumber(d.rev) && d.rev >= 1 && d.rev <= 1000000000
-            && (!('rev' in before) || before.rev == null || d.rev > before.rev)))
+            // Missing, null or malformed historical rev is treated as 0 so a
+            // current client can repair the document; comparing an int to a
+            // string/object would otherwise be a rules evaluation error and
+            // permanently block that day's updates.
+            && (!('rev' in before) || !isWholeNumber(before.rev) || before.rev < 1
+              || d.rev > before.rev)))
         && (!changed.hasAny(['counts']) || validCounterCountDelta(d, before) || validDayCountMap(d.counts))
         // Once a day is closed, its existing config stamps are frozen —
         // enforced by rules (item 2), not just a client convention.
