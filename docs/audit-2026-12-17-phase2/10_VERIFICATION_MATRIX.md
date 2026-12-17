@@ -22,7 +22,8 @@ reported as passing.
 | 8 | Web build | `npm run build` | **PASS** — built in ~1 s; 45 precache entries / 2291.14 KiB (`evidence/web-build.log`) |
 | 9 | PWA regression | `npm run test:pwa` (no env var) | **PASS** — 27/27 scenarios, Chrome 159.0.8154.6, exit 0 (`evidence/pwa-regression.log`) |
 | 10 | Accessibility (axe) | `npm run test:a11y` | **PASS** — 0 violations, 16 view/viewport combos, 10 accents, 200% reflow PASS, exit 0 (`evidence/a11y.log`) |
-| 11 | Production dependency audit | `npm run audit:prod` | **PASS** — 0 vulnerabilities (`evidence/web-audit-prod.log`) |
+| 11 | Web production dependency audit | `npm run audit:prod` (`npm audit --omit=dev --audit-level=high`) | **PASS** — 0 vulnerabilities (`evidence/web-audit-prod.log`) |
+| 11b | Functions dependency audit | `cd functions && npm audit --omit=dev --audit-level=high` | **PASS (high/critical gate)** — 0 high/critical; 7 moderate transitive (`google-gax`/`protobufjs` chain, no fix within range), exit 0 (`evidence/functions-audit.log`) |
 | 12 | Functions unit | `cd functions && npm test` | **PASS** — 77/77 (`evidence/functions-unit.log`) |
 | 13 | Functions emulator integration | running emulators `--project demo-tabakpp-test`, `GCLOUD_PROJECT=demo-tabakpp-test node functions/emulator.integration.mjs` | **PASS** — 30/30 suites (`evidence/functions-emulator-integration.log`) |
 | 14 | Kotlin/Android mobile task | `gradle-retry.sh :shared:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:testDebugUnitTest :androidApp:lintDebug :androidApp:assembleDebug :androidApp:assembleRelease --no-daemon` | **PASS** — BUILD SUCCESSFUL in 3m51s (`evidence/android-mobile-build.log`) |
