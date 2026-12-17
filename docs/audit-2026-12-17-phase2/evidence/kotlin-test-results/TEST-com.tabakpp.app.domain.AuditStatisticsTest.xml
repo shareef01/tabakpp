@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.domain.AuditStatisticsTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:49:34.393Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.049">
+  <properties/>
+  <testcase name="monthlyCreditsAreAdditiveButTheLiveDayProjectionIsNot" classname="com.tabakpp.app.domain.AuditStatisticsTest" time="0.019"/>
+  <testcase name="foldedTodayIsNotAddedToLifetimeTwice" classname="com.tabakpp.app.domain.AuditStatisticsTest" time="0.03"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:46:17.946Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="6.03">
+  <properties/>
+  <testcase name="rendersTheCanonicalSpentToday" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="5.163"/>
+  <testcase name="rendersAVerifiedZero" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="0.222"/>
+  <testcase name="rendersUnavailable_notAFabricatedZero" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="0.318"/>
+  <testcase name="rendersUnavailableSpent_whenOnlyTheSpentComponentIsUnresolved" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="0.238"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.domain.ExportDailyFinancialsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:49:34.574Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.016">
+  <properties/>
+  <testcase name="unresolvedComponent_isMarkedUnknownInTheSummary" classname="com.tabakpp.app.domain.ExportDailyFinancialsTest" time="0.007"/>
+  <testcase name="csv_addsACompanionSection_withTheCreditOncePerDate" classname="com.tabakpp.app.domain.ExportDailyFinancialsTest" time="0.001"/>
+  <testcase name="missingLedger_isUnavailable_notZero" classname="com.tabakpp.app.domain.ExportDailyFinancialsTest" time="0.001"/>
+  <testcase name="legacy_addsNoCanonicalSection" classname="com.tabakpp.app.domain.ExportDailyFinancialsTest" time="0.001"/>
+  <testcase name="json_carriesTheDateLevelCreditOnce_preservingSourceRecords" classname="com.tabakpp.app.domain.ExportDailyFinancialsTest" time="0.001"/>
+  <testcase name="migratingDateWithoutLedger_staysLegacyOwned" classname="com.tabakpp.app.domain.ExportDailyFinancialsTest" time="0.001"/>
+  <testcase name="csv_neutralizesNewlineAndWhitespaceFormulaVectors_andRoundsEconomics_F07" classname="com.tabakpp.app.domain.ExportDailyFinancialsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

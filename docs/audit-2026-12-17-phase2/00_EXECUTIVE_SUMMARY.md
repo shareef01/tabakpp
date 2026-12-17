@@ -46,8 +46,8 @@ Phase 1 was not assumed correct. Independent challenges found:
    lane uses **`demo-tabakpp-test`** (transposed letters). Corrected harness
    gives **38/38 instrumentation pass**, including testL/testM.
 7. **P2-07 (P3) — coverage baseline was wrong.** Base measured 71.94% stmts /
-   65.25% branch / 68.76% funcs / 74.85% lines; Phase 2 is 72.04 / 65.58 /
-   66.11 / 75.40. No coverage regression; function aggregate fell only because
+   65.25% branch / 68.76% funcs / 74.85% lines; Phase 2 is 72.16 / 65.75 /
+   66.36 / 75.54. No coverage regression; function aggregate fell only because
    `App.jsx`/`useMediaQuery.js` entered the measured set (38→40 files).
 8. **P2-08 (P3) — two near-identical demo project IDs** in the Android and
    Functions CI lanes (a tooling footgun; each lane is consistent).
@@ -63,7 +63,7 @@ Phase 1 was not assumed correct. Independent challenges found:
 
 | Gate | Result |
 |---|---|
-| Web lint / unit / contract / coverage | 0 errors; **702/702** (42 files); **96/96**; 72.04/65.58/66.11/75.40 |
+| Web lint / unit / contract / coverage | 0 errors; **702/702** (42 files); **96/96**; 72.16/65.75/66.36/75.54 |
 | Rules + emulator (incl. 17 mixed-version tests) | **235/235** (rules 142, compat 17, registry 59, ledger 15, offline 2) |
 | PWA / axe a11y / build / prod audit | 27/27; 0 violations (16 combos); build 45 entries/2291 KiB; 0 vulnerabilities |
 | Functions | unit **77/77**; emulator integration **30/30** (correct project) |

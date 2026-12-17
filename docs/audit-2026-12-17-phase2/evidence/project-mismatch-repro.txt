@@ -1,0 +1,7 @@
+## Wrong project path (Phase 1 harness typo: demo-takabpp-test)
+HTTP 404
+Not Found
+
+## Correct project path (demo-tabakpp-test)
+HTTP 401
+{"error":{"message":"Sign-in required.","status":"UNAUTHENTICATED"}}

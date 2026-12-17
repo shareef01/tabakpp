@@ -15,7 +15,7 @@ reported as passing.
 | 1 | Git hygiene | `git diff --check`; working tree review; `evidence/git-diff-check.txt`, `complete-remediation.diff`, `phase2-uncommitted.diff` | **PASS** (details in evidence) |
 | 2 | Web lint | `cd webApp && npm run lint` | **PASS** — 0 errors, 0 warnings |
 | 3 | Web unit | `cd webApp && npm run test:run` | **PASS** — **702/702**, 42 files (`evidence/web-unit-phase2.log`) |
-| 4 | Web coverage | `npm run coverage` | **PASS (non-gating)** — 72.04% stmts / 65.58% branch / 66.11% funcs / 75.40% lines (`evidence/web-coverage-phase2.log`) |
+| 4 | Web coverage | `npm run coverage` | **PASS (non-gating)** — 72.16% stmts / 65.75% branch / 66.36% funcs / 75.54% lines (`evidence/web-coverage-phase2.log`) |
 | 5 | Contract fixtures | `npm run test:contract` | **PASS** — 96/96 (`evidence/web-contract.log`) |
 | 6 | Rules + emulator (all) | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npx vitest run --config vitest.rules.config.js` against running emulator | **PASS** — **235/235** in 5 files: rules 142, compat 17, registry 59, ledger 15, offline 2 (`evidence/rules-full-and-compat.log`, `web-rules-junit.xml`) |
 | 7 | Mixed-version/rollback matrix | `src/firestore.compat.rules.test.js` (part of #6) | **PASS** — 17/17 (old rules + new rules, v1.0.6/7 payloads, malformed rev, scrub recovery) |

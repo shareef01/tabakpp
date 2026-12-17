@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.composeapp.ui.screens.PouchPriceDefaultTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:46:35.427Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.059">
+  <properties/>
+  <testcase name="savedZeroPouchPriceIsKept" classname="com.tabakpp.app.composeapp.ui.screens.PouchPriceDefaultTest" time="0.05"/>
+  <testcase name="packAccountGetsTheSuggestion" classname="com.tabakpp.app.composeapp.ui.screens.PouchPriceDefaultTest" time="0.001"/>
+  <testcase name="savedPouchPriceIsKept" classname="com.tabakpp.app.composeapp.ui.screens.PouchPriceDefaultTest" time="0.005"/>
+  <testcase name="unconfiguredGetsTheSuggestion" classname="com.tabakpp.app.composeapp.ui.screens.PouchPriceDefaultTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

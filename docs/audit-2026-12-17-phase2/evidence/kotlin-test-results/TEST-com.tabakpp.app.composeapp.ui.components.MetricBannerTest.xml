@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:46:23.992Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="2.125">
+  <properties/>
+  <testcase name="goalStatus_atTarget_showsWithinTargets" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.215"/>
+  <testcase name="trackingStreak_longValueDoesNotOverflow" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.185"/>
+  <testcase name="goalStatus_overTarget_showsTrackerCount" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.157"/>
+  <testcase name="endDay_hiddenWhenNoOpenSession" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.183"/>
+  <testcase name="trackingStreak_displaysGoalZeroButTrackingPositive" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.193"/>
+  <testcase name="endDay_shownWhenOpenSession_firesCallback" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.306"/>
+  <testcase name="atTarget_isDistinctFromOverTarget" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.123"/>
+  <testcase name="trackingStreak_usesSingularDaySuffixWhenOne" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.121"/>
+  <testcase name="overTarget_showsOverTarget_andZeroRemaining" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.122"/>
+  <testcase name="goalStatus_overTarget_showsMultipleTrackers" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.112"/>
+  <testcase name="goalStatus_underTarget_showsWithinTargets" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.11"/>
+  <testcase name="goalStatus_null_showsNoTarget" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.125"/>
+  <testcase name="rendersLabelsAndValues" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerTest" time="0.158"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

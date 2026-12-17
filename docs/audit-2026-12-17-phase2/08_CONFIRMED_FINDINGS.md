@@ -174,7 +174,7 @@ deployed Functions + operator-set `financialMode`); they are classified P1/P2 as
 - **Evidence status:** CONFIRMED → **FIXED (documentation)**.
 - **Detail:** Phase 1 compared against an unverified 72.73/66.24 baseline. Base
   `f83c11a` measured 71.94% stmts / 65.25% branch / 68.76% funcs / 74.85% lines;
-  Phase 2 is 72.04/65.58/66.11/75.40. Function-coverage aggregate fell because
+  Phase 2 is 72.16/65.75/66.36/75.54. Function-coverage aggregate fell because
   `App.jsx`/`useMediaQuery.js` entered the measured set (38→40 files); every
   previously measured file improved. See 11.
 

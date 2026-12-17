@@ -1,0 +1,14 @@
+3727f78 docs(audit): finalize Phase 2 commit hashes and verdict wording
+42f99b8 docs(audit): Phase 2 adversarial review, corrections and release verdict
+8a4c0db fix(android): reset-tolerant counter ack, legacy cache erasure and locked edit guard
+b4caf9a fix(web): make counter ack reset-tolerant and bounded; guard locked tracker edits
+bcbcaf2 fix(rules): repair malformed historical rev and add mixed-version compatibility matrix
+3126a49 docs(audit): 2026-12-17 audit, invariants, finding registry and verification
+b00ef56 fix(functions): reject future-dated manual entries and align rounding
+1347c06 fix(android): mirror day rev, open-day restamp, tombstone guards and in-memory cache
+299499d fix(web): version counter ops, restamp open-day edits and harden lifecycle
+bb374a7 fix(rules): accept optional monotonic day write revision
+f83c11a Merge pull request #209 from shareef01/release/v1.0.24
+692cd0d chore(release): prepare v1.0.24
+7143955 Merge pull request #206 from shareef01/dependabot/gradle/gradle-dependencies-e83c6ef1c0
+1045f76 Merge branch 'main' into dependabot/gradle/gradle-dependencies-e83c6ef1c0

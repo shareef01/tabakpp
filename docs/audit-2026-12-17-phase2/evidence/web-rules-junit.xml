@@ -1,0 +1,1153 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="218" failures="0" errors="0" time="40.575839859">
+    <testsuite name="src/firestore.rules.test.js" timestamp="2026-12-17T01:24:10.447Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" tests="142" failures="0" errors="0" skipped="0" time="8.452010278">
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; allows an owner to create a zeroed profile" time="0.111753594">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; denies cross-user reads and writes" time="0.085408304">
+            <system-err>
+[2026-12-17T01:23:55.330Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed45 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; unitsPerPack &gt; accepts whole numbers within bounds on the settings path" time="0.083410619">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; unitsPerPack &gt; rejects zero, negative, fractional, oversized, and non-numeric values" time="0.096890429">
+            <system-err>
+[2026-12-17T01:23:55.462Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed49 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.471Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed4a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.482Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed4b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.493Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed4c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.502Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed4d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.511Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed4e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; unitsPerPack &gt; stays on the settings path — a mutation write cannot carry it" time="0.045476974">
+            <system-err>
+[2026-12-17T01:23:55.557Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed50 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; unitsPerPack &gt; is rejected on another user profile" time="0.040927133">
+            <system-err>
+[2026-12-17T01:23:55.598Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed52 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; prevents settings writes from changing aggregates" time="0.042040131">
+            <system-err>
+[2026-12-17T01:23:55.640Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed54 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; rejects invalid tracker configuration fields" time="0.049793056">
+            <system-err>
+[2026-12-17T01:23:55.690Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed56 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; documents the Spark residual by allowing owner mutation-only aggregates" time="0.054084762">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; allows in-range activeCounts values on mutation writes" time="0.050137794">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; rejects out-of-range, fractional, or non-numeric count map values" time="0.085217635">
+            <system-err>
+[2026-12-17T01:23:55.839Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed5d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.849Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed5e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.859Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed5f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.870Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed60 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, Unsupported operation error. Received: string &gt;= int. Expected: string &gt;= string, bytes &gt;= bytes, int &gt;= int, float &gt;= float, duration &gt;= duration, timestamp &gt;= timestamp, constraint &gt;= any, any &gt;= constraint. for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:55.880Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed61 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; rejects oversized count maps" time="0.045781484">
+            <system-err>
+[2026-12-17T01:23:55.926Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed63 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; allows settings updates even when existing activeCounts would fail validCountMap" time="0.042798542">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; allows settings updates when an existing avatar is oversized but unchanged" time="0.051460039">
+            <system-err>
+[2026-12-17T01:23:56.020Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed67 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; allows stripping legacy eco fields alongside a settings change" time="0.03925575">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; legacy eco fields are delete-only &gt; rejects writing a value to any legacy eco field" time="0.120091164">
+            <system-err>
+[2026-12-17T01:23:56.105Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed6b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.113Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed6c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.121Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed6d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.129Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed6e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.137Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed6f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.145Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed70 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.152Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed71 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.161Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed72 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.170Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed73 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.179Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed74 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; legacy eco fields are delete-only &gt; rejects overwriting a legacy eco field that already holds a value" time="0.0467504">
+            <system-err>
+[2026-12-17T01:23:56.219Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed76 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.226Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed77 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; legacy eco fields are delete-only &gt; allows deleting a single legacy eco field" time="0.039365332">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; legacy eco fields are delete-only &gt; keeps settings saves working on profiles that still hold legacy eco fields" time="0.046341336">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; refuses to let a settings write rewrite createdAt" time="0.052010741">
+            <system-err>
+[2026-12-17T01:23:56.364Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed7d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="Firestore ownership and write paths &gt; pins logDate on a history edit but allows re-counting the same day" time="0.048751506">
+            <system-err>
+[2026-12-17T01:23:56.413Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed7f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L818, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="tracker baseline field (item 3) &gt; accepts a whole-number baseline, or an explicit null (not set)" time="0.051527645">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="tracker baseline field (item 3) &gt; rejects a negative, fractional, or oversized baseline" time="0.059186983">
+            <system-err>
+[2026-12-17T01:23:56.510Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed83 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.517Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed84 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:56.524Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed85 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; allows an owner to create a day doc whose date matches the document id" time="0.050766021">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; rejects a day doc whose date field does not match the document id" time="0.039738705">
+            <system-err>
+[2026-12-17T01:23:56.615Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed89 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; denies cross-user reads and writes on days" time="0.055500384">
+            <system-err>
+[2026-12-17T01:23:56.670Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed8c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; allows counts/snapshot updates while a day is still open" time="0.051079541">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; closing a day (open -&gt; closed) is allowed, but reopening it is not" time="0.05734777">
+            <system-err>
+[2026-12-17T01:23:56.779Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed90 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; once closed, trackerSnapshots is frozen even though counts may still be corrected" time="0.057218772">
+            <system-err>
+[2026-12-17T01:23:56.836Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed92 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; TABAK-001: a late tap may add the first stamp of a tracker on a closed day &gt; allows adding exactly the stamp of updatedTrackerId, with its count" time="0.053927967">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; TABAK-001: a late tap may add the first stamp of a tracker on a closed day &gt; denies adding a stamp whose id is not updatedTrackerId" time="0.052102513">
+            <system-err>
+[2026-12-17T01:23:56.942Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed96 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; TABAK-001: a late tap may add the first stamp of a tracker on a closed day &gt; denies adding a new stamp while also changing an existing one" time="0.052244292">
+            <system-err>
+[2026-12-17T01:23:56.994Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed98 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; TABAK-001: a late tap may add the first stamp of a tracker on a closed day &gt; denies adding two new stamps in one write" time="0.049245496">
+            <system-err>
+[2026-12-17T01:23:57.044Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed9a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; TABAK-001: a late tap may add the first stamp of a tracker on a closed day &gt; denies removing an existing stamp" time="0.058935552">
+            <system-err>
+[2026-12-17T01:23:57.103Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed9c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; TABAK-001: a late tap may add the first stamp of a tracker on a closed day &gt; denies an invalid new stamp" time="0.049931761">
+            <system-err>
+[2026-12-17T01:23:57.153Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ed9e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; TABAK-001: a late tap may add the first stamp of a tracker on a closed day &gt; allows the eighth stamp on a closed day (seven existing), within the rules budget" time="0.053166343">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; TABAK-001: a late tap may add the first stamp of a tracker on a closed day &gt; denies a ninth stamp on a closed day (tracker cap)" time="0.057318436">
+            <system-err>
+[2026-12-17T01:23:57.263Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eda4 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; foldedIntoLifetime cannot be reset to false once true" time="0.050210989">
+            <system-err>
+[2026-12-17T01:23:57.313Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eda6 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; rejects a malformed date, an oversized snapshot map, or extra keys" time="0.072648703">
+            <system-err>
+[2026-12-17T01:23:57.349Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eda8 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:57.359Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eda9 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:57.369Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edaa error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:57.375Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edab error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:57.386Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edac error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; caps trackerSnapshots at exactly 8 entries — the client tracker limit (AUD-005)" time="0.061435607">
+            <system-err>
+[2026-12-17T01:23:57.447Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edae error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; rejects a full-document set() that rewrites immutable/frozen fields on an open day" time="0.050635347">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; set() full-replace is rejected when foldedIntoLifetime changes unexpectedly" time="0.050877488">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; set() that changes a frozen field on a closed day is rejected" time="0.05142847">
+            <system-err>
+[2026-12-17T01:23:57.601Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edb4 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L827:26 for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; set() full-replace where existing doc lacks closedAt but set writes null is NOT a rules violation" time="0.058778966">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/days/{date} — dated daily-document model (items 1, 2, 13) &gt; rejects fractional counts and fractional snapshot targets in day documents" time="0.06354441">
+            <system-err>
+[2026-12-17T01:23:57.700Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edb8 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:57.711Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edb9 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:57.723Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edba error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="day write revision (rev) — L-01 optimistic-operation ordering &gt; accepts an optional positive integer rev on create and rejects invalid values" time="0.100648405">
+            <system-err>
+[2026-12-17T01:23:57.786Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edbc error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:57.799Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edbd error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:57.812Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edbe error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:57.824Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edbf error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="day write revision (rev) — L-01 optimistic-operation ordering &gt; accepts a strictly increasing rev and rejects decreasing/malformed changes" time="0.085417383">
+            <system-err>
+[2026-12-17T01:23:57.893Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edc1 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:57.902Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edc2 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:57.909Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edc3 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="day write revision (rev) — L-01 optimistic-operation ordering &gt; lets an out-of-date client update a rev-bearing day without touching rev (compat)" time="0.054908057">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="day write revision (rev) — L-01 optimistic-operation ordering &gt; lets an old full-replace (no rev / rev null) write a rev-bearing day" time="0.065593498">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="day write revision (rev) — L-01 optimistic-operation ordering &gt; allows an old-client create without rev, then a new-client rev-1 update" time="0.049416609">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="day write revision (rev) — L-01 optimistic-operation ordering &gt; still freezes snapshots on a closed day when rev is bumped with counts" time="0.059211636">
+            <system-err>
+[2026-12-17T01:23:58.139Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edcd error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/meta/{id} — avatar split from the profile doc (item 12) &gt; allows an owner to write and read their own avatar doc" time="0.041970359">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/meta/{id} — avatar split from the profile doc (item 12) &gt; denies cross-user access" time="0.037262326">
+            <system-err>
+[2026-12-17T01:23:58.218Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edd3 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;update&apos; @ L842, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/meta/{id} — avatar split from the profile doc (item 12) &gt; rejects an oversized avatar or unknown keys" time="0.052078628">
+            <system-err>
+[2026-12-17T01:23:58.263Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edd5 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L842, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L842, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:58.270Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edd6 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L842, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L842, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/dailyFinancials/{date} — OPTION B canonical ledger (local rules) &gt; allows an owner to create and read their ledger for the matching date" time="0.052720194">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/dailyFinancials/{date} — OPTION B canonical ledger (local rules) &gt; rejects a ledger whose date field does not match the document id, or extra keys" time="0.043571481">
+            <system-err>
+[2026-12-17T01:23:58.361Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eddb error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:58.366Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eddc error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/dailyFinancials/{date} — OPTION B canonical ledger (local rules) &gt; folds foldedIntoLifetime one-way and rejects a re-open" time="0.055099074">
+            <system-err>
+[2026-12-17T01:23:58.422Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edde error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L862, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="users/{uid}/dailyFinancials/{date} — OPTION B canonical ledger (local rules) &gt; denies cross-user reads and writes" time="0.043024551">
+            <system-err>
+[2026-12-17T01:23:58.465Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ede1 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; LEGACY account: legacy client writes remain allowed (backward compatible)" time="0.059067762">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; DIAG: LEGACY atomic log + ledger(Kotlin shape) + receipt commit succeeds" time="0.053455208">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; REGRESSION: LEGACY 5-document atomic commit (log + day + ledger + receipt + profile) succeeds" time="0.072394409">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; REGRESSION: authenticated LEGACY create of the full UserProfile shape is allowed" time="0.024923592">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; REGRESSION: web ensureUserDocument create shape is allowed" time="0.025326858">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; F-07: retired eco keys are rejected on profile create &gt; rejects ecoMode even with a zero/false value" time="0.026934894">
+            <system-err>
+[2026-12-17T01:23:58.727Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edea error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; F-07: retired eco keys are rejected on profile create &gt; rejects retailPrice even with a zero/false value" time="0.026842494">
+            <system-err>
+[2026-12-17T01:23:58.754Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edeb error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; F-07: retired eco keys are rejected on profile create &gt; rejects retailQty even with a zero/false value" time="0.02598344">
+            <system-err>
+[2026-12-17T01:23:58.780Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edec error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; F-07: retired eco keys are rejected on profile create &gt; rejects ryoPrice even with a zero/false value" time="0.027188979">
+            <system-err>
+[2026-12-17T01:23:58.807Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eded error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; F-07: retired eco keys are rejected on profile create &gt; rejects ryoYield even with a zero/false value" time="0.02534795">
+            <system-err>
+[2026-12-17T01:23:58.833Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edee error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; F-07: retired eco keys are rejected on profile create &gt; rejects an unbounded payload smuggled in a retired key" time="0.03964854">
+            <system-err>
+[2026-12-17T01:23:58.873Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edef error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; F-07: retired eco keys are rejected on profile create &gt; rejects the old all-zero eco block that the previous fixture carried" time="0.024815546">
+            <system-err>
+[2026-12-17T01:23:58.897Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edf0 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; REGRESSION: a ledger with an UNKNOWN extra key is still REJECTED" time="0.034835394">
+            <system-err>
+[2026-12-17T01:23:58.932Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edf2 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedOperations — server-only receipt namespace (AUD-016) &gt; LEGACY: owner create is REJECTED (namespace is server-only, unconditionally)" time="0.033073077">
+            <system-err>
+[2026-12-17T01:23:58.965Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edf4 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L882, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L882, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedOperations — server-only receipt namespace (AUD-016) &gt; OPTION_B: owner create is REJECTED (even in the trusted financial mode)" time="0.037012084">
+            <system-err>
+[2026-12-17T01:23:59.002Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edf6 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L882, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L882, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedOperations — server-only receipt namespace (AUD-016) &gt; MIGRATING: owner create is REJECTED" time="0.034150805">
+            <system-err>
+[2026-12-17T01:23:59.037Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edf8 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L882, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L882, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedOperations — server-only receipt namespace (AUD-016) &gt; owner read is REJECTED (receipt contents never leak to clients)" time="0.050086112">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedOperations — server-only receipt namespace (AUD-016) &gt; owner update and delete are REJECTED (receipts are immutable and unerasable by clients)" time="0.05842417">
+            <system-err>
+[2026-12-17T01:23:59.140Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edfe error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;update&apos; @ L882, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:59.145Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173edff error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;delete&apos; @ L882, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedOperations — server-only receipt namespace (AUD-016) &gt; cross-user access is REJECTED (owner isolation still applies to the catch-all)" time="0.040931672">
+            <system-err>
+[2026-12-17T01:23:59.186Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee02 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L882, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L882, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedRateLimits — server-only limiter namespace &gt; LEGACY: owner create/reset is REJECTED" time="0.034615184">
+            <system-err>
+[2026-12-17T01:23:59.221Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee04 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L894, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L894, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedRateLimits — server-only limiter namespace &gt; OPTION_B: owner create/reset is REJECTED" time="0.034195225">
+            <system-err>
+[2026-12-17T01:23:59.255Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee06 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L894, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L894, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedRateLimits — server-only limiter namespace &gt; MIGRATING: owner create/reset is REJECTED" time="0.040024428">
+            <system-err>
+[2026-12-17T01:23:59.295Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee08 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L894, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L894, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; trustedRateLimits — server-only limiter namespace &gt; owner read, update and delete are REJECTED" time="0.05986773">
+            <system-err>
+[2026-12-17T01:23:59.350Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee0c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;update&apos; @ L894, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:59.355Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee0d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;delete&apos; @ L894, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B: client log create is REJECTED" time="0.039018358">
+            <system-err>
+[2026-12-17T01:23:59.394Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee0f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L814:26 for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900, evaluation error at L818:26 for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B: client day (counter) write is REJECTED" time="0.043580422">
+            <system-err>
+[2026-12-17T01:23:59.438Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee11 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L827:26 for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B: client historical day UPDATE is REJECTED (updateHistoricalDay fails closed)" time="0.053116755">
+            <system-err>
+[2026-12-17T01:23:59.491Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee14 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B: client ledger + receipt writes are REJECTED" time="0.046829111">
+            <system-err>
+[2026-12-17T01:23:59.532Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee16 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L861:26 for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, evaluation error at L862:26 for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:59.537Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee17 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L869:26 for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L870, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B: client lifetimeAggregates forgery is REJECTED" time="0.044014697">
+            <system-err>
+[2026-12-17T01:23:59.582Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee19 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; MIGRATING: client log create is REJECTED" time="0.039499079">
+            <system-err>
+[2026-12-17T01:23:59.621Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee1b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L814:26 for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900, evaluation error at L818:26 for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; MIGRATING: client day (counter) write is REJECTED" time="0.040012345">
+            <system-err>
+[2026-12-17T01:23:59.661Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee1d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L827:26 for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; MIGRATING: client historical day UPDATE is REJECTED (updateHistoricalDay fails closed)" time="0.054450593">
+            <system-err>
+[2026-12-17T01:23:59.716Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee20 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; MIGRATING: client ledger + receipt writes are REJECTED" time="0.045926127">
+            <system-err>
+[2026-12-17T01:23:59.755Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee22 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L861:26 for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, evaluation error at L862:26 for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:59.762Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee23 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L869:26 for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L870, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; MIGRATING: client lifetimeAggregates forgery is REJECTED" time="0.037111817">
+            <system-err>
+[2026-12-17T01:23:59.799Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee25 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B: even a &quot;compliant&quot; atomic log + ledger client commit is REJECTED" time="0.043896176">
+            <system-err>
+[2026-12-17T01:23:59.842Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee27 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L814:26 for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900, evaluation error at L818:26 for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900, evaluation error at L861:26 for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, evaluation error at L862:26 for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; a client can NEVER write its own financialMode (trusted function owns it)" time="0.049074873">
+            <system-err>
+[2026-12-17T01:23:59.884Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee29 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:59.892Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee2a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; a client-created profile can only start LEGACY (no self-assigned mode)" time="0.057005335">
+            <system-err>
+[2026-12-17T01:23:59.917Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee2b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:59.928Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee2c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:59.938Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee2d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; LEGACY: the owner can still delete their profile (account wipe)" time="0.032673303">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B: profile delete is REJECTED, closing the delete-and-recreate escape" time="0.058131812">
+            <system-err>
+[2026-12-17T01:24:00.014Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee32 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L794:24 for &apos;delete&apos; @ L794, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L794, false for &apos;delete&apos; @ L900
+
+[2026-12-17T01:24:00.023Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee33 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; MIGRATING: profile delete is REJECTED, closing the delete-and-recreate escape" time="0.068437174">
+            <system-err>
+[2026-12-17T01:24:00.078Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee36 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L794:24 for &apos;delete&apos; @ L794, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L794, false for &apos;delete&apos; @ L900
+
+[2026-12-17T01:24:00.093Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee37 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B: a legitimate NON-financial settings update still succeeds" time="0.036960749">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; cross-user financial writes are rejected in OPTION_B" time="0.037156446">
+            <system-err>
+[2026-12-17T01:24:00.179Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee3c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:00.182Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee3d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="OPTION B / MIGRATING trusted-write lock (Phase 3) &gt; OPTION_B cuts off the previously-allowed client ledger-touch bypass entirely" time="0.051837813">
+            <system-err>
+[2026-12-17T01:24:00.225Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee3f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L814:26 for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900, evaluation error at L818:26 for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:24:00.234Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee40 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; OPTION_B: a self-granted smoking lease cannot forge lifetime smokingUnits" time="0.073911371">
+            <system-err>
+[2026-12-17T01:24:00.271Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee42 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:00.293Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee44 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; MIGRATING: a self-granted smoking lease cannot forge lifetime smokingUnits" time="0.081325913">
+            <system-err>
+[2026-12-17T01:24:00.346Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee47 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:00.374Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee49 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; LEGACY: the smoking migration lease protocol still works" time="0.042814258">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; OPTION_B: a full tombstone overwrite cannot drop financialMode" time="0.091472943">
+            <system-err>
+[2026-12-17T01:24:00.470Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee4e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, evaluation error at L772:24 for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:00.496Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee50 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L861:26 for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, evaluation error at L862:26 for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; LEGACY: the client wipe can still overwrite the profile with a bare tombstone" time="0.041791145">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; a tombstoned account rejects dailyFinancials and financialOperations writes" time="0.065325374">
+            <system-err>
+[2026-12-17T01:24:00.618Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee57 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L861:26 for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, evaluation error at L862:26 for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:24:00.626Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee58 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L862, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:00.631Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee59 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L869:26 for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L870, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/configs/cig: delete denied while a lease is held" time="0.039936008">
+            <system-err>
+[2026-12-17T01:24:00.671Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee5b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L807:26 for &apos;delete&apos; @ L807, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L807, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/configs/cig: delete allowed once the leased account is tombstoned" time="0.056356156">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/configs/cig: delete without a lease allowed" time="0.055927816">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/logs/log1: delete denied while a lease is held" time="0.041319434">
+            <system-err>
+[2026-12-17T01:24:00.825Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee61 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L822:26 for &apos;delete&apos; @ L822, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L822, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/logs/log1: delete allowed once the leased account is tombstoned" time="0.041073241">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/logs/log1: delete without a lease allowed" time="0.041804275">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/days/2026-10-01: delete denied while a lease is held" time="0.042615557">
+            <system-err>
+[2026-12-17T01:24:00.950Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee67 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L837:26 for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/days/2026-10-01: delete allowed once the leased account is tombstoned" time="0.039775652">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/days/2026-10-01: delete without a lease denied (not tombstoned)" time="0.04046967">
+            <system-err>
+[2026-12-17T01:24:01.031Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee6b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L837:26 for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/meta/profile: delete denied while a lease is held" time="0.040533784">
+            <system-err>
+[2026-12-17T01:24:01.071Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee6d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L852:26 for &apos;delete&apos; @ L852, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L852, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/meta/profile: delete allowed once the leased account is tombstoned" time="0.050001813">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/meta/profile: delete without a lease allowed" time="0.04033697">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/dailyFinancials/2026-10-01: delete denied while a lease is held" time="0.042020994">
+            <system-err>
+[2026-12-17T01:24:01.204Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee73 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L863:26 for &apos;delete&apos; @ L863, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L863, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/dailyFinancials/2026-10-01: delete allowed once the leased account is tombstoned" time="0.044918869">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/dailyFinancials/2026-10-01: delete without a lease allowed" time="0.039124307">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/financialOperations/op1: delete denied while a lease is held" time="0.039481548">
+            <system-err>
+[2026-12-17T01:24:01.328Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee79 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L871:26 for &apos;delete&apos; @ L871, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L871, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/financialOperations/op1: delete allowed once the leased account is tombstoned" time="0.040752039">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="audit regressions: lease forgery, tombstone mode drop, tombstoned ledger writes &gt; held smoking lease blocks subcollection deletes until tombstoned &gt; users/alice/financialOperations/op1: delete without a lease allowed" time="0.043236031">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-007: trackers need a profile; the deletion marker is permanent &gt; denies creating a tracker when the profile does not exist (PROBE-2)" time="0.021842103">
+            <system-err>
+[2026-12-17T01:24:01.433Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee7e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L806:34 for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900, evaluation error at L806:34 for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-007: trackers need a profile; the deletion marker is permanent &gt; allows creating a tracker once the profile exists" time="0.034973681">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-007: trackers need a profile; the deletion marker is permanent &gt; allows creating the profile and a tracker in the same batch" time="0.027115715">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-007: trackers need a profile; the deletion marker is permanent &gt; denies updating an orphan tracker whose profile does not exist" time="0.033912506">
+            <system-err>
+[2026-12-17T01:24:01.530Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee83 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L806:34 for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900, false for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-007: trackers need a profile; the deletion marker is permanent &gt; still denies tracker writes on a tombstoned account" time="0.03906613">
+            <system-err>
+[2026-12-17T01:24:01.569Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee85 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L806:34 for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900, evaluation error at L806:34 for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-007: trackers need a profile; the deletion marker is permanent &gt; the deletion marker cannot be cleared (permanent by design)" time="0.058111419">
+            <system-err>
+[2026-12-17T01:24:01.604Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee87 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:01.611Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee88 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:01.621Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee89 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:01.627Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee8a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L794:24 for &apos;delete&apos; @ L794, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L794, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-002: a closed day cannot be deleted and recreated &gt; denies deleting a closed day on a live account (PROBE-1 step 1)" time="0.034794816">
+            <system-err>
+[2026-12-17T01:24:01.662Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee8c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L837:26 for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-002: a closed day cannot be deleted and recreated &gt; denies deleting an open day on a live account" time="0.048149959">
+            <system-err>
+[2026-12-17T01:24:01.710Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee8f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L837:26 for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-002: a closed day cannot be deleted and recreated &gt; denies a delete + recreate with inflated snapshots in one batch" time="0.050282646">
+            <system-err>
+[2026-12-17T01:24:01.760Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee91 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L827:26 for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-002: a closed day cannot be deleted and recreated &gt; denies deleting a day when the profile does not exist" time="0.034065739">
+            <system-err>
+[2026-12-17T01:24:01.794Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee93 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L837:26 for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-002: a closed day cannot be deleted and recreated &gt; allows deleting a day once the account is tombstoned (account wipe)" time="0.038187381">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-002: a closed day cannot be deleted and recreated &gt; a tombstoned account still cannot recreate the deleted day" time="0.044114152">
+            <system-err>
+[2026-12-17T01:24:01.877Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee97 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L827:26 for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, evaluation error at L828:26 for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-002: a closed day cannot be deleted and recreated &gt; the wipe order clients use works: tombstone first, then delete days" time="0.043945065">
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="TABAK-002: a closed day cannot be deleted and recreated &gt; another user cannot delete the day even when the owner is tombstoned" time="0.032429416">
+            <system-err>
+[2026-12-17T01:24:01.953Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee9b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;delete&apos; @ L837, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="authorization boundary — unauthenticated access and unknown collections &gt; denies every read and write to user data for an unauthenticated client" time="0.089890888">
+            <system-err>
+[2026-12-17T01:24:01.998Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee9e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L765, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:02.006Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173ee9f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:02.013Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eea0 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:02.020Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eea1 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L828, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:02.028Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eea2 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L842, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L842, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:02.036Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eea3 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L861, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L862, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:02.043Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eea4 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L870, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="authorization boundary — unauthenticated access and unknown collections &gt; denies collections the rules never name (no implicit open path)" time="0.029521554">
+            <system-err>
+[2026-12-17T01:24:02.061Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eea5 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:02.070Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eea7 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="authorization boundary — unauthenticated access and unknown collections &gt; financialOperations receipts are append-only and owner-scoped" time="0.07091097">
+            <system-err>
+[2026-12-17T01:24:02.122Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eeaa error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;update&apos; @ L870, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:24:02.144Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eeac error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L870, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/firestore.rules.test.js" name="authorization boundary — unauthenticated access and unknown collections &gt; rejects a receipt whose operationType is outside the supported set" time="0.042708586">
+            <system-err>
+[2026-12-17T01:24:02.187Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x1173eeae error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L869, false for &apos;create&apos; @ L900, false for &apos;update&apos; @ L870, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+    </testsuite>
+    <testsuite name="src/services/dailyLedger.emulator.test.js" timestamp="2026-12-17T01:24:10.476Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" tests="15" failures="0" errors="0" skipped="0" time="4.40556625">
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — OPTION B canonical day-level credit &gt; one credit per date: day 3 + manual 2 + manual 1 ⇒ units 6, spent €6, saved €4, baselineSaved €9" time="0.211319451">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — OPTION B canonical day-level credit &gt; two manual logs, no day doc (target 10, €1, 2 &amp; 3) ⇒ ONE allowance (€5, not €15)" time="0.064327266">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — OPTION B canonical day-level credit &gt; fold is idempotent and lifetime receives the canonical credit exactly once" time="0.068965736">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — OPTION B canonical day-level credit &gt; a post-fold correction applies the EXACT day-level delta (3→5 ⇒ saved −€2)" time="0.077982098">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — OPTION B canonical day-level credit &gt; deleting a record restores the canonical day contribution (5→3 ⇒ saved +€2)" time="0.095447498">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — OPTION B canonical day-level credit &gt; concurrent writes to one date serialize without losing or double-counting consumption" time="1.389498155">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; create writes the SOURCE log + ledger atomically; lifetime untouched until folded" time="0.057892465">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; is request-idempotent: the SAME operationId applied twice changes nothing the second time" time="0.072541635">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; rejects the same operationId with a different payload" time="0.06085634">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; edit applies the exact source delta to the ledger and lifetime (3→5 ⇒ lifetime −€2)" time="0.108427799">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; delete reverses the consumption; restore re-adds it exactly once" time="0.162693661">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; counter tap writes the day document AND the ledger in one transaction" time="0.047470817">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; atomicity on failure: a rejected operation persists NOTHING" time="0.056961404">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; migration seed replaces the already-folded LEGACY contribution once (no double credit)" time="0.061646739">
+        </testcase>
+        <testcase classname="src/services/dailyLedger.emulator.test.js" name="DailyLedger — atomic source+ledger+lifetime writes with request idempotency &gt; two CONCURRENT migration attempts apply the correction exactly once" time="0.783352886">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/services/offlineBehavior.emulator.test.js" timestamp="2026-12-17T01:24:10.478Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" tests="2" failures="0" errors="0" skipped="0" time="3.297467468">
+        <testcase classname="src/services/offlineBehavior.emulator.test.js" name="Offline behavior — plain writes &gt; EXP-1: updateDoc (plain write) stays pending while offline and resolves on reconnect" time="2.24791997">
+        </testcase>
+        <testcase classname="src/services/offlineBehavior.emulator.test.js" name="Offline behavior — plain writes &gt; EXP-5: addProtocol (new tracker) stays pending while offline and resolves on reconnect" time="0.048571523">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/services/registryService.emulator.test.js" timestamp="2026-12-17T01:24:10.478Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" tests="59" failures="0" errors="0" skipped="0" time="24.420795863">
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; supports eight full trackers through counter, close, historical edit and manual entry" time="1.555218478">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; adjustCounter creates/increments the dated day doc and clamps at zero" time="0.150991953">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; adjustCounter rejects writes for a missing tracker config" time="0.053405202">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; a 9-tracker account fails closed (TRACKER_LIMIT) with nothing partially written" time="0.356008465">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; adjustCounter keeps logging a closed day and moves lifetime by the delta (F-01)" time="0.175350315">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; late decrement on a closed day reverses its credit and clamps at zero" time="0.146119582">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; a day closed by a device that is ahead stays loggable from the device that is behind (F-02)" time="0.169937578">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; the first tap of an unstamped tracker on a closed day stamps it and moves lifetime by the delta" time="0.175618717">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; a minus tap on an unstamped tracker on a closed day changes nothing" time="0.118080909">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; a count written under an explicit prior date lands there even after &quot;today&quot; moved on" time="0.079344432">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; closeDay folds the stamped credit into lifetime aggregates" time="0.083183145">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; closing an already-closed day again does not double-credit" time="0.0988673">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; closeDay refuses when nothing is open" time="0.033577544">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; reconcileStaleDays folds a forgotten open day once the tracking date has moved on" time="0.110389934">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; backfills missing day status and folds stale credit exactly once across concurrent clients" time="1.454662964">
+            <system-err>
+[2026-12-17T01:23:35.130Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933c5e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; updateHistoricalDay corrects a closed day&apos;s counts using its own stamped snapshot" time="0.11204658">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; createManualEntry writes a stamped backfill log and credits aggregates" time="0.093883881">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; createManualEntry rejects impossible calendar dates" time="0.03606447">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; updateHistoricalLog re-prices the log and moves aggregates by the delta" time="0.112322036">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; updateHistoricalLog preserves counts for deleted trackers" time="0.085504336">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; deleteLog debits the stamped credit, and restoreLog re-credits it" time="0.149805063">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; deleting a log the smokingUnits back-fill undercounted floors the lifetime total at zero" time="0.137507535">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; restoreLog is idempotent — a double undo cannot double-credit" time="0.148227058">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; deleting a tracker drops it from today&apos;s open day but preserves a closed day&apos;s history" time="0.123318063">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; settings writes are accepted and strip legacy eco keys" time="0.054966514">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; addProtocol writes a rules-valid config, baseline included" time="0.0449269">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; migrateLegacyActiveCounts folds a pre-update account&apos;s live counts into the days model" time="0.09619243">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; updateAvatar writes only to meta/profile" time="0.045305443">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; readCompleteExportSnapshot includes day documents (getAllDays must order by `date`)" time="0.117305874">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; readCompleteExportSnapshot returns ALL pages of logs (cursor walks to exhaustion)" time="0.511096567">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; fetchOlderLogs (deterministic pagination) &gt; resumes exactly after the live window — no overlap, no gaps, forward progress" time="0.647389134">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; fetchOlderLogs (deterministic pagination) &gt; survives a deleted cursor document via date fallback and reports exhaustion with no usable cursor" time="0.120351953">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; full lifecycle: new day → first counter write → second write → rapid concurrent → End Day → restart" time="3.173783504">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; rapid concurrent increments do not throw ABORTED errors" time="2.657845087">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; readCompleteExportSnapshot returns every day document AND every manual log (AUD-002)" time="0.179622466">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; fetchOlderLogs advances via a stable document cursor across same-date rows (AUD-012)" time="0.056072389">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; reconcileStaleDays drains more than the old limit(30) window (AUD-010)" time="1.096863127">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; lifetime reconciliation from a COMPLETE export snapshot matches the stored aggregate (read-only)" time="0.153169619">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="RegistryService against the real SDK and rules &gt; detects a stored-aggregate drift (read-only diagnostic — no repair)" time="0.103611022">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="OPTION B trusted-write routing (flag + account financialMode) &gt; flag ON + OPTION_B: a counter tap goes to the TRUSTED BACKEND, not a direct client write" time="0.084159602">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="OPTION B trusted-write routing (flag + account financialMode) &gt; flag ON + OPTION_B: createManualEntry does not fall back to a direct client write" time="0.036427507">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="OPTION B trusted-write routing (flag + account financialMode) &gt; flag OFF + OPTION_B account: the legacy write is REJECTED by the rules (fail-closed)" time="0.028401222">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="OPTION B trusted-write routing (flag + account financialMode) &gt; flag ON + LEGACY account: still the LEGACY path (account mode is required)" time="0.04735921">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="account wipe against the real rules &gt; a LEGACY owner can wipe every subcollection and the profile, leaving nothing behind" time="0.150459899">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="audit release blocker regressions &gt; freezes inherited manual prices and baseline credit through config changes" time="0.114757069">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="audit release blocker regressions &gt; recovers a closed-target claim once across concurrent clients" time="0.63492671">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="audit release blocker regressions &gt; rejects old-client claim cleanup and day folding while the resumable fence is held" time="0.099492454">
+            <system-err>
+[2026-12-17T01:23:47.727Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933d2d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:47.738Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933ee5 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L828, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;create&apos; @ L827, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="audit release blocker regressions &gt; pages tied log dates without duplicates even after deleting the cursor" time="0.072859136">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="audit release blocker regressions &gt; exports dated history beyond the 400-day live window" time="0.282962433">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="remaining audit concurrency regressions &gt; makes empty stale days terminal so later days can reconcile" time="3.19964102">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="remaining audit concurrency regressions &gt; fences every scan input during smoking migration and resumes an expired lease" time="0.239537898">
+            <system-err>
+[2026-12-17T01:23:51.415Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933f56 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L814:26 for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900, evaluation error at L818:26 for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:51.422Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933f57 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L806:34 for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900, false for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:51.427Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933f58 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L822:26 for &apos;delete&apos; @ L822, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L822, false for &apos;delete&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="remaining audit concurrency regressions &gt; keeps deletion fenced across interruption, retry and old Auth tokens" time="0.209141296">
+            <system-err>
+[2026-12-17T01:23:51.659Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933f6a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L806:34 for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900, evaluation error at L806:34 for &apos;update&apos; @ L806, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L806, false for &apos;create&apos; @ L900
+
+[2026-12-17T01:23:51.665Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933f6b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+[2026-12-17T01:23:51.787Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933f70 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L794:24 for &apos;delete&apos; @ L794, false for &apos;delete&apos; @ L900, false for &apos;delete&apos; @ L794, false for &apos;delete&apos; @ L900
+
+[2026-12-17T01:23:51.797Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933f71 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L814:26 for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900, evaluation error at L818:26 for &apos;update&apos; @ L818, false for &apos;update&apos; @ L900, false for &apos;create&apos; @ L814, false for &apos;create&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="L-01 — day write revision (rev) contract against real rules &gt; bumps rev on counter, close, historical edit and closed-day late writes" time="0.126618784">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="L-01 — day write revision (rev) contract against real rules &gt; assigns unique increasing revs under concurrent counter transactions" time="1.230486691">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="L-01 — day write revision (rev) contract against real rules &gt; keeps old-client updates (no rev) compatible with a rev-bearing day" time="0.061551685">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="L-02 — tombstoned profile keeps migrations and reconciliation quiet &gt; migrateLegacyActiveCounts/migrateAvatarToProfileMeta complete without denied writes" time="0.039653149">
+            <system-err>
+[2026-12-17T01:23:53.256Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC &apos;Write&apos; stream 0x43933ef0 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L772, Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached. for &apos;update&apos; @ L900, false for &apos;update&apos; @ L772, false for &apos;update&apos; @ L900
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="L-02 — tombstoned profile keeps migrations and reconciliation quiet &gt; reconcileStaleDays leaves a tombstoned account untouched" time="0.03147866">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="DOM-02 — editing a tracker restamps the open day snapshot &gt; refreshes the stamped snapshot + credit and close folds the post-edit valuation" time="0.081985708">
+        </testcase>
+        <testcase classname="src/services/registryService.emulator.test.js" name="DOM-02 — editing a tracker restamps the open day snapshot &gt; does not restamp a closed day" time="0.069124906">
+        </testcase>
+    </testsuite>
+</testsuites>

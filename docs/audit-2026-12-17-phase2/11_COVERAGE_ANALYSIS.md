@@ -8,7 +8,7 @@ non-gating); raw logs and clover XML are in `evidence/web-coverage-*`.
 |---|---|---|---|---|---|---|
 | **Base `f83c11a`** (measured in a temp worktree, `evidence/web-coverage-base-f83c11a.log`) | 650 | **71.94%** | **65.25%** | **68.76%** | **74.85%** | 38 |
 | Phase 1 final `3126a49` (Phase 1 log) | 693 | 71.77% | 65.37% | 65.71% | 75.17% | 39 (App.jsx added) |
-| **Phase 2 final** (current tree) | 700 | **72.04%** | **65.58%** | **66.11%** | **75.40%** | 40 |
+| **Phase 2 final** (current tree) | 702 | **72.16%** | **65.75%** | **66.36%** | **75.54%** | 40 |
 
 ## 1. What the Phase 1 report got wrong
 
@@ -20,11 +20,11 @@ base nor the Phase 1 final). Phase 2 measured base `f83c11a` directly:
 
 - Base: **71.94% statements / 65.25% branches / 68.76% functions / 74.85% lines**.
 - Phase 1 final: 71.77% / 65.37% / 65.71% / 75.17%.
-- Phase 2 final: 72.04% / 65.58% / 66.11% / 75.40%.
+- Phase 2 final: 72.16% / 65.75% / 66.36% / 75.54%.
 
 So **there was no real coverage regression**: statements, branches and lines
 improved at both Phase 1 and Phase 2 vs base. Only **function** coverage appears
-lower than base (68.76% → 66.11%), and the per-file comparison explains it
+lower than base (68.76% → 66.36%), and the per-file comparison explains it
 exactly:
 
 - Base coverage **did not include `webApp/src/App.jsx`** (no test imported the

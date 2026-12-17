@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabakpp.app.domain.VersionCodeParserTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:49:34.913Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.016">
+  <properties/>
+  <testcase name="parseDevFallbackWhenNullOrBlank" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.001"/>
+  <testcase name="rejectMalformedSegments" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.002"/>
+  <testcase name="parseMinor99" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.0"/>
+  <testcase name="rejectNullOrBlankInRelease" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.001"/>
+  <testcase name="rejectMinor100DueToCollision" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.005"/>
+  <testcase name="rejectVeryLargeMajorExceedingAndroidLimit" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.004"/>
+  <testcase name="parseLeadingV" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.0"/>
+  <testcase name="parseNormalVersion" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.001"/>
+  <testcase name="rejectPatch100DueToCollision" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.0"/>
+  <testcase name="rejectMissingSegments" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.001"/>
+  <testcase name="rejectPrereleaseTags" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.0"/>
+  <testcase name="parsePatch99" classname="com.tabakpp.app.domain.VersionCodeParserTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
