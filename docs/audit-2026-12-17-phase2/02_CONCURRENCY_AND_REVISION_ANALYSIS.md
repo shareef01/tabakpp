@@ -193,6 +193,7 @@ GitLive clients. Covered in `firestore.compat.rules.test.js`.
 | `firestore.compat.rules.test.js` (17 tests, old + new rules against emulator): old full-replace shapes from v1.0.6/v1.0.7, v1.0.8+ updates, malformed rev repair, rev null/removal, rollback scrub | Emulator + real rules | **PASS** (17/17) |
 | Existing rev rules/emulator/hook/VM tests + instrumentation rev test O | rules/emulator/hook/VM/device | **PASS** (instrumentation run, see 07/10) |
 | Released write-shape extraction across v1.0.0–v1.0.24 | git evidence | `evidence/released-write-shapes.txt` |
+| **Fail-before reproduction**: new reset/D4 tests run against Phase 1 code (`3126a49` in a temp worktree) | web unit | **5 failed / 4 passed before fix**; 77/77 after (`evidence/pre-fix-regressions/`) |
 
 Residuals after the fix: 1.5 s transient under/over-count on a legacy
 full-replace race; no server-side guarantee of monotonic rev while v1.0.6/v1.0.7

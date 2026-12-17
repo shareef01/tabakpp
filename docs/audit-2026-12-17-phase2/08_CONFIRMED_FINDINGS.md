@@ -43,7 +43,9 @@ deployed Functions + operator-set `financialMode`); they are classified P1/P2 as
   target heuristic/pairing; cache-only snapshots ignored (web); timers/jobs
   cleaned; rules malformed-before-rev repair (P2-02).
 - **Regression tests:** web hook 7, Kotlin VM 4, rules/emulator compat 17,
-  existing L-01 tests, instrumentation testO + full 38/38.
+  existing L-01 tests, instrumentation testO + full 38/38. **Fail-before:** the
+  new reset/D4 web tests run against Phase 1 code (`3126a49`) fail 5/9
+  (`evidence/pre-fix-regressions/`).
 - **Compatibility:** retains v1.0.6/v1.0.7 writes (rules allow removal); v1.0.8+
   and current clients unaffected; rev reuse safe by bounded drop/ack.
 - **Remaining risk:** up to 1.5 s transient under/over-count in race; no server
@@ -68,6 +70,9 @@ deployed Functions + operator-set `financialMode`); they are classified P1/P2 as
 - **Remediation:** treat missing/null/non-whole/non-positive previous rev as 0;
   present changed value must be whole 1..1e9 and strictly increase.
 - **Tests:** compat rules tests (6 malformed variants + legacy field update).
+  **Fail-before:** the malformed-rev test against Phase 1 rules returns
+  `PERMISSION_DENIED` (rules evaluation error) in
+  `evidence/pre-fix-regressions/rules-malformed-rev-on-phase1-rules.log`.
 - **Compatibility:** old clients with valid/no rev unaffected; removal/null
   still allowed; legacy field updates still skip rev validation.
 - **Remaining risk:** Kotlin typed decode still refuses a malformed-rev day
