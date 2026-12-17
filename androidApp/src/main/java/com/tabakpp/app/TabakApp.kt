@@ -2,6 +2,7 @@ package com.tabakpp.app
 
 import android.app.Application
 import com.google.firebase.FirebaseApp
+import com.tabakpp.app.data.LegacyFirestoreCacheCleanup
 import com.tabakpp.app.di.initKoin
 import org.koin.android.ext.koin.androidContext
 
@@ -21,6 +22,11 @@ class TabakApp : Application() {
         // Rules. App Check is deliberately NOT installed (no provider, no token,
         // no enforcement) — see SECURITY.md.
         FirebaseApp.initializeApp(this)
+        // SEC-01 upgrade path: erase the pre-existing on-disk Firestore SQLite
+        // cache left by installed builds that predate in-memory persistence.
+        // Must run after FirebaseApp is initialized but before Koin (and thus
+        // any Firestore client/settings) exists; a fresh install is a no-op.
+        LegacyFirestoreCacheCleanup.cleanup(this)
         initKoin {
             androidContext(this@TabakApp)
         }

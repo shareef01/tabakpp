@@ -1026,6 +1026,16 @@ class RegistryViewModelTest {
     }
 
     @Test
+    fun updateTracker_optionB_skipsDayRestampSoConfigEditSucceeds() {
+        val reg = FakeRegistryRepository().apply { financialMode = "OPTION_B" }
+        val (vm, _, _) = build(reg = reg)
+        vm.updateTracker(TrackerConfig(id = "cig", name = "Cigarettes", limit = 20, order = 0, pricePerUnit = 2.0))
+        scheduler.runCurrent()
+        assertEquals(1, reg.updateConfigCalls.size)
+        assertNull(reg.updateConfigCalls[0].third, "OPTION_B tracker edit must not write days (rules lock financial state)")
+    }
+
+    @Test
     fun updateTracker_offline_failsWithNetworkCopyAndNoWrite() {
         val (vm, reg, net) = build()
         net.goOffline()
@@ -1203,6 +1213,120 @@ class RegistryViewModelTest {
         reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 3.0), rev = 5)
         scheduler.runCurrent()
         assertEquals(3.0, vm.activeCounts.value["cig"])
+    }
+
+    // --- Phase 2: legacy full-replace revision reset (Android v1.0.6/v1.0.7) ---
+
+    @Test
+    fun legacyResetAfterCommit_dropsSettledOpInsteadOfLeavingItStuck() {
+        val (vm, reg, _) = build()
+        val date = vm.trackingDay.value
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 5.0), rev = 10)
+        scheduler.runCurrent()
+
+        val gate = CompletableDeferred<Unit>()
+        reg.liveCounterGate = gate
+        reg.liveCounterRev = 10 // committed rev 11
+        vm.increment("cig")
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+
+        gate.complete(Unit)
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"]) // awaiting rev-11 snapshot
+
+        // Legacy v1.0.6/7 full replace removes rev.
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 5.0))
+        scheduler.runCurrent()
+        assertEquals(5.0, vm.activeCounts.value["cig"])
+
+        // New client initializes rev=1 and is acknowledged normally.
+        reg.liveCounterRev = 0 // next write returns 1
+        vm.increment("cig")
+        scheduler.runCurrent()
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 6.0), rev = 1)
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+    }
+
+    @Test
+    fun resetObservedWhileInFlight_acksOnSettlement() {
+        val (vm, reg, _) = build()
+        val date = vm.trackingDay.value
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 5.0), rev = 10)
+        scheduler.runCurrent()
+
+        val gate = CompletableDeferred<Unit>()
+        reg.liveCounterGate = gate
+        reg.liveCounterRev = 10
+        vm.increment("cig")
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+
+        // Legacy reset lands while our op is in flight (rev 10 -> absent).
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 5.0))
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"]) // still optimistic while in flight
+
+        gate.complete(Unit)
+        scheduler.runCurrent()
+        // The old-epoch commit must not stay in the overlay.
+        assertEquals(5.0, vm.activeCounts.value["cig"])
+    }
+
+    @Test
+    fun unseenRevReset_isReleasedByBoundedGraceTimer() {
+        val (vm, reg, _) = build()
+        val date = vm.trackingDay.value
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 5.0), rev = 10)
+        scheduler.runCurrent()
+
+        val gate = CompletableDeferred<Unit>()
+        reg.liveCounterGate = gate
+        reg.liveCounterRev = 10 // commit rev 11; no rev-11 snapshot ever arrives
+        vm.increment("cig")
+        scheduler.runCurrent()
+        gate.complete(Unit)
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
+
+        scheduler.advanceTimeBy(COUNTER_ACK_GRACE_MS + 100)
+        scheduler.runCurrent()
+        assertEquals(5.0, vm.activeCounts.value["cig"])
+
+        // A late legacy snapshot must not resurrect the dropped op.
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 5.0))
+        scheduler.runCurrent()
+        assertEquals(5.0, vm.activeCounts.value["cig"])
+    }
+
+    @Test
+    fun revReuseAfterReset_doesNotDoubleCountOrDeadlock() {
+        val (vm, reg, _) = build()
+        val date = vm.trackingDay.value
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 5.0), rev = 10)
+        scheduler.runCurrent()
+
+        val gate = CompletableDeferred<Unit>()
+        reg.liveCounterGate = gate
+        reg.liveCounterRev = 10
+        vm.increment("cig")
+        scheduler.runCurrent()
+        gate.complete(Unit)
+        scheduler.runCurrent()
+
+        // Legacy reset drops rev (op 1 acknowledged/superseded).
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 5.0))
+        scheduler.runCurrent()
+        assertEquals(5.0, vm.activeCounts.value["cig"])
+
+        // New epoch rev starts at 1; old op must not return.
+        reg.liveCounterRev = 0
+        vm.increment("cig")
+        scheduler.runCurrent()
+        reg.dayFlow.value = DayDocument(date = date, counts = mapOf("cig" to 6.0), rev = 1)
+        scheduler.runCurrent()
+        assertEquals(6.0, vm.activeCounts.value["cig"])
     }
 
     @Test

@@ -14,6 +14,7 @@ import com.tabakpp.app.domain.SmokingCalculator
 import com.tabakpp.app.domain.HistoryCursor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -26,6 +27,15 @@ import kotlinx.datetime.TimeZone
 
 /** [RegistryViewModel.financialMode] when the server mode could not be read. */
 const val UNKNOWN_FINANCIAL_MODE = "UNKNOWN"
+
+/**
+ * Grace window (web parity) for a committed counter op whose day-doc `rev`
+ * snapshot has not been observed. If an old Android v1.0.6/v1.0.7 client
+ * full-replaces the day (dropping `rev`) after our commit, no snapshot can ever
+ * reach `committedRev`; after this window the op stops contributing and the
+ * latest server snapshot is authoritative.
+ */
+const val COUNTER_ACK_GRACE_MS = 1500L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegistryViewModel(
@@ -195,7 +205,11 @@ class RegistryViewModel(
         /** Day-doc `rev` committed by this op (web parity); null while in flight or on the callable route. */
         var committedRev: Int? = null,
         var settled: Boolean = false,
-        var acknowledged: Boolean = false
+        var acknowledged: Boolean = false,
+        /** A revision regression was observed while this op was in flight. */
+        var resetObserved: Boolean = false,
+        /** Grace job started at settlement when no confirming snapshot exists yet. */
+        var ackJob: Job? = null
     )
 
     private val _activeCounts = MutableStateFlow<Map<String, Double>>(emptyMap())
@@ -214,6 +228,58 @@ class RegistryViewModel(
 
     private fun nextOpId(): String =
         "${clock.now().toEpochMilliseconds()}_${++opSequence}"
+
+    private fun clearAckJob(op: PendingOp) {
+        op.ackJob?.cancel()
+        op.ackJob = null
+    }
+
+    private fun acknowledgeOp(op: PendingOp) {
+        if (op.acknowledged) return
+        op.acknowledged = true
+        clearAckJob(op)
+    }
+
+    private fun clearPendingOps() {
+        pendingOps.forEach { clearAckJob(it) }
+        pendingOps.clear()
+    }
+
+    private fun discardPendingOpsExcept(keep: (PendingOp) -> Boolean) {
+        pendingOps.filterNot(keep).forEach { clearAckJob(it) }
+        pendingOps.removeAll { !keep(it) }
+    }
+
+    /**
+     * Wait a bounded window for the listener to confirm a committed rev; on
+     * expiry the op stops contributing (superseded/reset or badly lagging
+     * listener). A later snapshot that includes the write still updates counts.
+     */
+    private fun scheduleAckGrace(op: PendingOp) {
+        if (op.acknowledged || op.ackJob != null) return
+        op.ackJob = viewModelScope.launch {
+            delay(COUNTER_ACK_GRACE_MS)
+            op.ackJob = null
+            if (op.acknowledged || pendingOps.none { it === op }) return@launch
+            op.acknowledged = true
+            purgeAcknowledgedOrCanceledOps()
+            publishCounterOverlay()
+        }
+    }
+
+    private fun settleCounterOp(op: PendingOp, committedRev: Int?) {
+        op.committedRev = committedRev
+        op.settled = true
+        if (committedRev != null) {
+            if (latestServerRev >= committedRev || op.resetObserved) {
+                acknowledgeOp(op)
+            } else {
+                scheduleAckGrace(op)
+            }
+        }
+        purgeAcknowledgedOrCanceledOps()
+        publishCounterOverlay()
+    }
 
     /**
      * Resolve the tracking date AT MUTATION TIME (AUD-011). `_trackingDay` is
@@ -256,8 +322,12 @@ class RegistryViewModel(
 
         for ((trackerId, list) in byTracker) {
             val server = latestServerCounts[trackerId] ?: 0.0
-            val settledIncrements = list.filter { it.settled && it.delta > 0 && !it.acknowledged }.toMutableList()
-            val settledDecrements = list.filter { it.settled && it.delta < 0 && !it.acknowledged }.toMutableList()
+            // Versioned ops are reconciled ONLY by the rev contract (snapshot
+            // ack, reset handling, or the bounded grace timer) — never by the
+            // legacy target-count heuristic (web parity; keeps L-01 sound).
+            val versionedSettled = list.filter { it.settled && it.committedRev != null && !it.acknowledged }
+            val settledIncrements = list.filter { it.settled && it.committedRev == null && it.delta > 0 && !it.acknowledged }.toMutableList()
+            val settledDecrements = list.filter { it.settled && it.committedRev == null && it.delta < 0 && !it.acknowledged }.toMutableList()
             val unacknowledgedInFlight = list.filter { !it.settled && !it.acknowledged }
 
             // Cancel matching pairs of settled increments and decrements (net delta = 0)
@@ -268,21 +338,23 @@ class RegistryViewModel(
 
             for (op in settledIncrements) {
                 if (server >= op.targetCount) {
-                    op.acknowledged = true
+                    acknowledgeOp(op)
                 } else {
                     remaining.add(op)
                 }
             }
             for (op in settledDecrements) {
                 if (server <= op.targetCount) {
-                    op.acknowledged = true
+                    acknowledgeOp(op)
                 } else {
                     remaining.add(op)
                 }
             }
             remaining.addAll(unacknowledgedInFlight)
+            remaining.addAll(versionedSettled)
         }
 
+        pendingOps.filter { op -> remaining.none { it === op } }.forEach { clearAckJob(it) }
         pendingOps.clear()
         pendingOps.addAll(remaining)
     }
@@ -330,7 +402,7 @@ class RegistryViewModel(
             _trackingDay.value = fresh
             latestServerCounts = emptyMap()
             latestServerRev = 0
-            pendingOps.removeAll { it.trackingDate != fresh }
+            discardPendingOpsExcept { it.trackingDate == fresh }
             publishCounterOverlay()
         }
         return fresh
@@ -407,7 +479,7 @@ class RegistryViewModel(
             authUser.collectLatest { user ->
                 if (user == null) {
                     lastSubmittedProfile = null
-                    pendingOps.clear()
+                    clearPendingOps()
                     latestServerCounts = emptyMap()
                     publishCounterOverlay()
                     _loading.value = false
@@ -489,16 +561,28 @@ class RegistryViewModel(
                     val newCounts = day?.counts ?: emptyMap()
                     latestServerCounts = newCounts
                     val snapshotRev = day?.rev ?: 0
-                    latestServerRev = snapshotRev
                     val currentDay = trackingDay.value
+                    // Revision went backwards: a legacy full-replace client
+                    // (Android v1.0.6/v1.0.7) removed or reset `rev`. Mark
+                    // in-flight ops so settlement drops their delta instead of
+                    // waiting out the grace window.
+                    if (snapshotRev < latestServerRev) {
+                        pendingOps
+                            .filter { it.trackingDate == currentDay && !it.acknowledged && !it.settled }
+                            .forEach { it.resetObserved = true }
+                    }
+                    latestServerRev = snapshotRev
 
                     for (op in pendingOps) {
                         if (op.trackingDate != currentDay || op.acknowledged) continue
                         val committedRev = op.committedRev
                         if (committedRev != null) {
                             // Versioned op (web parity): a snapshot at or after
-                            // the committed rev already contains the write.
-                            if (snapshotRev >= committedRev) op.acknowledged = true
+                            // the committed rev already contains the write. A
+                            // snapshot after settlement whose rev is lower
+                            // cannot contain it (reset/stale): drop the delta;
+                            // later snapshots remain authoritative.
+                            if (snapshotRev >= committedRev || op.settled) acknowledgeOp(op)
                             continue
                         }
                         // Unversioned (in flight, or the OPTION_B callable
@@ -506,13 +590,13 @@ class RegistryViewModel(
                         val currentServer = newCounts[op.trackerId] ?: 0.0
                         if (op.delta > 0) {
                             if (currentServer == op.targetCount) {
-                                op.acknowledged = true
+                                acknowledgeOp(op)
                             } else if (currentServer > op.targetCount) {
                                 op.targetCount = currentServer + op.delta
                             }
                         } else if (op.delta < 0) {
                             if (currentServer == op.targetCount) {
-                                op.acknowledged = true
+                                acknowledgeOp(op)
                             } else if (currentServer < op.targetCount) {
                                 op.targetCount = maxOf(0.0, currentServer + op.delta)
                             }
@@ -813,15 +897,10 @@ class RegistryViewModel(
                     } else {
                         registryRepository.updateLiveCounter(uid, trackerId, 1.0, trackingDate, price)
                     }
-                    if (committedRev != null) {
-                        op.committedRev = committedRev
-                        if (latestServerRev >= committedRev) op.acknowledged = true
-                    }
-                    op.settled = true
-                    purgeAcknowledgedOrCanceledOps()
-                    publishCounterOverlay()
+                    settleCounterOp(op, committedRev)
                     onSuccess(trackingDate)
                 } catch (e: Exception) {
+                    clearAckJob(op)
                     pendingOps.removeAll { it.id == op.id }
                     publishCounterOverlay()
                     setError(e, "Could not save that change. Your count was restored.")
@@ -912,14 +991,9 @@ class RegistryViewModel(
                     } else {
                         registryRepository.updateLiveCounter(uid, trackerId, -1.0, trackingDate, price)
                     }
-                    if (committedRev != null) {
-                        op.committedRev = committedRev
-                        if (latestServerRev >= committedRev) op.acknowledged = true
-                    }
-                    op.settled = true
-                    purgeAcknowledgedOrCanceledOps()
-                    publishCounterOverlay()
+                    settleCounterOp(op, committedRev)
                 } catch (e: Exception) {
+                    clearAckJob(op)
                     pendingOps.removeAll { it.id == op.id }
                     publishCounterOverlay()
                     setError(e, "Could not save that change. Your count was restored.")
@@ -1104,11 +1178,14 @@ class RegistryViewModel(
             baseline = config.baseline?.coerceIn(0, 10_000)
         )
         if (sanitized.name.isBlank()) return
-        // Restamp today's open-day snapshot with the edited config (DOM-02).
-        val trackingDate = trackingDateForMutation()
-        val price = userProfile.value?.unitPrice ?: 0.5
         viewModelScope.launch {
             try {
+                // Restamp today's open-day snapshot with the edited config
+                // (DOM-02). MIGRATING/OPTION_B accounts cannot write `days`
+                // directly (rules lock financial state): skip the restamp so
+                // the config edit itself succeeds (Phase 2 D4, dormant parity).
+                val trackingDate = if (financialLocked(uid)) null else trackingDateForMutation()
+                val price = userProfile.value?.unitPrice ?: 0.5
                 registryRepository.updateConfig(uid, sanitized, trackingDate, price)
             } catch (e: Exception) {
                 setError(e, "Could not update the tracker. Try again.")

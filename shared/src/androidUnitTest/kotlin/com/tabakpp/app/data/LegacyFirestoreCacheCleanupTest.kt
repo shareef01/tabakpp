@@ -1,0 +1,146 @@
+package com.tabakpp.app.data
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/**
+ * SEC-01 upgrade-path guard: Koin's `persistenceEnabled = false` only stops new
+ * Firestore SQLite writes. A previously installed build already wrote a
+ * `firestore.<app>.<project>.<database>` SQLite database under
+ * `<dataDir>/databases/`, and disabling persistence does not delete it. These
+ * tests pin the file-selection predicate and the startup ordering that erases
+ * those legacy files.
+ *
+ * File-name format comes from `firebase-firestore` 27.2.0
+ * `SQLitePersistence.databaseName(...)`:
+ * `"firestore." + URLEncoder.encode(app, "utf-8") + "." +
+ * URLEncoder.encode(project, "utf-8") + "." + URLEncoder.encode(database)`.
+ */
+class LegacyFirestoreCacheCleanupTest {
+
+    private fun locate(relativePath: String): File {
+        var dir = File(".").absoluteFile
+        repeat(8) {
+            val candidate = File(dir, relativePath)
+            if (candidate.exists()) return candidate
+            dir = dir.parentFile ?: return@repeat
+        }
+        fail("Could not locate $relativePath from ${File(".").absolutePath}")
+    }
+
+    private fun codeOnly(source: String): String =
+        source
+            .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
+            .replace(Regex("//.*\$", RegexOption.MULTILINE), "")
+
+    @Test
+    fun matchesLegacyFirestoreDatabaseAndAllSqliteSidecars() {
+        // Default app "[DEFAULT]", prod project, default database "(default)".
+        val legacyDatabase = "firestore.%5BDEFAULT%5D.tabakpp-ff036.%28default%29"
+        assertTrue(isLegacyFirestoreCacheFile(legacyDatabase), "must match $legacyDatabase")
+        assertTrue(
+            isLegacyFirestoreCacheFile("firestore.%5BDEFAULT%5D.proj.%28default%29"),
+            "must match the generic app.project.database shape",
+        )
+        for (suffix in listOf("-journal", "-wal", "-shm")) {
+            assertTrue(
+                isLegacyFirestoreCacheFile("$legacyDatabase$suffix"),
+                "must match $legacyDatabase$suffix",
+            )
+        }
+    }
+
+    @Test
+    fun matchesOtherAppNamesProjectsAndDatabaseIds() {
+        val names = listOf(
+            // Other Firebase projects (staging/QA/debug/placeholder configs).
+            "firestore.%5BDEFAULT%5D.tabakpwa.%28default%29",
+            "firestore.%5BDEFAULT%5D.tabakpp-ci-placeholder.%28default%29",
+            // Custom FirebaseApp names and non-default Firestore database ids.
+            "firestore.qa-app.tabakpwa.%28default%29",
+            "firestore.%5BDEFAULT%5D.tabakpp-ff036.custom-db",
+            "firestore.%5BDEFAULT%5D.tabakpp-ff036.custom-db-wal",
+            "firestore.%5BDEFAULT%5D.tabakpp-ff036.custom-db-shm",
+            "firestore.%5BDEFAULT%5D.tabakpp-ff036.custom-db-journal",
+        )
+        for (name in names) {
+            assertTrue(isLegacyFirestoreCacheFile(name), "must match $name")
+        }
+    }
+
+    @Test
+    fun rejectsUnrelatedFilesAndNonFirestorePrefixLookalikes() {
+        val names = listOf(
+            "firebase-auth",
+            "tabak.db",
+            "tabak.db-journal",
+            "tabak.db-wal",
+            "firestore_backup",
+            "firestore-backup",
+            "firestore",
+            "firestore.",
+            "firestore.db",
+            "firestore.proj.%28default%29", // two components, not app.project.database
+            "firestore..proj.%28default%29", // empty app component
+            "firestore.%5BDEFAULT%5D..%28default%29", // empty project component
+            "firestore.%5BDEFAULT%5D.proj.", // empty database component
+            "my-firestore.%5BDEFAULT%5D.proj.%28default%29",
+            "Firestore.%5BDEFAULT%5D.proj.%28default%29",
+            "google_app_measurement_local.db",
+            "tabakpp_prefs.xml",
+            "/data/user/0/com.tabakpp.app/databases/firestore.%5BDEFAULT%5D.proj.%28default%29",
+        )
+        for (name in names) {
+            assertFalse(isLegacyFirestoreCacheFile(name), "must not match $name")
+        }
+    }
+
+    @Test
+    fun cleanupImplementationSweepsLegacyFilesAndUsesSdkClear() {
+        val source = codeOnly(
+            locate("shared/src/androidMain/kotlin/com/tabakpp/app/data/LegacyFirestoreCacheCleanup.kt").readText(),
+        )
+        assertTrue(source.contains("isLegacyFirestoreCacheFile("), "cleanup must reuse the pure selection predicate")
+        assertTrue(source.contains("context.databaseList()"), "cleanup must enumerate Context.databaseList()")
+        assertTrue(source.contains("clearPersistence()"), "cleanup must use the SDK clearPersistence() where safe")
+        assertFalse(
+            Regex("""persistenceEnabled\s*=\s*true""").containsMatchIn(source),
+            "cleanup must never re-enable Firestore persistence",
+        )
+    }
+
+    private val firebaseInitCall = Regex("""FirebaseApp\s*\.\s*initializeApp\s*\(\s*this\s*\)""")
+    private val cleanupCall = Regex("""LegacyFirestoreCacheCleanup\s*\.\s*cleanup\s*\(""")
+    private val initKoinCall = Regex("""\binitKoin\s*\{""")
+
+    @Test
+    fun tabakAppCleansLegacyCacheAfterFirebaseInitAndBeforeKoin() {
+        val source = codeOnly(locate("androidApp/src/main/java/com/tabakpp/app/TabakApp.kt").readText())
+
+        val onCreate = source.indexOf("override fun onCreate()")
+        val firebaseInit = firebaseInitCall.find(source)
+            ?: fail("TabakApp must call FirebaseApp.initializeApp(this)")
+        val cleanup = cleanupCall.find(source)
+            ?: fail("TabakApp must call LegacyFirestoreCacheCleanup.cleanup(this)")
+        val koin = initKoinCall.find(source)
+            ?: fail("TabakApp must call initKoin { ... }")
+
+        assertEquals(1, cleanupCall.findAll(source).count(), "legacy cache cleanup must be invoked exactly once")
+        assertTrue(
+            onCreate >= 0 && onCreate < cleanup.range.first,
+            "legacy cache cleanup must be wired inside TabakApp.onCreate()",
+        )
+        assertTrue(
+            firebaseInit.range.first < cleanup.range.first,
+            "legacy cache cleanup must run after FirebaseApp.initializeApp(this)",
+        )
+        assertTrue(
+            cleanup.range.first < koin.range.first,
+            "legacy cache cleanup must run before initKoin (before any Firestore client/settings)",
+        )
+    }
+}
