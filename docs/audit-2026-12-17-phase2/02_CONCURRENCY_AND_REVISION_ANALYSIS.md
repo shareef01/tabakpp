@@ -188,7 +188,7 @@ GitLive clients. Covered in `firestore.compat.rules.test.js`.
 
 | Test | Layer | Result |
 |---|---|---|
-| 7 new hook tests (`Phase 2 — revision resets…`): settled op + legacy reset; reset while in flight; unseen-rev reset released by grace; rev reuse/ABA; coalesced reset+new-epoch snapshot; out-of-order promise settlement; cache-only snapshot ignored | Web unit (mock service, real hook/timers) | **PASS** (700/700 total) |
+| 7 new hook tests (`Phase 2 — revision resets…`): settled op + legacy reset; reset while in flight; unseen-rev reset released by grace; rev reuse/ABA; coalesced reset+new-epoch snapshot; out-of-order promise settlement; cache-only snapshot ignored | Web unit (mock service, real hook/timers) | **PASS** (702/702 final; 700 at the time of the first run) |
 | 4 new ViewModel tests: legacy reset after commit; reset observed in flight; unseen-rev grace timer; rev reuse/ABA | Kotlin host VM tests | **PASS** (see 10) |
 | `firestore.compat.rules.test.js` (17 tests, old + new rules against emulator): old full-replace shapes from v1.0.6/v1.0.7, v1.0.8+ updates, malformed rev repair, rev null/removal, rollback scrub | Emulator + real rules | **PASS** (17/17) |
 | Existing rev rules/emulator/hook/VM tests + instrumentation rev test O | rules/emulator/hook/VM/device | **PASS** (instrumentation run, see 07/10) |

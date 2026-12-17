@@ -41,7 +41,7 @@ L-02 reconcile, 3 DOM-02, 3 DOM-03 lease assertions embedded in an existing test
 |---|---|---|---|
 | Unit | `cd functions && npm test` | **76/76**, 0 fail (0.32 s) | **77/77**, 0 fail |
 | Emulator integration | `cd webApp && npx firebase emulators:exec --config ../firebase.functions.json --project demo-takabpp-test --only functions,firestore,auth "node ../functions/emulator.integration.mjs"` | **30/30 suites**, exit 0 | **30/30 suites**, exit 0 (~4 min) |
-| Audit | `cd functions && npm audit --omit=dev --audit-level=high` | (not run at base) | exit 0; 0 high/critical; 7 moderate transitive (`google-gax`/`protobufjs`/`rimraf`/`glob`/`minimatch` chain, no fix within range; dev-only tooling) |
+| Audit | `cd functions && npm audit --omit=dev --audit-level=high` | (not run at base) | exit 0; 0 high/critical; 7 moderate transitive (`glob`/`minimatch`/`semver` chain via `google-gax`/`rimraf`); the audit output states **`npm audit fix` is available**; not applied (unrelated upgrade) — corrected in Phase 3 |
 
 Changes exercised: `requireBackfillDate` on `MANUAL_CREATE` (unit test; integration suites still
 pass because clients never sent future dates), magnitude-scaled `roundMoney` (unit test; all

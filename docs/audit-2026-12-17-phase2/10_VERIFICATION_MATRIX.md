@@ -14,16 +14,16 @@ reported as passing.
 |---|---|---|---|
 | 1 | Git hygiene | `git diff --check`; working tree review; `evidence/git-diff-check.txt`, `complete-remediation.diff`, `phase2-uncommitted.diff` | **PASS** (details in evidence) |
 | 2 | Web lint | `cd webApp && npm run lint` | **PASS** — 0 errors, 0 warnings |
-| 3 | Web unit | `cd webApp && npm run test:run` | **PASS** — **702/702**, 42 files (`evidence/web-unit-phase2.log`) |
+| 3 | Web unit | `cd webApp && npm run test:run` | **PASS** — **702/702**, 42 files (`evidence/web-unit-phase2.log`); **Phase 3 final: 714/714** (IR-01/03/04 tests; see Phase 3 matrix). |
 | 4 | Web coverage | `npm run coverage` | **PASS (non-gating)** — 72.16% stmts / 65.75% branch / 66.36% funcs / 75.54% lines (`evidence/web-coverage-phase2.log`) |
 | 5 | Contract fixtures | `npm run test:contract` | **PASS** — 96/96 (`evidence/web-contract.log`) |
-| 6 | Rules + emulator (all) | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npx vitest run --config vitest.rules.config.js` against running emulator | **PASS** — **235/235** in 5 files: rules 142, compat 17, registry 59, ledger 15, offline 2 (`evidence/rules-full-and-compat.log`, `web-rules-junit.xml`) |
+| 6 | Rules + emulator (all) | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npx vitest run --config vitest.rules.config.js` against running emulator | **PASS** — **235/235** in 5 files at Phase 2 (rules 142, compat 17, registry 59, ledger 15, offline 2). **Phase 3 final: 257/257**, JUnit XML `web-rules-junit-final.xml` (`evidence/rules-full-and-compat.log` carries the final run). |
 | 7 | Mixed-version/rollback matrix | `src/firestore.compat.rules.test.js` (part of #6) | **PASS** — 17/17 (old rules + new rules, v1.0.6/7 payloads, malformed rev, scrub recovery) |
 | 8 | Web build | `npm run build` | **PASS** — built in ~1 s; 45 precache entries / 2291.14 KiB (`evidence/web-build.log`) |
 | 9 | PWA regression | `npm run test:pwa` (no env var) | **PASS** — 27/27 scenarios, Chrome 159.0.8154.6, exit 0 (`evidence/pwa-regression.log`) |
 | 10 | Accessibility (axe) | `npm run test:a11y` | **PASS** — 0 violations, 16 view/viewport combos, 10 accents, 200% reflow PASS, exit 0 (`evidence/a11y.log`) |
 | 11 | Web production dependency audit | `npm run audit:prod` (`npm audit --omit=dev --audit-level=high`) | **PASS** — 0 vulnerabilities (`evidence/web-audit-prod.log`) |
-| 11b | Functions dependency audit | `cd functions && npm audit --omit=dev --audit-level=high` | **PASS (high/critical gate)** — 0 high/critical; 7 moderate transitive (`google-gax`/`protobufjs` chain, no fix within range), exit 0 (`evidence/functions-audit.log`) |
+| 11b | Functions dependency audit | `cd functions && npm audit --omit=dev --audit-level=high` | **PASS (high/critical gate)** — 0 high/critical; **7 moderate** transitive (`glob`/`minimatch`/`semver` chain via google-gax/rimraf); audit states **`npm audit fix` is available**; not applied (unrelated upgrade); exit 0 (`evidence/functions-audit.log`). Phase 3 correction: earlier 'no fix within range' wording was wrong. |
 | 12 | Functions unit | `cd functions && npm test` | **PASS** — 77/77 (`evidence/functions-unit.log`) |
 | 13 | Functions emulator integration | running emulators `--project demo-tabakpp-test`, `GCLOUD_PROJECT=demo-tabakpp-test node functions/emulator.integration.mjs` | **PASS** — 30/30 suites (`evidence/functions-emulator-integration.log`) |
 | 14 | Kotlin/Android mobile task | `gradle-retry.sh :shared:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:testDebugUnitTest :androidApp:lintDebug :androidApp:assembleDebug :androidApp:assembleRelease --no-daemon` | **PASS** — BUILD SUCCESSFUL in 3m51s (`evidence/android-mobile-build.log`) |
