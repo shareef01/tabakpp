@@ -1170,6 +1170,186 @@ describe('L-01 — pending counter ops acknowledge by the day document rev', () 
   });
 });
 
+describe('Phase 2 — revision resets from legacy full-replace clients (v1.0.6/v1.0.7 Android)', () => {
+  // Released Android v1.0.6/v1.0.7 use unconditional `set(dayRef, day.copy(...))`
+  // for counters/close/history edits. Their DayDocument has no `rev`, so a write
+  // from such a client removes `rev` from a document a current client wrote.
+  // The old `rev >= committedRev` rule then never acknowledges the pending op
+  // and its delta stays in the overlay forever. These tests pin the bounded,
+  // reset-tolerant behaviour.
+
+  it('a settled op is dropped when a legacy snapshot resets rev (no stuck overlay)', async () => {
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+
+    let pending;
+    act(() => { pending = result.current.increment('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+
+    // Our transaction commits rev=11; the listener has not delivered it yet.
+    await act(async () => {
+      release({ rev: 11, counts: { cig: 6 } });
+      await pending;
+    });
+    // Still optimistic until the listener confirms (or reset is observed).
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+
+    // v1.0.6/7 full replace: count 5, no rev (the documented legacy write shape).
+    act(() => cap.dayCb.current(dayData({ cig: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+
+    // A subsequent current-client write initializes rev=1 and is acked normally.
+    RegistryService.adjustCounter.mockResolvedValueOnce({ rev: 1, counts: { cig: 6 } });
+    await act(async () => { await result.current.increment('cig'); });
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 1 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+  });
+
+  it('a reset while the op is in flight acks on settlement (reset observed)', async () => {
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+
+    let pending;
+    act(() => { pending = result.current.increment('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+
+    // Legacy full replace lands while our write is still in flight.
+    act(() => cap.dayCb.current(dayData({ cig: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+
+    // Our old-epoch commit resolves; it must not stay as a pending delta.
+    await act(async () => {
+      release({ rev: 11, counts: { cig: 6 } });
+      await pending;
+    });
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+  });
+
+  it('an unseen rev snapshot followed by a reset is released by the bounded grace timer', async () => {
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+    vi.useFakeTimers();
+    try {
+      let release;
+      RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+      let pending;
+      act(() => { pending = result.current.increment('cig'); });
+
+      // Commit rev=11; no snapshot ever delivers rev 11 on this tab (the legacy
+      // client overwrote the day before the listener caught up).
+      await act(async () => {
+        release({ rev: 11, counts: { cig: 6 } });
+        await pending;
+      });
+      expect(result.current.metrics.activeCounts.cig).toBe(6);
+
+      await act(async () => { vi.advanceTimersByTime(1600); });
+      // Grace expired: the overlay falls back to the authoritative snapshot.
+      expect(result.current.metrics.activeCounts.cig).toBe(5);
+
+      // A legacy snapshot (no rev) arriving afterwards must not resurrect it.
+      act(() => cap.dayCb.current(dayData({ cig: 5 })));
+      expect(result.current.metrics.activeCounts.cig).toBe(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('revision reuse after reset (ABA) does not double-count or deadlock', async () => {
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+
+    let release1;
+    RegistryService.adjustCounter.mockImplementationOnce(() => new Promise((r) => { release1 = r; }));
+    let p1;
+    act(() => { p1 = result.current.increment('cig'); });
+    await act(async () => {
+      release1({ rev: 11, counts: { cig: 6 } });
+      await p1;
+    });
+    // Legacy reset clears rev (op 1 acknowledged/superseded).
+    act(() => cap.dayCb.current(dayData({ cig: 5 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(5);
+
+    // New client initializes rev=1; the old op must not be resurrected.
+    RegistryService.adjustCounter.mockResolvedValueOnce({ rev: 1, counts: { cig: 6 } });
+    await act(async () => { await result.current.increment('cig'); });
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 1 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+  });
+
+  it('coalesced legacy reset + new-epoch snapshot drops the old op', async () => {
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+    let pending;
+    act(() => { pending = result.current.increment('cig'); });
+    await act(async () => {
+      release({ rev: 11, counts: { cig: 6 } });
+      await pending;
+    });
+    // Listener skips rev 0 entirely and delivers only the next epoch's rev=1.
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 1 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+  });
+
+  it('out-of-order promise completion after a coalesced snapshot converges to the server count', async () => {
+    const releases = [];
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { releases.push(r); }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 3 }) });
+    let p1;
+    let p2;
+    act(() => {
+      p1 = result.current.increment('cig');
+      p2 = result.current.increment('cig');
+    });
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+    // Coalesced server snapshot arrives before either promise resolves.
+    act(() => cap.dayCb.current(dayData({ cig: 7 }, { rev: 5 })));
+    await act(async () => {
+      releases[0]({ rev: 4, counts: { cig: 6 } });
+      releases[1]({ rev: 5, counts: { cig: 7 } });
+      await Promise.all([p1, p2]);
+    });
+    // Transiently the unresolved ops may still be in the ledger; once both
+    // promises settle their revs are <= the observed snapshot and they drop.
+    expect(result.current.metrics.activeCounts.cig).toBe(7);
+  });
+
+  it('a cache-only stale snapshot does not acknowledge/drop a settled versioned op', async () => {
+    let release;
+    RegistryService.adjustCounter.mockImplementation(() => new Promise((r) => { release = r; }));
+    const { result } = mountHydrated({ day: dayData({ cig: 5 }, { rev: 10 }) });
+    let pending;
+    act(() => { pending = result.current.increment('cig'); });
+    await act(async () => {
+      release({ rev: 11, counts: { cig: 6 } });
+      await pending;
+    });
+    // Cached old snapshot: not server truth, must not ack the pending op.
+    act(() => cap.dayCb.current(dayData({ cig: 5 }), { fromCache: true }));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+    // Server confirmation now acks it.
+    act(() => cap.dayCb.current(dayData({ cig: 6 }, { rev: 11 })));
+    expect(result.current.metrics.activeCounts.cig).toBe(6);
+  });
+});
+
+describe('Phase 2 — locked-account tracker edit guard (D4)', () => {
+  it('skips the open-day restamp for MIGRATING/OPTION_B accounts so the config edit still succeeds', async () => {
+    const { result } = mountHydrated({ profile: defaultProfile({ financialMode: 'OPTION_B' }) });
+    await act(async () => { await result.current.updateProtocol('cig', { limit: 15 }); });
+    expect(RegistryService.updateProtocol).toHaveBeenCalledWith('u1', 'cig', { limit: 15 }, null, 0.5);
+  });
+
+  it('still restamps the open day for LEGACY accounts', async () => {
+    const { result } = mountHydrated({ profile: defaultProfile({ financialMode: 'LEGACY' }) });
+    await act(async () => { await result.current.updateProtocol('cig', { limit: 15 }); });
+    expect(RegistryService.updateProtocol).toHaveBeenCalledWith('u1', 'cig', { limit: 15 }, TODAY, 0.5);
+  });
+});
+
 describe('L-03 — endDay waits for in-flight counter writes', () => {
   it('does not close the day until an in-flight increment has settled', async () => {
     let releaseInc;

@@ -854,7 +854,12 @@ export const RegistryService = {
   subscribeToDay: (uid, date, onSuccess, onError) => {
     if (!uid || !date) return () => {};
     return onSnapshot(doc(db, 'users', uid, 'days', date), (s) => {
-      onSuccess(s.exists() ? { ...s.data(), date: s.id } : null);
+      // Metadata lets the optimistic-op ledger ignore cache-only snapshots
+      // when ordering `rev` (a cached snapshot can predate a committed write).
+      onSuccess(
+        s.exists() ? { ...s.data(), date: s.id } : null,
+        { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites }
+      );
     }, onError);
   },
 
