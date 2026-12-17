@@ -11,6 +11,7 @@ import com.tabakpp.app.data.UserProfile
 import com.tabakpp.app.data.DayDocument
 import com.tabakpp.app.data.LogEntry
 import com.tabakpp.app.data.DailyFinancialRecord
+import com.tabakpp.app.data.LifetimeAggregates
 import com.tabakpp.app.data.TrackerSnapshot
 import com.tabakpp.app.domain.SmokingCalculator
 import dev.gitlive.firebase.Firebase
@@ -1313,6 +1314,127 @@ class FirebaseRegistryRepositoryTest {
                 ownerPatch("users/$testUid", """{"fields":{"financialMode":{"stringValue":"LEGACY"}}}""")
             }.onFailure { Log.w(TAG, "failed to restore financialMode=LEGACY: ${it.message}") }
           }
+        }
+    }
+
+    // ============================================================
+    // Test O — Day write revision (L-01, web parity)
+    // ============================================================
+
+    @Test
+    fun testO_dayRev_incrementsOnCounterCloseAndLateWrites() {
+        runBlocking {
+            cleanDay(testUid, TEST_DATE)
+
+            assertEquals(1, repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, TEST_DATE, 0.5))
+            assertEquals(1, getDay(testUid, TEST_DATE)!!.rev)
+
+            assertEquals(2, repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, TEST_DATE, 0.5))
+            assertEquals(2, getDay(testUid, TEST_DATE)!!.rev)
+
+            repository.closeDay(testUid, TEST_DATE)
+            assertEquals(3, getDay(testUid, TEST_DATE)!!.rev)
+
+            // Late write on the closed day (same tracker, stamped) bumps rev too.
+            assertEquals(4, repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, TEST_DATE, 0.5))
+            assertEquals(4, getDay(testUid, TEST_DATE)!!.rev)
+        }
+    }
+
+    // ============================================================
+    // Test P — Tombstoned profile keeps migrations quiet (L-02)
+    // ============================================================
+
+    @Test
+    fun testP_tombstonedProfile_migrationsAndReconcileDoNotWrite() {
+        runBlocking {
+            // Minimal wipe marker (no schemaVersion): the DATA_WIPED_AUTH_REMAINED state.
+            ownerPatch("users/$testUid", """{"fields":{"deleting":{"booleanValue":true}}}""")
+
+            // Before the guard these attempted rules-denied updates and threw.
+            repository.migrateLegacyActiveCounts(testUid)
+            repository.migrateSmokingUnitsIfNeeded(testUid)
+            repository.migrateAvatarToProfileMeta(testUid)
+            repository.reconcileStaleDays(testUid, TEST_DATE)
+
+            val profile = firestore.collection("users").document(testUid).get().data<UserProfile>()
+            assertTrue(profile.deleting, "tombstone must survive")
+            assertEquals(0, profile.schemaVersion, "no migration write may touch the tombstone")
+
+            // The fence still holds: a normal profile write is denied.
+            val denied = runCatching {
+                firestore.collection("users").document(testUid)
+                    .updateFields { "unitPrice" to 2.0 }
+            }.exceptionOrNull()
+            assertNotNull(denied, "tombstoned profile must still reject non-deleting writes")
+            assertTrue(
+                extractFirestoreCode(denied as Exception) == FirestoreExceptionCode.PERMISSION_DENIED
+                    || denied.message?.lowercase()?.contains("permission") == true,
+                "expected permission denial, got: ${denied.message}",
+            )
+        }
+    }
+
+    // ============================================================
+    // Test Q — Editing a tracker restamps the open-day snapshot (DOM-02)
+    // ============================================================
+
+    @Test
+    fun testQ_updateConfig_restampsOpenDaySnapshotAndCloseFoldsIt() {
+        runBlocking {
+            cleanDay(testUid, TEST_DATE)
+
+            // Seed: config is limit 20 @ €0.50 (setup); one tap.
+            repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 1.0, TEST_DATE, 0.5)
+            val before = getDay(testUid, TEST_DATE)!!
+            assertEquals(20, before.trackerSnapshots[TEST_TRACKER_ID]!!.target)
+            assertEquals(1, before.rev)
+
+            // Edit target 20 -> 10, price 0.50 -> 1.00 without another tap.
+            val edited = TrackerConfig(
+                id = TEST_TRACKER_ID, name = "Cigarettes", limit = 10, order = 0,
+                type = TrackerType.CIGARETTE, pricePerUnit = 1.0,
+                isFinanciallyTracked = true, isPrimaryTracked = true, baseline = 20,
+                createdAt = Timestamp(0, 0), updatedAt = Timestamp(0, 0)
+            )
+            repository.updateConfig(testUid, edited, TEST_DATE, 0.5)
+
+            val after = getDay(testUid, TEST_DATE)!!
+            assertEquals(10, after.trackerSnapshots[TEST_TRACKER_ID]!!.target)
+            assertEquals(1.0, after.trackerSnapshots[TEST_TRACKER_ID]!!.unitPrice ?: 0.0, 1e-9)
+            assertEquals(2, after.rev)
+            // Post-edit valuation: 1 unit * €1 spent, (10-1) * €1 saved.
+            assertEquals(1.0, after.aggregateCredit!!.wasted, 1e-9)
+            assertEquals(9.0, after.aggregateCredit!!.saved, 1e-9)
+
+            // Closing now folds the post-edit valuation, not the pre-edit one.
+            repository.closeDay(testUid, TEST_DATE)
+            val profile = firestore.collection("users").document(testUid).get().data<UserProfile>()
+            assertEquals(1.0, profile.lifetimeAggregates.wasted, 1e-9)
+            assertEquals(9.0, profile.lifetimeAggregates.saved, 1e-9)
+        }
+    }
+
+    // ============================================================
+    // Test R — restoreLog rejects malformed stored counts (DOM-07)
+    // ============================================================
+
+    @Test
+    fun testR_restoreLog_rejectsMalformedStoredCounts() {
+        runBlocking {
+            val bad = LogEntry(
+                id = "malformed_restore",
+                logDate = TEST_DATE,
+                counts = mapOf(TEST_TRACKER_ID to 2.5),
+                aggregateCredit = LifetimeAggregates(saved = 1.0, wasted = 2.5, smokingUnits = 2.5),
+            )
+            assertFailsWith<IllegalArgumentException> {
+                repository.restoreLog(testUid, bad)
+            }
+            val exists = runCatching {
+                firestore.collection("users").document(testUid).collection("logs").document("malformed_restore").get().exists
+            }.getOrDefault(false)
+            assertFalse(exists, "malformed log must not be restored")
         }
     }
 

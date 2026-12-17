@@ -21,7 +21,15 @@ fun initKoin() = initKoin {}
 
 val commonModule = module {
     single { Firebase.auth }
-    single { Firebase.firestore }
+    single {
+        // Privacy posture (SEC-01, web parity): in-memory cache only. Native
+        // Firestore defaults persistenceEnabled = true (up to 100 MB of SQLite
+        // documents), and clearPersistence() fails while this singleton is
+        // running — so a deleted or signed-out account's history would remain
+        // on disk. Offline mutations are already refused; listeners degrade to
+        // their normal offline error/retry path. Must run before first use.
+        Firebase.firestore.apply { setSettings(persistenceEnabled = false) }
+    }
     single<AuthRepository> { FirebaseAuthRepository(get(), get(), get()) }
     single<RegistryRepository> { FirebaseRegistryRepository(get()) }
     // Singles: these are injected via koinInject at multiple composition sites,

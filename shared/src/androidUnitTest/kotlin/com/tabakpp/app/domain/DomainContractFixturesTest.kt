@@ -143,6 +143,22 @@ class DomainContractFixturesTest {
                 val actual = SmokingCalculator.formatCurrency(input["amount"]!!.jsonPrimitive.double)
                 assertEquals(expected.jsonPrimitive.content, actual)
             }
+            "moneyRounding" -> {
+                val actual = SmokingCalculator.roundMoney(
+                    input["price"]!!.jsonPrimitive.double * input["count"]!!.jsonPrimitive.double
+                )
+                assertEquals(expected.jsonPrimitive.double, actual, 1e-9)
+            }
+            "recoveryMinutes" -> {
+                val logs = (input["logs"]?.jsonArray ?: emptyList()).map { parseLog(it.jsonObject) }
+                val dayDocs = (input["dayDocs"]?.jsonArray ?: emptyList()).map { parseDayDoc(it.jsonObject) }
+                val configs = (input["configs"]?.jsonArray ?: emptyList()).map { parseConfig(it.jsonObject) }
+                val activeCounts = input["activeCounts"]?.let { jsonObjectToDoubleMap(it.jsonObject) } ?: emptyMap()
+                val actual = SmokingCalculator.calculateRecoveryMinutes(
+                    logs, configs, activeCounts, input["trackingDay"]!!.jsonPrimitive.content, dayDocs
+                )
+                assertEquals(expected.jsonPrimitive.int, actual)
+            }
             "backfillAllowed" -> {
                 val actual = SmokingCalculator.isBackfillDateAllowed(
                     input["date"]!!.jsonPrimitive.content,

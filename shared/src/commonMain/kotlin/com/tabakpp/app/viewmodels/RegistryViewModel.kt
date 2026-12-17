@@ -192,6 +192,8 @@ class RegistryViewModel(
         val delta: Double,
         val trackingDate: String,
         var targetCount: Double,
+        /** Day-doc `rev` committed by this op (web parity); null while in flight or on the callable route. */
+        var committedRev: Int? = null,
         var settled: Boolean = false,
         var acknowledged: Boolean = false
     )
@@ -199,6 +201,8 @@ class RegistryViewModel(
     private val _activeCounts = MutableStateFlow<Map<String, Double>>(emptyMap())
     val activeCounts = _activeCounts.asStateFlow()
     private var latestServerCounts: Map<String, Double> = emptyMap()
+    /** `rev` of the last day snapshot seen for the current tracking day (0 when absent). */
+    private var latestServerRev: Int = 0
     private val pendingOps = mutableListOf<PendingOp>()
     private var opSequence: Long = 0L
 
@@ -325,6 +329,7 @@ class RegistryViewModel(
         if (fresh != _trackingDay.value) {
             _trackingDay.value = fresh
             latestServerCounts = emptyMap()
+            latestServerRev = 0
             pendingOps.removeAll { it.trackingDate != fresh }
             publishCounterOverlay()
         }
@@ -414,11 +419,17 @@ class RegistryViewModel(
                     launch {
                         try {
                             registryRepository.ensureUserDocument(user.uid, user.displayName)
-                            if (!financialLocked(user.uid)) {
+                            // A tombstoned profile is mid-wipe (or a wiped
+                            // account awaiting deletion retry): the rules allow
+                            // only pure `deleting` updates, so skip migrations
+                            // here instead of surfacing a denied write as
+                            // "Could not prepare your profile".
+                            val tombstoned = userProfile.value?.deleting == true
+                            if (!financialLocked(user.uid) && !tombstoned) {
                                 registryRepository.migrateSmokingUnitsIfNeeded(user.uid)
                                 registryRepository.migrateLegacyActiveCounts(user.uid)
                             }
-                            registryRepository.migrateAvatarToProfileMeta(user.uid)
+                            if (!tombstoned) registryRepository.migrateAvatarToProfileMeta(user.uid)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -463,6 +474,7 @@ class RegistryViewModel(
                 .distinctUntilChanged()
                 .flatMapLatest { (uid, day) ->
                     latestServerCounts = emptyMap()
+                    latestServerRev = 0
                     publishCounterOverlay()
                     if (uid == null) flowOf(null)
                     else registryRepository.subscribeToDay(uid, day).catch { e ->
@@ -476,23 +488,33 @@ class RegistryViewModel(
                 .collect { day ->
                     val newCounts = day?.counts ?: emptyMap()
                     latestServerCounts = newCounts
+                    val snapshotRev = day?.rev ?: 0
+                    latestServerRev = snapshotRev
                     val currentDay = trackingDay.value
 
                     for (op in pendingOps) {
-                        if (op.trackingDate == currentDay && !op.acknowledged) {
-                            val currentServer = newCounts[op.trackerId] ?: 0.0
-                            if (op.delta > 0) {
-                                if (currentServer == op.targetCount) {
-                                    op.acknowledged = true
-                                } else if (currentServer > op.targetCount) {
-                                    op.targetCount = currentServer + op.delta
-                                }
-                            } else if (op.delta < 0) {
-                                if (currentServer == op.targetCount) {
-                                    op.acknowledged = true
-                                } else if (currentServer < op.targetCount) {
-                                    op.targetCount = maxOf(0.0, currentServer + op.delta)
-                                }
+                        if (op.trackingDate != currentDay || op.acknowledged) continue
+                        val committedRev = op.committedRev
+                        if (committedRev != null) {
+                            // Versioned op (web parity): a snapshot at or after
+                            // the committed rev already contains the write.
+                            if (snapshotRev >= committedRev) op.acknowledged = true
+                            continue
+                        }
+                        // Unversioned (in flight, or the OPTION_B callable
+                        // route): best-effort target-count heuristic only.
+                        val currentServer = newCounts[op.trackerId] ?: 0.0
+                        if (op.delta > 0) {
+                            if (currentServer == op.targetCount) {
+                                op.acknowledged = true
+                            } else if (currentServer > op.targetCount) {
+                                op.targetCount = currentServer + op.delta
+                            }
+                        } else if (op.delta < 0) {
+                            if (currentServer == op.targetCount) {
+                                op.acknowledged = true
+                            } else if (currentServer < op.targetCount) {
+                                op.targetCount = maxOf(0.0, currentServer + op.delta)
                             }
                         }
                     }
@@ -782,10 +804,18 @@ class RegistryViewModel(
         viewModelScope.launch {
             counterWriteMutex.withLock {
                 try {
-                    if (optionBActive(uid)) {
+                    // LEGACY writes return the day's committed rev; the op is
+                    // acknowledged once a snapshot at/after it arrives. The
+                    // parked OPTION_B route returns no rev -> target heuristic.
+                    val committedRev: Int? = if (optionBActive(uid)) {
                         gateway().execute("COUNTER_INCREMENT", mapOf("operationId" to op.id, "date" to trackingDate, "trackerId" to trackerId, "delta" to 1.0, "defaultUnitPrice" to price))
+                        null
                     } else {
                         registryRepository.updateLiveCounter(uid, trackerId, 1.0, trackingDate, price)
+                    }
+                    if (committedRev != null) {
+                        op.committedRev = committedRev
+                        if (latestServerRev >= committedRev) op.acknowledged = true
                     }
                     op.settled = true
                     purgeAcknowledgedOrCanceledOps()
@@ -876,10 +906,15 @@ class RegistryViewModel(
         viewModelScope.launch {
             counterWriteMutex.withLock {
                 try {
-                    if (optionBActive(uid)) {
+                    val committedRev: Int? = if (optionBActive(uid)) {
                         gateway().execute("COUNTER_DECREMENT", mapOf("operationId" to op.id, "date" to trackingDate, "trackerId" to trackerId, "delta" to -1.0, "defaultUnitPrice" to price))
+                        null
                     } else {
                         registryRepository.updateLiveCounter(uid, trackerId, -1.0, trackingDate, price)
+                    }
+                    if (committedRev != null) {
+                        op.committedRev = committedRev
+                        if (latestServerRev >= committedRev) op.acknowledged = true
                     }
                     op.settled = true
                     purgeAcknowledgedOrCanceledOps()
@@ -1058,6 +1093,10 @@ class RegistryViewModel(
     fun updateTracker(config: TrackerConfig) {
         if (mutationBlocked()) return
         val uid = authUser.value?.uid ?: return
+        if (!networkObserver.isOnline.value) {
+            setError(Exception("offline"), "Connect to the internet to update this tracker.")
+            return
+        }
         val sanitized = config.copy(
             name = InputSanitizer.trackerName(config.name),
             limit = config.limit.coerceIn(0, 10_000),
@@ -1065,9 +1104,12 @@ class RegistryViewModel(
             baseline = config.baseline?.coerceIn(0, 10_000)
         )
         if (sanitized.name.isBlank()) return
+        // Restamp today's open-day snapshot with the edited config (DOM-02).
+        val trackingDate = trackingDateForMutation()
+        val price = userProfile.value?.unitPrice ?: 0.5
         viewModelScope.launch {
             try {
-                registryRepository.updateConfig(uid, sanitized)
+                registryRepository.updateConfig(uid, sanitized, trackingDate, price)
             } catch (e: Exception) {
                 setError(e, "Could not update the tracker. Try again.")
             }

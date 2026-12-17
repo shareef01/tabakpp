@@ -48,8 +48,13 @@ interface RegistryRepository {
      * `defaultUnitPrice` is supplied by the caller (already known from the
      * hydrated profile) so this never has to read `users/{uid}` — the hottest
      * write path stays fully decoupled from the profile document (item 12).
+     *
+     * Returns the day document's committed monotonic `rev` (web parity). The
+     * ViewModel acknowledges its optimistic op only when a day snapshot with
+     * `rev >=` this value arrives — a count comparison alone cannot tell
+     * "my write landed" from "another device moved the count".
      */
-    suspend fun updateLiveCounter(uid: String, trackerId: String, delta: Double, trackingDate: String, defaultUnitPrice: Double)
+    suspend fun updateLiveCounter(uid: String, trackerId: String, delta: Double, trackingDate: String, defaultUnitPrice: Double): Int
 
     /**
      * Close a tracking day: marks it complete and folds its stamped credit
@@ -167,7 +172,18 @@ interface RegistryRepository {
     suspend fun getLogDate(uid: String, logId: String): String? = null
 
     suspend fun addConfig(uid: String, config: TrackerConfig)
-    suspend fun updateConfig(uid: String, config: TrackerConfig)
+    /**
+     * Update a tracker config. When [trackingDate] is given and its day doc is
+     * still open and already stamps this tracker, the snapshot and aggregate
+     * credit are refreshed in the same transaction (DOM-02) so the open day's
+     * valuation matches the live config the dashboard shows.
+     */
+    suspend fun updateConfig(
+        uid: String,
+        config: TrackerConfig,
+        trackingDate: String? = null,
+        defaultUnitPrice: Double = 0.5
+    )
     /** `trackingDate` (optional) additionally strips this tracker out of today's still-open day, never a closed one. */
     suspend fun deleteConfig(uid: String, configId: String, trackingDate: String? = null)
     suspend fun reorderConfigs(uid: String, configId1: String, order1: Int, configId2: String, order2: Int)

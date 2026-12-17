@@ -280,7 +280,16 @@ data class DayDocument(
     @Serializable(with = BaseTimestampOrLongSerializer::class) val createdAt: BaseTimestamp? = null,
     @Serializable(with = BaseTimestampOrLongSerializer::class) val updatedAt: BaseTimestamp? = null,
     @Serializable(with = BaseTimestampOrLongSerializer::class) val closedAt: BaseTimestamp? = null,
-    val updatedTrackerId: String? = null
+    val updatedTrackerId: String? = null,
+    /**
+     * Monotonic write revision (web `dayRev` parity). Bumped by every
+     * count-mutating day write and returned to the caller; the optimistic
+     * pending-op ledger acknowledges an op when a day snapshot with
+     * `rev >= committedRev` arrives. Optional so an out-of-date client that
+     * never writes it stays compatible (GitLive ignores unknown fields on
+     * decode, so an older APK reading a rev-bearing day is unaffected).
+     */
+    val rev: Int? = null
 )
 
 @Serializable
@@ -305,5 +314,4 @@ data class LogEntry(
     val trackerSnapshots: Map<String, TrackerSnapshot> = emptyMap(),
     val economicStatus: String? = null
 )
-
 

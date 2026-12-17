@@ -337,7 +337,7 @@ internal class FakeRepo(
         flowOf(days.firstOrNull { it.date == date })
     override fun subscribeToProfileExtra(uid: String): Flow<ProfileExtra?> = flowOf(null)
 
-    override suspend fun updateLiveCounter(uid: String, trackerId: String, delta: Double, trackingDate: String, defaultUnitPrice: Double) {}
+    override suspend fun updateLiveCounter(uid: String, trackerId: String, delta: Double, trackingDate: String, defaultUnitPrice: Double): Int = 0
     override suspend fun closeDay(uid: String, date: String) {}
     override suspend fun reconcileStaleDays(uid: String, currentTrackingDate: String) {}
     override suspend fun updateHistoricalDay(uid: String, date: String, counts: Map<String, Double>) {}
@@ -355,7 +355,7 @@ internal class FakeRepo(
     override suspend fun restoreLog(uid: String, log: LogEntry) {}
     override suspend fun updateHistoricalLog(uid: String, logId: String, counts: Map<String, Double>) {}
     override suspend fun addConfig(uid: String, config: TrackerConfig) {}
-    override suspend fun updateConfig(uid: String, config: TrackerConfig) {}
+    override suspend fun updateConfig(uid: String, config: TrackerConfig, trackingDate: String?, defaultUnitPrice: Double) {}
     override suspend fun deleteConfig(uid: String, configId: String, trackingDate: String?) {}
     override suspend fun reorderConfigs(uid: String, configId1: String, order1: Int, configId2: String, order2: Int) {}
     override suspend fun updateProfileSettings(uid: String, profile: UserProfile) {}

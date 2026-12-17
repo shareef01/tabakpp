@@ -145,6 +145,21 @@ class SmokingCalculatorTest {
     }
 
     @Test
+    fun testRoundMoney_RealisticMagnitudeHalfCentTies() {
+        // QA-03: fixed 1e-12 tolerance was below one ulp of the shifted value
+        // at these magnitudes; exact decimal ties rounded down. Mirrors
+        // smokingCalculator.test.js and functions/financial.test.js.
+        assertEquals(148.72, SmokingCalculator.roundMoney(4.249 * 35), 1e-9)
+        assertEquals(164.18, SmokingCalculator.roundMoney(4.975 * 33), 1e-9)
+        assertEquals(131.66, SmokingCalculator.roundMoney(1.005 * 131), 1e-9)
+        assertEquals(137.94, SmokingCalculator.roundMoney(0.563 * 245), 1e-9)
+        assertEquals(-148.72, SmokingCalculator.roundMoney(-4.249 * 35), 1e-9)
+        assertEquals(144.47, SmokingCalculator.roundMoney(4.249 * 34), 1e-9)
+        assertEquals("148,72 €", SmokingCalculator.formatCurrency(4.249 * 35))
+        assertEquals("-148,72 €", SmokingCalculator.formatCurrency(-4.249 * 35))
+    }
+
+    @Test
     fun testFormatLifeMinutes() {
         assertEquals("55m", SmokingCalculator.formatLifeMinutes(55))
         assertEquals("1h 5m", SmokingCalculator.formatLifeMinutes(65))
@@ -197,6 +212,30 @@ class SmokingCalculatorTest {
         // Log day (limit 10 - count 10) = 0
         // Active day (limit 10 - count 5) = 5. Recovery = 5 * 11 = 55
         assertEquals(55, SmokingCalculator.calculateRecoveryMinutes(logs, configs, active, "2024-05-20"))
+    }
+
+    @Test
+    fun testCalculateRecoveryMinutes_usesDayDocsAndStampedTargets() {
+        // DOM-01: mirrors smokingCalculator.test.js + the recoveryMinutes fixtures.
+        val snap = mapOf("c1" to TrackerSnapshot(type = TrackerType.CIGARETTE, target = 10, unitPrice = 1.0, isFinanciallyTracked = true))
+        val dayDocs = listOf(
+            DayDocument(date = "2024-05-18", counts = mapOf("c1" to 3.0), trackerSnapshots = snap, status = "closed"),
+            DayDocument(date = "2024-05-19", counts = mapOf("c1" to 4.0), trackerSnapshots = snap, status = "closed"),
+        )
+        val configs = listOf(TrackerConfig("c1", "Cig", 10, 0, type = TrackerType.CIGARETTE, pricePerUnit = 1.0))
+        val active = mapOf("c1" to 2.0)
+
+        // (10-3 + 10-4 + 10-2) * 11 = 231 — day-doc history was previously ignored.
+        assertEquals(231, SmokingCalculator.calculateRecoveryMinutes(emptyList(), configs, active, "2024-05-20", dayDocs))
+        // Raising the live target revalues TODAY only; stamped past days keep target 10.
+        val raised = listOf(configs[0].copy(limit = 20))
+        assertEquals((7 + 6 + 18) * 11, SmokingCalculator.calculateRecoveryMinutes(emptyList(), raised, active, "2024-05-20", dayDocs))
+        // A tracker added later contributes to today only.
+        val added = configs + TrackerConfig("c2", "Roll", 5, 1, type = TrackerType.CIGARETTE, pricePerUnit = 1.0)
+        assertEquals((7 + 6 + 8 + 5) * 11, SmokingCalculator.calculateRecoveryMinutes(emptyList(), added, active, "2024-05-20", dayDocs))
+        // Legacy log day with no stamps keeps the documented live-target fallback.
+        val legacyLogs = listOf(LogEntry("l1", "2024-05-19", mapOf("c1" to 4.0)))
+        assertEquals((6 + 8) * 11, SmokingCalculator.calculateRecoveryMinutes(legacyLogs, configs, active, "2024-05-20"))
     }
 
     @Test

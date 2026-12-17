@@ -814,20 +814,43 @@ object SmokingCalculator {
         logs: List<LogEntry>,
         configs: List<TrackerConfig>,
         activeCounts: Map<String, Double>?,
-        trackingDay: String
+        trackingDay: String,
+        dayDocs: List<DayDocument> = emptyList()
     ): Int {
         val smokingConfigs = configs.filter { SMOKING_TYPES.contains(it.type) }
         if (smokingConfigs.isEmpty()) return 0
 
-        val logged = aggregateLoggedCounts(logs)
+        // DOM-01: project logged + dated day docs exactly like streak/chart.
+        // Past days with stamps use that day's stamped targets; legacy days
+        // without stamps keep the documented live-config fallback. Today stays
+        // live (current smoking trackers vs the live session).
+        val logged = aggregateLoggedCounts(logs).toMutableMap()
+        dayDocs.forEach { day ->
+            val counts = if (day.date == trackingDay && day.status != "closed" && !activeCounts.isNullOrEmpty()) activeCounts else day.counts
+            logged[day.date] = mergeCounts(logged[day.date], counts)
+        }
+        if (dayDocs.none { it.date == trackingDay } && !activeCounts.isNullOrEmpty()) {
+            logged[trackingDay] = mergeCounts(logged[trackingDay], activeCounts)
+        }
+        val snapshots = snapshotsByDate(dayDocs)
         var recovered = 0.0
 
         logged.forEach { (date, counts) ->
             if (date == trackingDay) return@forEach
-            smokingConfigs.forEach { c ->
-                val count = max(0.0, counts[c.id] ?: 0.0)
-                val limit = max(0, c.limit)
-                recovered += max(0.0, limit.toDouble() - count) * LIFE_MINUTES_PER_UNIT
+            val daySnapshots = snapshots[date]
+            if (!daySnapshots.isNullOrEmpty()) {
+                daySnapshots.forEach { (id, snap) ->
+                    if (!SMOKING_TYPES.contains(snap.type)) return@forEach
+                    val count = max(0.0, counts[id] ?: 0.0)
+                    val target = max(0, snap.target)
+                    recovered += max(0.0, target.toDouble() - count) * LIFE_MINUTES_PER_UNIT
+                }
+            } else {
+                smokingConfigs.forEach { c ->
+                    val count = max(0.0, counts[c.id] ?: 0.0)
+                    val limit = max(0, c.limit)
+                    recovered += max(0.0, limit.toDouble() - count) * LIFE_MINUTES_PER_UNIT
+                }
             }
         }
 
@@ -905,7 +928,7 @@ object SmokingCalculator {
             0
         }
         val recovered = try {
-            calculateRecoveryMinutes(logs, configs, activeCounts, trackingDay)
+            calculateRecoveryMinutes(logs, configs, activeCounts, trackingDay, dayDocs)
         } catch (_: Exception) {
             0
         }
@@ -995,7 +1018,12 @@ object SmokingCalculator {
         val parts = s.split('e', 'E')
         val exp = if (parts.size > 1) (parts[1].toIntOrNull() ?: 0) + 2 else 2
         val shifted = (parts[0] + "e" + exp).toDoubleOrNull() ?: (absVal * 100.0)
-        val rounded = floor(shifted + 0.5 + 1e-12)
+        // Magnitude-scaled tolerance (web/functions parity): exact decimal
+        // half-cent ties at realistic magnitudes sit one ulp below the tie in
+        // shifted space; a fixed 1e-12 rounded them down. 2.220446049250313e-16
+        // is IEEE-754 double epsilon (not exposed as a Kotlin stdlib constant).
+        val eps = maxOf(1e-12, abs(shifted) * 2.220446049250313e-16 * 4.0)
+        val rounded = floor(shifted + 0.5 + eps)
         if (rounded == 0.0) return 0.0
         val rParts = rounded.toLong().toString().split('e', 'E')
         val rExp = if (rParts.size > 1) (rParts[1].toIntOrNull() ?: 0) - 2 else -2
@@ -1012,7 +1040,8 @@ object SmokingCalculator {
         val parts = s.split('e', 'E')
         val exp = if (parts.size > 1) (parts[1].toIntOrNull() ?: 0) + 2 else 2
         val shifted = (parts[0] + "e" + exp).toDoubleOrNull() ?: (absVal * 100.0)
-        val cents = floor(shifted + 0.5 + 1e-12).toLong()
+        val eps = maxOf(1e-12, abs(shifted) * 2.220446049250313e-16 * 4.0)
+        val cents = floor(shifted + 0.5 + eps).toLong()
         return "$sign${cents / 100},${(cents % 100).toString().padStart(2, '0')} €"
     }
 
