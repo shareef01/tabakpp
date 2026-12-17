@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.composeapp.ui.screens.WidgetSizeSelectorTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:05:15.358Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.123">
+<testsuite name="com.tabakpp.app.composeapp.ui.screens.WidgetSizeSelectorTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:25:15.394Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.141">
   <properties/>
-  <testcase name="rendersAllDensityOptions" classname="com.tabakpp.app.composeapp.ui.screens.WidgetSizeSelectorTest" time="0.032"/>
-  <testcase name="selecting_firesCallbackWithThatSize" classname="com.tabakpp.app.composeapp.ui.screens.WidgetSizeSelectorTest" time="0.037"/>
-  <testcase name="currentSelection_isMarkedSelected" classname="com.tabakpp.app.composeapp.ui.screens.WidgetSizeSelectorTest" time="0.052"/>
+  <testcase name="rendersAllDensityOptions" classname="com.tabakpp.app.composeapp.ui.screens.WidgetSizeSelectorTest" time="0.043"/>
+  <testcase name="selecting_firesCallbackWithThatSize" classname="com.tabakpp.app.composeapp.ui.screens.WidgetSizeSelectorTest" time="0.041"/>
+  <testcase name="currentSelection_isMarkedSelected" classname="com.tabakpp.app.composeapp.ui.screens.WidgetSizeSelectorTest" time="0.054"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

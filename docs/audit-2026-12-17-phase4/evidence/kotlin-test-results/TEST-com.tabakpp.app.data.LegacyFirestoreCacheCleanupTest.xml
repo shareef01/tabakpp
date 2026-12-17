@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:04:48.057Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.017">
+<testsuite name="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:24:53.037Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.035">
   <properties/>
   <testcase name="matchesOtherAppNamesProjectsAndDatabaseIds" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.001"/>
-  <testcase name="matchesLegacyFirestoreDatabaseAndAllSqliteSidecars" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.004"/>
-  <testcase name="androidBackupConfigurationExcludesAppData" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.001"/>
+  <testcase name="matchesLegacyFirestoreDatabaseAndAllSqliteSidecars" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.006"/>
+  <testcase name="androidBackupConfigurationExcludesAppData" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.002"/>
   <testcase name="rejectsUnrelatedFilesAndNonFirestorePrefixLookalikes" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.001"/>
+  <testcase name="rc01NoticeMarkerUsesDurableCommitAndFailureIsHandled" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.005"/>
   <testcase name="cleanupImplementationSweepsLegacyFilesAndUsesSdkClear" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.003"/>
-  <testcase name="tabakAppCleansLegacyCacheAfterFirebaseInitAndBeforeKoin" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.002"/>
+  <testcase name="rc02ScanDistinguishesFailedListingFromConfirmedAbsence" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.005"/>
+  <testcase name="tabakAppCleansLegacyCacheAfterFirebaseInitAndBeforeKoin" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.003"/>
   <testcase name="cleanupImplementationUsesExplicitInspectionOutcomeAndNoticeState" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupTest" time="0.005"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:05:13.433Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="1.429">
+<testsuite name="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:25:13.096Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="1.688">
   <properties/>
-  <testcase name="large_history_scrolls_to_the_oldest_row" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.407"/>
-  <testcase name="rendersUnavailableSpent_forOptionBWithoutLedger" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.079"/>
-  <testcase name="saved_tile_prompts_for_baseline_when_none_configured_and_shows_life_disclaimer" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.09"/>
-  <testcase name="usage_chart_start_label_is_a_formatted_date" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.085"/>
-  <testcase name="empty_account_shows_true_empty_state" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.071"/>
-  <testcase name="at_a_glance_names_the_goal_streak_explicitly" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.076"/>
-  <testcase name="three_closed_day_documents_render_dated_rows_with_counts" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.103"/>
-  <testcase name="historical_day_for_removed_tracker_still_renders" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.085"/>
-  <testcase name="manual_logs_and_day_documents_are_both_shown_and_distinguishable" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.134"/>
-  <testcase name="saved_tile_shows_baseline_savings_when_baseline_configured" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.083"/>
-  <testcase name="rendersCanonicalSpent_forOptionBWithLedger" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.078"/>
-  <testcase name="three_closed_days_and_two_manual_logs_all_present" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.134"/>
+  <testcase name="large_history_scrolls_to_the_oldest_row" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.507"/>
+  <testcase name="rendersUnavailableSpent_forOptionBWithoutLedger" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.107"/>
+  <testcase name="saved_tile_prompts_for_baseline_when_none_configured_and_shows_life_disclaimer" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.118"/>
+  <testcase name="usage_chart_start_label_is_a_formatted_date" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.105"/>
+  <testcase name="empty_account_shows_true_empty_state" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.093"/>
+  <testcase name="at_a_glance_names_the_goal_streak_explicitly" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.09"/>
+  <testcase name="three_closed_day_documents_render_dated_rows_with_counts" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.109"/>
+  <testcase name="historical_day_for_removed_tracker_still_renders" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.088"/>
+  <testcase name="manual_logs_and_day_documents_are_both_shown_and_distinguishable" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.111"/>
+  <testcase name="saved_tile_shows_baseline_savings_when_baseline_configured" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.108"/>
+  <testcase name="rendersCanonicalSpent_forOptionBWithLedger" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.092"/>
+  <testcase name="three_closed_days_and_two_manual_logs_all_present" classname="com.tabakpp.app.composeapp.ui.screens.HistoryScreenTest" time="0.153"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

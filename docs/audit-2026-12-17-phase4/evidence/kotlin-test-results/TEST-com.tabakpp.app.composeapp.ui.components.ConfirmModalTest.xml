@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.composeapp.ui.components.ConfirmModalTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:05:08.435Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.377">
+<testsuite name="com.tabakpp.app.composeapp.ui.components.ConfirmModalTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:25:07.845Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.318">
   <properties/>
-  <testcase name="rendersTitle_message_andButtons" classname="com.tabakpp.app.composeapp.ui.components.ConfirmModalTest" time="0.145"/>
-  <testcase name="cancelButton_firesOnDismiss" classname="com.tabakpp.app.composeapp.ui.components.ConfirmModalTest" time="0.116"/>
-  <testcase name="confirmButton_firesOnConfirm" classname="com.tabakpp.app.composeapp.ui.components.ConfirmModalTest" time="0.112"/>
+  <testcase name="rendersTitle_message_andButtons" classname="com.tabakpp.app.composeapp.ui.components.ConfirmModalTest" time="0.112"/>
+  <testcase name="cancelButton_firesOnDismiss" classname="com.tabakpp.app.composeapp.ui.components.ConfirmModalTest" time="0.11"/>
+  <testcase name="confirmButton_firesOnConfirm" classname="com.tabakpp.app.composeapp.ui.components.ConfirmModalTest" time="0.092"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

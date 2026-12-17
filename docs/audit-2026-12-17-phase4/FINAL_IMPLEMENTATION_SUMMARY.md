@@ -94,3 +94,55 @@ tests); androidApp 2; Android instrumentation **51** (+10 cleanup/notice tests);
 functions 77 + 30/30; PWA 27; a11y 0; coverage 72.18/65.79/66.36/75.57. Real emulator-only v1.0.24 upgrade scenarios were repeated with the
 candidate APK (pending/clean/failure/notice). No unexecuted test is reported as
 passing.
+
+## 6. Final sign-off corrections (RC-01, RC-02)
+
+**RC-01 — durable notice state.**
+- `LegacyUpgradeNoticeStore` now writes through an injectable persistence
+  boundary whose SharedPreferences implementation uses synchronous
+  `Editor.commit()` (not `apply()`) and returns `Boolean`; every mutator
+  (`markCleanupStarted`, `recordCleanupResult`, `acknowledge`) reports whether
+  the new state was durably committed. No retry loop is used; the write is a
+  tiny three-boolean update so startup is not blocked indefinitely.
+- `LegacyFirestoreCacheCleanup` commits the pre-deletion marker **before**
+  deleting any file. If commit fails, it logs a privacy-safe warning
+  (`notice state could not be durably persisted at stage=pre-deletion`), still
+  performs the approved privacy-priority deletion, and records
+  `preDeletionNoticePersisted=false`/`noticeStatePersisted=false` in the
+  result. The notice UI similarly logs a privacy-safe warning if
+  acknowledgement cannot be committed.
+- Residual limitation (documented): if the device cannot persist preferences,
+  the marker is not durable and the notice may not survive process death; no
+  in-memory state is claimed as durable. Cleanup/deletion policy is unchanged.
+- Tests: new `LegacyUpgradeNoticeStoreTest` (injectable fake persistence:
+  restart survival, commit-failure reporting/no-throw, no-op no-write);
+  on-device interruption marker verified on disk in
+  `shared_prefs/tabakpp_prefs.xml` before deletion with a new store instance
+  observing it; on-device prefs-directory failure proves deletion still
+  proceeds and returns `preDeletionNoticePersisted=false`; Robolectric UI tests
+  remain green.
+
+**RC-02 — failed filesystem inspection.**
+- `scanLegacyCacheFiles` now returns `LegacyCacheScan(files, scanComplete,
+  databaseDirectoryListFailed, frameworkDatabaseListFailed)`. A missing
+  `databases/` directory is confirmed absence; an existing directory whose
+  `listFiles()` returns null (permission/I/O) or a throwing
+  `Context.databaseList()` sets `scanComplete=false`. Failed scans are never
+  treated as "nothing to do" or confirmed removal.
+- Pure `legacyCleanupOutcome(...)` returns `INCOMPLETE` whenever the initial or
+  final scan is incomplete, remaining files exist or deletion failed; only a
+  complete final scan with no remaining files and zero failures confirms
+  `REMOVED`, and only a complete empty scan yields `NOTHING_TO_DO`.
+- INCOMPLETE retries on the next startup, shows the retry notice, logs
+  privacy-safe scan booleans/counts, never blocks launch, and leaves the narrow
+  file-matching predicate unchanged.
+- Tests: pure `LegacyCleanupScanDecisionTest`; on-device unreadable
+  `databases/` test proves `INCOMPLETE` (matched 0, scan incomplete, notice
+  retry) rather than `NOTHING_TO_DO`, then retry after permission restore
+  confirms `REMOVED`; source guards ensure scan completeness is used.
+
+Affected verification re-run after these corrections: shared host **291/291**
+(+13 RC tests), compose host **90/90**, androidApp **2/2**, Android
+instrumentation **54/54** with `GATE: PASS`, lint **0 errors/8 warnings**,
+debug + release APK compilation passed. Full-matrix values in
+`FINAL_VERIFICATION_MATRIX.md`; prior Phase 1–3 fixes unchanged.

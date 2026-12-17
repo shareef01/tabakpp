@@ -17,11 +17,24 @@ generated APKs are excluded by policy.
 | `web-build.log`, `web-audit-prod.log` | Build 45 precache/2291.23 KiB; prod audit 0 |
 | `pwa-regression.log`, `a11y.log` | PWA 27/27; axe 0 violations/16 combos/200% reflow |
 | `functions-unit.log`, `functions-emulator-integration.log`, `functions-audit.log` | 77/77; 30/30; 0 high/critical, 7 moderate (`npm audit fix` available) |
-| `host-and-apk-build.log`, `host-tests.log` (not included; superseded), `kotlin-test-results/*.xml` | Shared **278/278** (19 suites), compose **90/90** (17 suites; 4 notice UI tests), androidApp **2/2**; 37 XML files / 370 tests, 0 failures |
+| `host-and-apk-build.log`, `kotlin-test-results/*.xml` | Shared **278/278** at initial candidate; corrected count **291/291** in RC re-run above; compose **90/90**; androidApp **2/2**; 39 XML / 383 tests after RC |
 | `android-mobile-build.log`, `android-lint-debug.txt`, `android-apk-sha256.txt` | Lint 0 errors/8 warnings; debug + release APK built (3m47s); hashes (candidate emulator APK hash in `apk-sha256.txt`) |
 | `ios-compile.log` | iOS klib compile BUILD SUCCESSFUL 18 s (compile only; not iOS release qualification) |
 | `android-instrumentation-gradle.log`, `android-instrumentation-junit.xml` | **51/51**, 0 failures/errors/skips, **GATE: PASS** on `emulator-5554` (pinned; no physical device) |
 | `ci-selftests.log` | 5 CI helper self-tests, 28 action pins, lockfile, release-notes file check |
+
+## RC-01 / RC-02 final sign-off evidence
+
+| Artifact | Proves |
+|---|---|
+| `rc-host-tests.log`, `kotlin-test-results/*.xml` | Shared **291/291**, compose **90/90**, androidApp **2/2** (39 XML / 383 tests, 0 failures); includes store-persistence, scan-decision, cleanup guards and notice UI tests |
+| `rc-build.log`, `android-lint-debug.txt`, `android-apk-sha256.txt` | Lint 0 errors/8 warnings; debug + instrumented test + unsigned release built (7m19s); corrected APK hashes |
+| `rc-instrumentation-gradle.log`, `rc-instrumentation-junit.xml` | **54/54**, failures/errors/skips 0, **GATE: PASS** (14 cleanup/inspection/notice tests incl. RC-01 interruption/persistence-failure and RC-02 unreadable-directory) |
+| `rc-instrumentation-junit.xml` classes | `LegacyFirestoreCacheCleanupInstrumentedTest` 14, `RegistryErrorStructuredCodeTest` 9, `FirebaseRegistryRepositoryTest` 31 |
+
+Earlier Phase 4 full-matrix evidence (`web-*`, `functions-*`, `pwa-*`, `a11y.log`,
+`ios-compile.log`, `android-mobile-build.log`) remains the last executed evidence
+for sources not changed by RC-01/RC-02 (web/functions/PWA/a11y/iOS unchanged).
 
 ## IR-02-A implementation / upgrade evidence
 

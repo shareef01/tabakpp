@@ -4,7 +4,7 @@
 |---|---|
 | Proposed version | **1.0.25** (Android `versionName 1.0.25`, derived `versionCode 10025`) |
 | Tag availability | `v1.0.25` not present at preparation; human operator must re-confirm before release |
-| Candidate commit | Recorded in `CANDIDATE_COMMIT.txt` / `evidence/git-log.txt` (the qualifying content commit; final metadata commit listed in git log) |
+| Candidate commit | **Superseded candidate:** `80a39ce` (Phase 4 initial). **Corrected candidate:** recorded in `CANDIDATE_COMMIT.txt` / `evidence/git-log.txt` (final content commit after RC-01/RC-02; metadata commit adds the recorded hash). |
 | Branch | `audit/2026-12-17` (local only; not pushed) |
 | Baseline | `f83c11a`; Phase 3 final `8a081bc`; Phase 4 commits on top |
 | Release notes | `.github/release-notes/v1.0.25.md` + `RELEASE_NOTES.md` (advisory included) |
@@ -26,6 +26,13 @@
       install/synchronized clean upgrades; persisted across restart; OK
       acknowledges; one-time; never changes cleanup policy; English resources
       (only supported language); Robolectric UI tests.
+- [x] **RC-01:** pre-deletion notice marker persisted with synchronous
+      `commit()` before destructive cleanup; persistence failure explicitly
+      reported and deletion policy preserved; no in-memory durability claim;
+      interruption-window and persistence-failure tests.
+- [x] **RC-02:** failed directory/framework listing distinguished from confirmed
+      absence; incomplete scan yields `INCOMPLETE`/retry/notice, never
+      `NOTHING_TO_DO` or `REMOVED`; pure + on-device regression tests.
 - [x] Cleanup before normal Firestore client init (`TabakApp` order verified).
 - [x] Backup/restore config checked: `allowBackup=false`,
       `fullBackupContent=false`, data extraction excludes root/sharedpref/
@@ -48,10 +55,10 @@
       **27/27**; a11y **0** violations; prod audit **0**.
 - [x] Functions unit **77/77**; emulator integration **30/30**; audit 0
       high/critical, 7 moderate (`npm audit fix` available, not applied).
-- [x] Shared host **278/278**; compose host **90/90**; androidApp **2/2**;
-      Android lint 0 errors/8 warnings + debug/release builds; iOS klib compile
-      OK (18 s) (see matrix).
-- [x] Android instrumentation **51/51**, failures/errors/skips 0,
+- [x] Shared host **291/291** (+13 RC tests); compose host **90/90**; androidApp
+      **2/2**; Android lint 0 errors/8 warnings + debug/release builds; iOS klib
+      compile OK (18 s; unchanged common code) (see matrix).
+- [x] Android instrumentation **54/54**, failures/errors/skips 0,
       **GATE: PASS**, pinned to `emulator-5554` (no physical device).
 - [x] Real emulator-only v1.0.24 upgrade rerun: pending/clean/failure/notice,
       server preservation, memory-only new writes, offline startup (evidence in

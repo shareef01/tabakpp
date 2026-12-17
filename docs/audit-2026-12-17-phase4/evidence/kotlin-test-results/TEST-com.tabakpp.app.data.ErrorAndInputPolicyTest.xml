@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.data.ErrorAndInputPolicyTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:04:47.905Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.15">
+<testsuite name="com.tabakpp.app.data.ErrorAndInputPolicyTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:24:52.841Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.189">
   <properties/>
-  <testcase name="logEntryAcceptsLegacyMillisTimestampsViaSerializer" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.098"/>
-  <testcase name="blockedAndroidClientErrorLeaksNoBuildInternals" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.004"/>
-  <testcase name="registryErrorsNeverExposeRawBackendText" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.022"/>
+  <testcase name="logEntryAcceptsLegacyMillisTimestampsViaSerializer" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.12"/>
+  <testcase name="blockedAndroidClientErrorLeaksNoBuildInternals" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.005"/>
+  <testcase name="registryErrorsNeverExposeRawBackendText" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.032"/>
   <testcase name="registryMapperHandlesStableDomainCodes" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.001"/>
   <testcase name="invalidCountIsMappedToAnActionableMessage" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.0"/>
-  <testcase name="validateCountsRejectsEveryInvalidCallerValue" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.015"/>
+  <testcase name="validateCountsRejectsEveryInvalidCallerValue" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.017"/>
   <testcase name="displayNameSanitizerTrimsOptionalRegistrationNames" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.001"/>
   <testcase name="registrationErrorsDoNotRevealExistingAccounts" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.0"/>
   <testcase name="deleteMapperSurfacesDataWipedRecovery" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.001"/>
   <testcase name="resetAcknowledgmentIsAlwaysTheSame" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.0"/>
-  <testcase name="countSanitizerRejectsInvalidValuesAndBoundsMapSize" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.006"/>
-  <testcase name="loginMapsCancellation" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.0"/>
-  <testcase name="registerStillMapsLegacyWeakPasswordCode" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.001"/>
-  <testcase name="inputSanitizerBoundsAndRemovesMarkup" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.0"/>
-  <testcase name="registerMapsServerSidePasswordPolicyRejection" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.001"/>
+  <testcase name="countSanitizerRejectsInvalidValuesAndBoundsMapSize" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.008"/>
+  <testcase name="loginMapsCancellation" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.001"/>
+  <testcase name="registerStillMapsLegacyWeakPasswordCode" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.0"/>
+  <testcase name="inputSanitizerBoundsAndRemovesMarkup" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.001"/>
+  <testcase name="registerMapsServerSidePasswordPolicyRejection" classname="com.tabakpp.app.data.ErrorAndInputPolicyTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

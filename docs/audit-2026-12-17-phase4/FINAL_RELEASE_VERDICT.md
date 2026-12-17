@@ -10,9 +10,10 @@ Phase 3 records are preserved with a traceable transition note.
 
 ## A. LOCAL RELEASE-CANDIDATE QUALIFICATION: **GO**
 
-The candidate content commit (recorded in `CANDIDATE_COMMIT.txt` /
-`evidence/git-log.txt`; final metadata commit adds that file and generated
-diffs) is locally qualified for release-candidate review:
+The **corrected candidate content commit** (recorded in `CANDIDATE_COMMIT.txt` /
+`evidence/git-log.txt`; supersedes initial candidate `80a39ce`; final metadata
+commit adds that file and generated diffs) is locally qualified for
+release-candidate review:
 
 - IR-02-A is implemented as approved: explicit `NONE`/`DETECTED`/`UNKNOWN`
   inspection (never treating unknown as zero; confirmed detection and incomplete
@@ -30,12 +31,18 @@ diffs) is locally qualified for release-candidate review:
     OK; PWA **27/27**; a11y **0** violations; prod audit **0**.
   - Functions: unit **77/77**; emulator integration **30/30**; 0 high/critical,
     7 moderate (`npm audit fix` available, not applied).
-  - Kotlin/Android: shared host **278/278**, compose host **90/90**, androidApp
-    **2/2**; lint 0 errors/8 warnings; debug + release APK built; iOS klib
-    compile OK (compile only, not iOS qualification).
-  - Android instrumentation: **51/51**, failures/errors/skips 0,
+  - Kotlin/Android: shared host **291/291** (RC re-run), compose host **90/90**,
+    androidApp **2/2**; lint 0 errors/8 warnings; debug + release APK compiled;
+    iOS klib compile OK (unchanged common code; compile only, not iOS
+    qualification).
+  - Android instrumentation: **54/54**, failures/errors/skips 0,
     **GATE: PASS** on `emulator-5554` (`ANDROID_SERIAL` pinned; no physical
     device; AVD killed and verified gone).
+  - **RC-01/RC-02 corrections verified:** synchronous `commit()` pre-deletion
+    marker with disk-persisted interruption test and explicit persistence-failure
+    handling; failed directory listing distinguished from confirmed absence and
+    reported `INCOMPLETE`/retry/notice, never `NOTHING_TO_DO`/`REMOVED`. The
+    approved IR-02-A deletion policy is unchanged; no new feature/architecture.
   - Real emulator-only v1.0.24 upgrade scenarios repeated: pending-write loss
     reproduced (3 queued rows, intentionally removed), **notice shown**;
     synchronized clean upgrade **no notice**; read-only-dir failure →

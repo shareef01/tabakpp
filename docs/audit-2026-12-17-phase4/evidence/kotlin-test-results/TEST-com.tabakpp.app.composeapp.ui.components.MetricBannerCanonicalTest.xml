@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:05:09.092Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="2.822">
+<testsuite name="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:25:08.412Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="2.684">
   <properties/>
-  <testcase name="rendersTheCanonicalSpentToday" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="2.509"/>
+  <testcase name="rendersTheCanonicalSpentToday" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="2.357"/>
   <testcase name="rendersAVerifiedZero" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="0.079"/>
-  <testcase name="rendersUnavailable_notAFabricatedZero" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="0.083"/>
-  <testcase name="rendersUnavailableSpent_whenOnlyTheSpentComponentIsUnresolved" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="0.072"/>
+  <testcase name="rendersUnavailable_notAFabricatedZero" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="0.087"/>
+  <testcase name="rendersUnavailableSpent_whenOnlyTheSpentComponentIsUnresolved" classname="com.tabakpp.app.composeapp.ui.components.MetricBannerCanonicalTest" time="0.086"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.tabakpp.app.domain.RegistryMutationsTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:04:48.573Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.02">
+<testsuite name="com.tabakpp.app.domain.RegistryMutationsTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:24:53.648Z" hostname="shareef01-Lenovo-Legion-5-15ARH05H" time="0.031">
   <properties/>
-  <testcase name="financialRounding_roundsSavedWastedAndBaselineSaved_withoutRoundingSmokingUnits" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.013"/>
+  <testcase name="financialRounding_roundsSavedWastedAndBaselineSaved_withoutRoundingSmokingUnits" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.021"/>
   <testcase name="debitAndReplace_floorSmokingUnitsAtZero_moneyIsNotFloored" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
-  <testcase name="endDay_secondArchive_mergesByDeltaWithoutDoubleCounting" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
-  <testcase name="mergeHistoricalEditCounts_ignoresZeroCountForUninvolvedTrackers_preservesExistingZero" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
+  <testcase name="endDay_secondArchive_mergesByDeltaWithoutDoubleCounting" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.002"/>
+  <testcase name="mergeHistoricalEditCounts_ignoresZeroCountForUninvolvedTrackers_preservesExistingZero" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
   <testcase name="replace_swapsOldContributionForNew" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
   <testcase name="creditThenDebit_isIdentity" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
   <testcase name="endDay_firstArchive_creditsFullFinancials" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
-  <testcase name="credit_addsLogFinancials" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
+  <testcase name="credit_addsLogFinancials" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
   <testcase name="debit_subtractsLogFinancials" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
   <testcase name="mergeHistoricalEditCounts_preservesDeletedTrackerCounts" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
   <testcase name="resolveContribution_prefersStampedCredit_whenConfigsWouldDiffer" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
-  <testcase name="endDay_secondArchive_usesStampedExistingCredit" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
-  <testcase name="endDay_ignoresNonSmokingTypesInUnits" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
-  <testcase name="contribution_includesBaselineSaved" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
+  <testcase name="endDay_secondArchive_usesStampedExistingCredit" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
+  <testcase name="endDay_ignoresNonSmokingTypesInUnits" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.0"/>
+  <testcase name="contribution_includesBaselineSaved" classname="com.tabakpp.app.domain.RegistryMutationsTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

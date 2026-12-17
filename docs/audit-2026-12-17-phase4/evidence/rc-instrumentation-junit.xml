@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="54" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-17T05:35:34" hostname="localhost">
+  <testsuite name="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" tests="14" failures="0" errors="0" skipped="0" time="0.476" timestamp="2026-12-17T05:35:34" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="rc02_failedDirectoryListingIsIncomplete_retriedNextStartup_notReportedAbsent" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.097" />
+    <testcase name="rc01_prefPersistenceFailureIsHandled_cleanupStillDeletesAndReportsNotDurable" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.000" />
+    <testcase name="corruptLegacyDb_isUnknown_cleanupStillDeletes_showsNotice" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.000" />
+    <testcase name="cleanupDeletesLegacyFirestoreDatabasesAndSidecarsButKeepsUnrelatedFiles" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.219" />
+    <testcase name="noticeStatePersistsOnlyMinimalBooleansAndNoSensitiveFields" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.023" />
+    <testcase name="legacyCache_pendingMutations_isDetected_removed_noticePending" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.019" />
+    <testcase name="deletionFailure_reportsIncomplete_retryNotice_retriedOnNextStartup" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.019" />
+    <testcase name="interruptedCleanupAfterPendingDetection_isRecoveredByNoticeOnNextStart" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.015" />
+    <testcase name="multipleDatabases_detectedPlusUnknown_preservesBothAndDeletesAll" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.019" />
+    <testcase name="missingDocumentMutationsTable_isUnknown_notNone" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.013" />
+    <testcase name="unreadableLegacyDb_isUnknown_cleanupStillDeletes" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.019" />
+    <testcase name="freshInstall_noLegacyDb_noNotice_nothingToDo" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.005" />
+    <testcase name="rc01_preDeletionMarkerIsDurableOnDiskBeforeDeletionAndSurvivesRestart" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.016" />
+    <testcase name="legacyCache_zeroPendingMutations_isNone_removed_noNotice" classname="com.tabakpp.app.data.LegacyFirestoreCacheCleanupInstrumentedTest" time="0.012" />
+  </testsuite>
+  <testsuite name="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" tests="9" failures="0" errors="0" skipped="0" time="0.018" timestamp="2026-12-17T05:35:34" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="diagnostics_capturesFirestoreExceptionDetails" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.006" />
+    <testcase name="structuredFailedPrecondition_isMappedToUserMessage" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.002" />
+    <testcase name="structuredDeadlineExceeded_isMappedToUserMessage" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.001" />
+    <testcase name="structuredResourceExhausted_isMappedToUserMessage" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.001" />
+    <testcase name="structuredPermissionDenied_isMappedToUserMessage" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.001" />
+    <testcase name="structuredUnavailable_isMappedToUserMessage" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.002" />
+    <testcase name="structuredUnknownCode_fallsThroughToFallback" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.002" />
+    <testcase name="structuredAborted_isMappedToUserMessage" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.002" />
+    <testcase name="structuredUnauthenticated_isMappedToUserMessage" classname="com.tabakpp.app.data.RegistryErrorStructuredCodeTest" time="0.001" />
+  </testsuite>
+  <testsuite name="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" tests="31" failures="0" errors="0" skipped="0" time="69.329" timestamp="2026-12-17T05:35:34" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="testB_counterContention_10Concurrent" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="8.767" />
+    <testcase name="testI_ledgerAtomicCreateAndIdempotency" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.668" />
+    <testcase name="testC_endDayScenarioB_persistedCountZero" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.218" />
+    <testcase name="testR_restoreLog_rejectsMalformedStoredCounts" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.316" />
+    <testcase name="testL_callableCounterIncrement_idempotentAndConflict" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="2.828" />
+    <testcase name="testF_reload_reconstructsClosedDayAndLifetime" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="1.505" />
+    <testcase name="testA_newDayLifecycle" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.593" />
+    <testcase name="testO_dayRev_incrementsOnCounterCloseAndLateWrites" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.722" />
+    <testcase name="testD3c_reconcileStaleDays_backfillsMissingStatusAndFoldsCreditOnce" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.845" />
+    <testcase name="testD4_undecodableDay_isNotOverwrittenByCounterWrite" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.346" />
+    <testcase name="testS3_dayRevWrapThenNextIncrement" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.356" />
+    <testcase name="testP_tombstonedProfile_migrationsAndReconcileDoNotWrite" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.475" />
+    <testcase name="testD3b_listStaleOpenDays_findsRecentStaleDayBeyondLongClosedHistory" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="24.167" />
+    <testcase name="testD3_lateWriteOnUnstampedTracker_stampsAndMovesLifetime" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.838" />
+    <testcase name="testH_historyData_streamsClosedDaysAndLogsAndSeries" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.563" />
+    <testcase name="testJ_ledgerLifecycleAtomic" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="1.392" />
+    <testcase name="testS1_daySnapshotMetadata_memoryCachePendingThenServerConfirmed" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.316" />
+    <testcase name="testC_endDayScenarioD_incrementThenEndDay" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.472" />
+    <testcase name="testG_crossUserAccess_rejectedWithPermissionDenied" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.360" />
+    <testcase name="testN_lockedAccountWipe_routesToTrustedDelete" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.298" />
+    <testcase name="testD2_lateWriteAfterClose_movesLifetimeByDelta" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.571" />
+    <testcase name="testM_canonicalLedgerLiveRefresh_afterTrustedIncrement" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.272" />
+    <testcase name="testK_canonicalLedgerRead_deserializesCanonicalCredit" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.248" />
+    <testcase name="testD_endDayIdempotency" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.457" />
+    <testcase name="testC_endDayScenarioA_persistedCountPositive" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.426" />
+    <testcase name="testC_endDayScenarioC_concurrentIncrementAndCloseDay" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.249" />
+    <testcase name="testE_existingDay_incrementFromFiveToSix" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.490" />
+    <testcase name="testS2_dayRevNormalizationThroughRealMutation" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="1.634" />
+    <testcase name="testQ_updateConfig_restampsOpenDaySnapshotAndCloseFoldsIt" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="0.441" />
+    <testcase name="testB_counterContention_25Concurrent" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="14.176" />
+    <testcase name="testB_counterContention_2Concurrent" classname="com.tabakpp.app.firestore.FirebaseRegistryRepositoryTest" time="4.320" />
+  </testsuite>
+</testsuites>
