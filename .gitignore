@@ -60,3 +60,9 @@ firebase.ci.json
 
 # Locally downloaded GitHub Actions run artifacts.
 /artifacts_[0-9]*/
+
+# Audit raw evidence / generated diffs for earlier phases (packaged in audit ZIPs)
+docs/audit-2026-12-17-phase2/evidence/
+docs/audit-2026-12-17-phase2/*.diff
+docs/audit-2026-12-17-phase3/evidence/
+docs/audit-2026-12-17-phase3/*.diff
