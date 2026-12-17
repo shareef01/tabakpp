@@ -7,9 +7,9 @@ Blaze, Functions deployment or App Check was enabled.
 
 ## Verdict
 
-**CONDITIONAL GO** for the Spark/LEGACY web + Android release. **NO-GO for
-Option B activation** (dormant P1/P2 defects remain; see `06`,
-`08_CONFIRMED_FINDINGS.md`, `14_FINAL_RELEASE_VERDICT.md`). Conditions: CI green
+**CONDITIONAL GO** for the Spark/LEGACY web + Android release. Option B is out
+of scope and must remain disabled: its dormant P1/P2 defects are activation
+blockers (see `06`, `08_CONFIRMED_FINDINGS.md`, `14_FINAL_RELEASE_VERDICT.md`). Conditions: CI green
 on the final commit (Android Gradle/JUnit instrumentation gate included), a
 real old-APK→new-APK cache-erasure check on a device/CI, rules deployed before
 clients and never rolled back to v1.0.24 while rev-bearing docs exist, Option B

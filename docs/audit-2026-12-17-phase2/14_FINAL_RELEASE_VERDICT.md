@@ -3,9 +3,10 @@
 ## Recommendation: **CONDITIONAL GO**
 
 Conditional GO for the **Spark / LEGACY** web + Android release containing
-Phase 1 + Phase 2 changes. **NO-GO for Option B activation** (dormant defects
-OB-1…OB-17 remain; see 06/08B). This is not an unconditional GO: the conditions
-below are part of the recommendation.
+Phase 1 + Phase 2 changes. This recommendation does **not** cover Option B:
+its dormant defects OB-1…OB-17 remain activation blockers (06/08B) and Option B
+must remain disabled. This is not an unconditional GO: the conditions below are
+part of the recommendation.
 
 ## Why not GO
 
@@ -17,8 +18,8 @@ established. Three items prevent an unconditional GO:
    OB-2 persisted config-snapshot keys, OB-3 tracker-delete/manual-log, plus
    P2 OB-4…OB-10). They are unreachable on Spark/LEGACY (Option B requires
    Blaze + deployed Functions + operator-set `financialMode` + web flag), but
-   they are real P1/P2 defects in the repository's dormant path. Option B is
-   NO-GO until they are fixed.
+   they are real P1/P2 defects in the repository's dormant path and must stay
+   unreachable until fixed.
 2. **Real old-APK upgrade verification** for the Android legacy-cache cleanup
    was not executed locally (synthetic on-device file test + unit tests pass;
    v1.0.24 debug builds do not target the emulator). This is a mandatory privacy
@@ -54,8 +55,8 @@ For the active Spark/LEGACY product:
 
 1. **Option B stays disabled** in production: `VITE_OPTION_B_LEDGER` not `1`,
    no `financialMode` MIGRATING/OPTION_B accounts, no Functions deployment, no
-   Blaze, no App Check. Any Option B activation is NO-GO until OB-1…OB-17 are
-   closed and separately reviewed.
+   Blaze, no App Check. Activating Option B is outside this recommendation until
+   OB-1…OB-17 are closed and separately reviewed.
 2. **CI on the final commit is green**, including:
    - `Android Instrumentation Tests` workflow's `connectedDebugAndroidTest` +
      `android-test-results-gate.py` (must show all tests pass; local direct
@@ -84,7 +85,7 @@ For the active Spark/LEGACY product:
 
 - Any failure in condition 2, 3 or 4 → **NO-GO**.
 - Any active-path P0/P1 discovered → **NO-GO**.
-- Any attempt to enable Option B before closing OB-1…OB-17 → **NO-GO**.
+- Activating Option B before closing OB-1…OB-17 is outside this recommendation and must not proceed.
 - If the organization requires all P1s (including dormant) closed before any
   release, the verdict is **NO-GO** until OB-1…OB-3 are fixed; this audit did not
   activate them and recommends not doing so in this release.
