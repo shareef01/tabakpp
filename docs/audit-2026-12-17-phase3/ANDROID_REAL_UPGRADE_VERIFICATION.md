@@ -1,5 +1,7 @@
 # Android real upgrade and pending-write verification (IR-02)
 
+> **Phase 4 update (2026-12-17):** the product owner approved **IR-02-A (privacy-priority deletion)**; the pending-write trade-off below is now an **ACCEPTED RESIDUAL RISK** (not BLOCKED). Phase 4 adds explicit NONE/DETECTED/UNKNOWN inspection, filesystem-verified removal/retry reporting, a localized one-time upgrade notice and release notes; see `../audit-2026-12-17-phase4/`. Historical Phase 3 observations are preserved.
+
 Environment: Android emulator AVD `aus_qa_api37` (API 37, `emulator-5554`), Linux
 x86_64, JDK 21, Gradle 9.9.3, firebase-tools emulators (Firestore 8080, Auth
 9099) on project **`demo-tabakpp-test`**, `adb reverse` for device→host. No

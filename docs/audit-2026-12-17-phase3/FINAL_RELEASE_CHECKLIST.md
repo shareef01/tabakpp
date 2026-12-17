@@ -1,5 +1,7 @@
 # Final release checklist — Spark / LEGACY (Phase 3)
 
+> **Phase 4 status transition (2026-12-17) — supersedes the status/condition below:** the product owner explicitly approved **IR-02-A (privacy-priority deletion)** on 2026-12-17 (`../audit-2026-12-17-phase4/PRODUCT_DECISION_IR02.md`). Phase 3's historical record is preserved; the IR-02 pending-legacy-mutations item transitions **BLOCKED → ACCEPTED RESIDUAL RISK** and the IR-02 privacy cleanup is **FIXED AND VERIFIED** in the Phase 4 release candidate, subject to the Phase 4 verification scope (`FINAL_IMPLEMENTATION_SUMMARY.md`, `FINAL_VERIFICATION_MATRIX.md`, `FINAL_RELEASE_VERDICT.md` in `../audit-2026-12-17-phase4/`). The accepted data-loss trade-off is never classified as FIXED AND VERIFIED. The Phase 4 release candidate adds detection semantics, failure/retry reporting and a localized one-time Android upgrade notice. The Phase 3 verdict is superseded by the Phase 4 verdict.
+
 Mark each item only with evidence on the final commit. `[x]` = verified in this
 Phase 3 pass; `[ ]` = not yet true or requires a human/product action.
 
@@ -8,9 +10,7 @@ Phase 3 pass; `[ ]` = not yet true or requires a human/product action.
 - [x] **IR-01** real SDK metadata behavior probed; web `includeMetadataChanges`
       + strict server-confirmed predicate; Kotlin `snapshots(true)`/`DaySnapshot`;
       pending/cache ignored; tests (web hook, emulator, Android instrumentation).
-- [ ] **IR-02 pending-write product decision** — explicitly accept
-      privacy-priority deletion of unsynchronised legacy edits (Option A) with
-      release note/user notice, or choose retain/flush/importer (B/C/D).
+- [x] **IR-02 pending-write product decision** — **APPROVED 2026-12-17 (IR-02-A):** privacy-priority deletion accepted; Phase 4 adds notice/release notes and transitions the item to ACCEPTED RESIDUAL RISK (see Phase 4).
 - [x] **IR-02** real v1.0.24 emulator build + real SQLite cache; clean,
       pending, failure and retry upgrades; sign-out, account switch, deletion,
       offline restart; new writes memory-only.

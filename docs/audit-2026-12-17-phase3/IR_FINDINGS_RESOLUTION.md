@@ -1,5 +1,7 @@
 # IR findings resolution (Phase 3)
 
+> **Phase 4 status transition (2026-12-17) — supersedes the status/condition below:** the product owner explicitly approved **IR-02-A (privacy-priority deletion)** on 2026-12-17 (`../audit-2026-12-17-phase4/PRODUCT_DECISION_IR02.md`). Phase 3's historical record is preserved; the IR-02 pending-legacy-mutations item transitions **BLOCKED → ACCEPTED RESIDUAL RISK** and the IR-02 privacy cleanup is **FIXED AND VERIFIED** in the Phase 4 release candidate, subject to the Phase 4 verification scope (`FINAL_IMPLEMENTATION_SUMMARY.md`, `FINAL_VERIFICATION_MATRIX.md`, `FINAL_RELEASE_VERDICT.md` in `../audit-2026-12-17-phase4/`). The accepted data-loss trade-off is never classified as FIXED AND VERIFIED. The Phase 4 release candidate adds detection semantics, failure/retry reporting and a localized one-time Android upgrade notice. The Phase 3 verdict is superseded by the Phase 4 verdict.
+
 Statuses use exactly: **FIXED AND VERIFIED**, **DISPROVEN**, **ACCEPTED RESIDUAL
 RISK**, **BLOCKED**. Verification means real-SDK/emulator/device or executable
 tests, not compilation or mocked callbacks alone. Phase 2 reviewed HEAD was
@@ -9,14 +11,16 @@ tests, not compilation or mocked callbacks alone. Phase 2 reviewed HEAD was
 | IR | Subject | Status |
 |---|---|---|
 | IR-01 | Firestore snapshot acknowledgement / metadata | **FIXED AND VERIFIED** (with bounded-fallback residuals below) |
-| IR-02 | Real Android upgrade + pending-write preservation | **BLOCKED** — explicit product decision required for unsynchronised legacy edits (privacy cleanup deletes them). All other IR-02 requirements (real v1.0.24 cache, synchronized/pending/failure/retry upgrades, data preservation, sign-out/switch/delete/offline, new writes memory-only) are **FIXED AND VERIFIED**; pending writes were proven reachable (3 queued) and detection/logging added. |
+| IR-02 | Real Android upgrade + pending-write preservation | **BLOCKED at Phase 3 → ACCEPTED RESIDUAL RISK (Phase 4, IR-02-A approved 2026-12-17)** for unsynchronised legacy mutations (privacy cleanup intentionally deletes them; product owner approved). IR-02 privacy cleanup: **FIXED AND VERIFIED** (Phase 3 mechanics; Phase 4 adds explicit NONE/DETECTED/UNKNOWN classification, filesystem-verified removal, retry reporting and the one-time notice). Pending writes were proven reachable (3 queued). |
 | IR-03 | Malformed revision and revision ceiling | **FIXED AND VERIFIED** |
 | IR-04 | Regression test correction (out-of-order completion) | **FIXED AND VERIFIED** |
 | IR-05 | Evidence reconciliation | **FIXED AND VERIFIED** |
 
-Because IR-02 contains a sub-item that cannot be closed by engineering alone, the
-overall IR-02 finding is treated as **BLOCKED pending product decision** in the
-release verdict; all other IR-02 requirements are verified. Details follow.
+At Phase 3 time, IR-02 contained a sub-item that could not be closed by
+engineering alone, so it was treated as **BLOCKED pending product decision**.
+On 2026-12-17 the product owner approved IR-02-A; see the transition note above
+and `../audit-2026-12-17-phase4/PRODUCT_DECISION_IR02.md`. Historical details
+follow unchanged.
 
 ---
 
