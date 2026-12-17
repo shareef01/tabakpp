@@ -113,6 +113,43 @@ class LegacyFirestoreCacheCleanupTest {
         )
     }
 
+    @Test
+    fun cleanupImplementationUsesExplicitInspectionOutcomeAndNoticeState() {
+        val cleanup = codeOnly(
+            locate("shared/src/androidMain/kotlin/com/tabakpp/app/data/LegacyFirestoreCacheCleanup.kt").readText(),
+        )
+        // IR-02-A: approved product decision, explicit outcome, filesystem
+        // re-scan, provisional notice state before deletion, retry semantics.
+        assertTrue(cleanup.contains("inspectLegacyPendingMutations("), "cleanup must use the SQLite inspection classifier")
+        assertTrue(cleanup.contains("LegacyCleanupOutcome.REMOVED"), "cleanup must distinguish confirmed removal")
+        assertTrue(cleanup.contains("LegacyCleanupOutcome.INCOMPLETE"), "cleanup must distinguish incomplete cleanup")
+        assertTrue(cleanup.contains("remaining"), "cleanup must re-scan filesystem state after deletion")
+        assertTrue(cleanup.contains("markCleanupStarted("), "must persist provisional notice state before deletion")
+        assertTrue(cleanup.contains("recordCleanupResult("), "must persist final notice state")
+        assertTrue(cleanup.contains("product-approved privacy-priority deletion"), "log must reflect approved decision")
+        assertFalse(cleanup.contains("Product decision required"), "obsolete pending-decision wording must be removed")
+        assertFalse(cleanup.contains("pendingMutations="), "old ambiguous pending count wording must not remain")
+        // Privacy-safe log fields only: no user/account identifiers or paths.
+        assertFalse(Regex("""Log\.[a-z]\(\s*TAG\s*,[^)]*(uid|email|path|payload)""", RegexOption.IGNORE_CASE).containsMatchIn(cleanup))
+    }
+
+    @Test
+    fun androidBackupConfigurationExcludesAppData() {
+        val manifest = locate("androidApp/src/main/AndroidManifest.xml").readText()
+        val rules = locate("androidApp/src/main/res/xml/data_extraction_rules.xml").readText()
+        assertTrue(manifest.contains("android:allowBackup=\"false\""), "backup must stay disabled")
+        assertFalse(
+            manifest.contains("android:fullBackupContent=\"true\""),
+            "full backup must not be enabled",
+        )
+        for (domain in listOf("root", "sharedpref", "database", "file")) {
+            assertTrue(
+                Regex("""<exclude\s+domain=\"$domain\"\s+path=\"\.\"\s*/>""").containsMatchIn(rules),
+                "data_extraction_rules must exclude $domain (legacy Firestore DB is in database domain)",
+            )
+        }
+    }
+
     private val firebaseInitCall = Regex("""FirebaseApp\s*\.\s*initializeApp\s*\(\s*this\s*\)""")
     private val cleanupCall = Regex("""LegacyFirestoreCacheCleanup\s*\.\s*cleanup\s*\(""")
     private val initKoinCall = Regex("""\binitKoin\s*\{""")
