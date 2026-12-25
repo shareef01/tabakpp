@@ -233,11 +233,11 @@ Both trade-offs are documented in [SECURITY.md](SECURITY.md).
 
 | Suite | What it protects |
 |---|---|
-| Web unit (Vitest, 709 tests) | Components, hooks, services, domain math |
-| Contract (96 vectors, JS + Kotlin) | JS ⇄ Kotlin domain parity |
+| Web unit (Vitest, 716 tests) | Components, hooks, services, domain math |
+| Contract (98 vectors, JS + Kotlin) | JS ⇄ Kotlin domain parity |
 | Firestore rules (257 tests, emulator) | Owner isolation, schema bounds, frozen history: allows *and* denials |
 | Kotlin shared + Compose UI (JVM/Robolectric) | Domain, repositories, view models, screens |
-| Android instrumentation (54 tests, emulator) | Real SDK against Auth/Firestore/Functions emulators |
+| Android instrumentation (55 tests, emulator) | Real SDK against Auth/Firestore/Functions emulators |
 | PWA (27 scenarios, real Chromium) | Offline shell, update and stale-cache eviction, nothing lazy on first paint |
 | Accessibility (axe-core) | 4 views × 4 viewports, all 10 accents, 200% zoom reflow |
 | Functions (77 tests + emulator integration) | The undeployed trusted ledger |
@@ -296,17 +296,18 @@ Details: [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md)
 
 ## Project status
 
-- **Published:** [v1.0.25](https://github.com/shareef01/tabakpp/releases/latest) (Android
+- **Published:** [v1.0.26](https://github.com/shareef01/tabakpp/releases/latest) (Android
   APK with checksum) and the web app at [tabakpp.web.app](https://tabakpp.web.app).
-  See the [release notes](.github/release-notes/v1.0.25.md). It ships the fixes
-  from the [17 December 2026 audit](docs/audit-2026-12-17/README.md).
-- **Before updating Android to v1.0.25:** open tabak++ while connected to the internet
+  See the [release notes](.github/release-notes/v1.0.26.md). It fixes offline edits that
+  could be lost and makes exports consistent, on top of the
+  [17 December 2026 audit](docs/audit-2026-12-17/README.md) fixes in v1.0.25.
+- **Before updating Android from v1.0.24 or older:** open tabak++ while connected to the internet
   and let any offline changes synchronize. Changes that have not synchronized before the
   update may be lost. Data already synchronized with your account is not deleted. See
   [issue #211](https://github.com/shareef01/tabakpp/issues/211).
 - **Platforms:** Android (minSdk 26) and modern browsers. iOS is not a target: the
   Compose shell shows an explicit "unsupported" screen.
-- **Known limitations:** logging needs a connection; up to 8 trackers; euros only;
+- **Known limitations:** logging and editing need a connection; up to 8 trackers; euros only;
   totals are owner-editable on the Spark plan.
 
 ## Technical documentation

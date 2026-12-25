@@ -5,7 +5,7 @@ one product, a native Android client and an installable web PWA, sharing domain 
 and a Firebase backend, on the free tier.
 
 Everything below describes the implementation as it exists in this repository at
-`v1.0.25` (18 December 2026; the audit behind it is dated 17 December). No usage
+`v1.0.26` (December 2026; the last full audit is dated 17 December). No usage
 figures, team sizes or business outcomes are claimed. There are none to claim: this is a
 personal project with a single maintainer.
 
@@ -87,7 +87,7 @@ implementation* held to the same contract by fixtures.
 The web and Android clients cannot share executable code, so the domain math is
 hand-mirrored — the classic source of slow divergence (a rounding rule changes on one
 side only). The fix is a shared fixture set: `shared-tests/` holds semantic vectors that
-both implementations must satisfy, and `npm run test:contract` runs 96 assertions
+both implementations must satisfy, and `npm run test:contract` runs 98 assertions
 against the JavaScript port while the Kotlin suites run the same vectors. Drift now
 fails a build instead of producing two different histories for the same account.
 
@@ -134,7 +134,7 @@ a rewrite.
 | App Check removed entirely | It was never enforced and no client sent tokens; keeping configured-but-unenforced attestation is a false sense of security | No attestation: automated traffic is bounded only by API-key restrictions and Spark quotas. Documented, with API-key restrictions explicitly *not* presented as equivalent |
 | Client-derived dates over a cached "today" | Correctness at boundaries is a core invariant of the product | Slightly more work per mutation; no shared clock state |
 | Kotlin domain as reference, JS as mirror + contract tests | Compose Multiplatform cannot share executable code with a React client | Two implementations to keep in step — mitigated by fixtures, not eliminated |
-| No offline write queue | Firestore transactions need the network; a fake queue would risk double-counting | Logging requires connectivity (the PWA shell still opens offline) |
+| No offline write queue | Firestore transactions need the network; a fake queue would risk double-counting | Logging and editing require connectivity (the PWA shell still opens offline) |
 | Undeployed Functions retained | Keeps the trusted-totals design exercised by CI so Blaze stays an operational choice | Some readers assume "code present = deployed"; the README and this document say otherwise |
 
 ## Security and privacy
@@ -154,17 +154,18 @@ a rewrite.
 
 ## Testing and validation
 
-Counts from the local verification run of 17 December 2026 (see the
-[v1.0.25 verification matrix](audit-2026-12-17-phase4/FINAL_VERIFICATION_MATRIX.md)):
+Counts for v1.0.26, from the CI runs of 25 December 2026. The last full audit is
+recorded in the
+[v1.0.25 verification matrix](audit-2026-12-17-phase4/FINAL_VERIFICATION_MATRIX.md):
 
 | Suite | Count | What it protects |
 |---|---|---|
-| Web unit | 709 | UI and domain behaviour |
-| Contract | 96 | JS ↔ Kotlin semantic parity |
+| Web unit | 716 | UI and domain behaviour |
+| Contract | 98 | JS ↔ Kotlin semantic parity |
 | Firestore rules + emulator | 257 | Real rules against the emulator, allows *and* denials |
-| Kotlin shared | 291 | KMP domain, repositories, view models |
+| Kotlin shared | 300 | KMP domain, repositories, view models |
 | Compose UI (Robolectric) | 90 | Screens and components |
-| Android instrumentation | 54 (AVD API 37, 2026-12-17) | Behaviour on a real emulator, behind the fail-closed gate |
+| Android instrumentation | 55 | Behaviour on a real emulator, behind the fail-closed gate |
 | PWA | 27 scenarios | Offline shell, update and eviction, nothing lazy on first paint |
 | Accessibility | 16 view × viewport combinations, 10 accents | axe-core, contrast, 200% reflow |
 | Functions unit | 77 | Trusted-ledger math and validation |
@@ -189,7 +190,7 @@ The audit was a reminder that "all tests green" and "correct" are different clai
   "improvement", a 0-day streak in success green, and savings in the red accent were all
   numerically right and still misleading. Colour now has one rule on both clients.
 
-## Capabilities (v1.0.25)
+## Capabilities (v1.0.26)
 
 Dated counts with undo · per-tracker daily limits and burn-down · spend, savings and
 streak analytics with an optional personal baseline · editable and backfillable history
