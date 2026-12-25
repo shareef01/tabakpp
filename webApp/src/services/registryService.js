@@ -557,9 +557,9 @@ export const RegistryService = {
     }
     const configRef = doc(db, 'users', uid, 'configs', pid);
     const patch = sanitizeConfigPayload(data);
-    // No tracking date (queueable offline edit from the hook): keep the old
-    // plain update so the write can sit in the local queue. With a tracking
-    // date we run a transaction so the config + open-day snapshot agree.
+    // No tracking date (MIGRATING/OPTION_B: `days` is locked): plain config
+    // update. With a tracking date we run a transaction so the config +
+    // open-day snapshot agree.
     if (!trackingDate) {
       return updateDoc(configRef, { ...patch, updatedAt: serverTimestamp() });
     }

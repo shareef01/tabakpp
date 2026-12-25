@@ -52,6 +52,8 @@ export const mapAuthError = (err, context = 'login') => {
 export const mapFirestoreError = (err, fallback = 'Could not save. Try again.') => {
   const code = err?.code || '';
   const msg = err?.message || '';
+  // Raised by our own online guards; the message is already user-facing.
+  if (code === 'offline' && msg) return msg;
   if (code === 'permission-denied' || msg.includes('PERMISSION_DENIED')) {
     return 'Save blocked by security rules. Refresh and try again.';
   }

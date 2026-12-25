@@ -64,6 +64,9 @@ export const clampEconomicsInput = ({ ecoMode, packPrice, packQty, pouchPrice, e
   return { purchaseType: 'PACK', unitPrice, unitsPerPack: rq, pouchPrice: 0, estimatedYield: 0 };
 };
 
+/** User-facing copy of an online-guard refusal, or null for any other error. */
+const offlineMessage = (err) => (err?.code === 'offline' ? err.message : null);
+
 const formatDayStart = (hour) => {
   if (hour === 0) return '12:00 AM';
   if (hour < 12) return `${hour}:00 AM`;
@@ -225,7 +228,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
       return true;
     } catch (err) {
       console.error(err);
-      setNotification({ title: successTitle || 'Settings', message: 'Could not save. Try again.', type: 'error' });
+      setNotification({ title: successTitle || 'Settings', message: offlineMessage(err) || 'Could not save. Try again.', type: 'error' });
       return false;
     }
   }, [onUpd]);
@@ -237,7 +240,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
       setNotification({ title: 'Economics', message: 'Unit price saved.', type: 'success' });
     } catch (err) {
       console.error(err);
-      setNotification({ title: 'Economics', message: 'Could not save economics.', type: 'error' });
+      setNotification({ title: 'Economics', message: offlineMessage(err) || 'Could not save economics.', type: 'error' });
     }
   };
 
@@ -249,7 +252,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
       setNotification({ title: 'Day start', message: `Resets at ${formatDayStart(hour)}.`, type: 'success' });
     } catch (err) {
       console.error(err);
-      setNotification({ title: 'Day start', message: 'Could not update day start.', type: 'error' });
+      setNotification({ title: 'Day start', message: offlineMessage(err) || 'Could not update day start.', type: 'error' });
     }
   };
 
@@ -276,7 +279,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
       setNotification({ title: 'Profile', message: 'Display name saved.', type: 'success' });
     } catch (err) {
       console.error(err);
-      setNotification({ title: 'Profile', message: 'Could not save name.', type: 'error' });
+      setNotification({ title: 'Profile', message: offlineMessage(err) || 'Could not save name.', type: 'error' });
     }
   };
 
@@ -300,7 +303,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
       const saveFailed = err?.code === 'permission-denied' || err?.message?.includes?.('PERMISSION_DENIED');
       setNotification({
         title: 'Avatar',
-        message: err?.message === 'AVATAR_TOO_LARGE'
+        message: offlineMessage(err) || (err?.message === 'AVATAR_TOO_LARGE'
           ? 'Image still too large after compression.'
           : err?.message === 'DECODE_FAILED'
             ? 'Could not read that photo. Try a JPEG or PNG from your library.'
@@ -308,7 +311,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
               ? 'Choose a photo (JPEG, PNG, or WebP).'
               : saveFailed
                 ? 'Could not save avatar.'
-                : 'Could not process image.',
+                : 'Could not process image.'),
         type: 'error'
       });
     } finally {
@@ -939,7 +942,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
             setShowRemoveConfirm(false);
           } catch (err) {
             console.error(err);
-            setNotification({ title: 'Avatar', message: 'Could not remove avatar.', type: 'error' });
+            setNotification({ title: 'Avatar', message: offlineMessage(err) || 'Could not remove avatar.', type: 'error' });
           }
         }}
         title="Delete photo?"

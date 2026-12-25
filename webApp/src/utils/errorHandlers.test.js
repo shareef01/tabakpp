@@ -28,6 +28,11 @@ describe('mapFirestoreError', () => {
     expect(mapFirestoreError({ message: 'DAY_CLOSED_NO_SNAPSHOT' })).toMatch(/manual entry in History/);
   });
 
+  it('shows an online-guard message as written', () => {
+    const err = Object.assign(new Error('Connect to the internet to add a tracker.'), { code: 'offline' });
+    expect(mapFirestoreError(err, 'fallback')).toBe('Connect to the internet to add a tracker.');
+  });
+
   it('maps permission-denied clearly', () => {
     expect(mapFirestoreError({ code: 'permission-denied' })).toMatch(/security rules/);
   });

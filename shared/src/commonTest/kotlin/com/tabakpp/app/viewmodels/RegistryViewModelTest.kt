@@ -216,6 +216,7 @@ private class FakeLocalSettings : LocalSettings {
 private class FakeNetworkObserver(var online: Boolean = true) : NetworkObserver {
     override val isOnline: StateFlow<Boolean> = MutableStateFlow(online)
     fun goOffline() { online = false; (isOnline as MutableStateFlow).value = false }
+    fun goOnline() { online = true; (isOnline as MutableStateFlow).value = true }
 }
 
 private class FakeTrustedFinancial : TrustedFinancial {
@@ -1015,16 +1016,55 @@ class RegistryViewModelTest {
         assertTrue(results.any { it }) // emitted true (success)
     }
 
-    // --- item 33: plain-write behavior (add tracker does NOT require online) ---
+    // --- R-02: plain writes also require online (memory-only cache loses queued writes) ---
 
     @Test
-    fun addTracker_knownOffline_isAllowedAsLocalPendingWrite() {
+    fun addTracker_offline_isRefusedSoTheSheetStaysOpen() {
         val (vm, reg, net) = build()
         net.goOffline()
-        vm.addTracker(TrackerConfig(id = "", name = "Cigarettes", limit = 10, order = 0))
+        assertFalse(vm.addTracker(TrackerConfig(id = "", name = "Cigarettes", limit = 10, order = 0)))
         scheduler.runCurrent()
-        assertEquals(1, reg.addConfigCalls.size)
-        assertNull(vm.error.value)
+        assertTrue(reg.addConfigCalls.isEmpty())
+        assertEquals("Connect to the internet to add a tracker.", vm.error.value)
+    }
+
+    @Test
+    fun updateProfile_offline_isRefusedAndDoesNotBlockLaterSaves() {
+        val (vm, reg, net) = build()
+        reg.profileFlow.value = UserProfile(name = "Alice", accent = "#FF5F5F")
+        scheduler.runCurrent()
+        net.goOffline()
+        vm.updateProfile { it.copy(accent = "#111111") }
+        scheduler.runCurrent()
+        assertTrue(reg.profileSettingsCalls.isEmpty())
+        assertEquals("Connect to the internet to change your settings.", vm.error.value)
+
+        net.goOnline()
+        vm.updateProfile { it.copy(name = "Bob") }
+        scheduler.runCurrent()
+        assertEquals("Bob", reg.profileSettingsCalls.single().second.name)
+        assertEquals("#FF5F5F", reg.profileSettingsCalls.single().second.accent, "refused edit must not leak into a later save")
+    }
+
+    @Test
+    fun updateAvatar_offline_isRefused() {
+        val (vm, reg, net) = build()
+        net.goOffline()
+        vm.updateAvatar("data:new")
+        scheduler.runCurrent()
+        assertTrue(reg.updateAvatarCalls.isEmpty())
+        assertEquals("Connect to the internet to change your photo.", vm.error.value)
+    }
+
+    @Test
+    fun updateDisplayName_offline_isRefused() {
+        val auth = FakeAuthRepository(user)
+        val (vm, _, net) = build(auth = auth)
+        net.goOffline()
+        vm.updateDisplayName("Bob")
+        scheduler.runCurrent()
+        assertTrue(auth.displayNameUpdates.isEmpty())
+        assertEquals("Connect to the internet to change your settings.", vm.error.value)
     }
 
     @Test

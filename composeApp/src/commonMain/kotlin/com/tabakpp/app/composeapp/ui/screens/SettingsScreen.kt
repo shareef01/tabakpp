@@ -64,6 +64,8 @@ fun SettingsScreen(
     innerPadding: PaddingValues = PaddingValues(0.dp)
 ) {
     val profile by viewModel.userProfile.collectAsStateWithLifecycle()
+    // Stored in meta/profile, not on the profile document.
+    val avatar by viewModel.avatar.collectAsStateWithLifecycle()
     val configs by viewModel.configs.collectAsStateWithLifecycle()
     val exportState by viewModel.exportState.collectAsStateWithLifecycle()
     val authViewModel = koinInject<AuthViewModel>()
@@ -109,6 +111,8 @@ fun SettingsScreen(
                     SettingsHeader("profile")
                     IdentitySection(
                         profile = profile,
+                        // Fall back to a photo not yet migrated off the profile document.
+                        avatar = avatar ?: profile?.avatar,
                         email = authUser?.email,
                         onUpdateName = { raw ->
                             val name = InputSanitizer.displayName(raw)
@@ -116,7 +120,7 @@ fun SettingsScreen(
                             viewModel.updateProfile { p -> p.copy(name = name) }
                         },
                         onUpdateAvatar = { dataUrl ->
-                            viewModel.updateProfile { p -> p.copy(avatar = dataUrl) }
+                            viewModel.updateAvatar(dataUrl)
                         },
                         accentColor = accentColor
                     )
@@ -603,6 +607,7 @@ fun SettingsGroupCard(content: @Composable () -> Unit) {
 @Composable
 fun IdentitySection(
     profile: UserProfile?,
+    avatar: String?,
     email: String?,
     onUpdateName: (String) -> Unit,
     onUpdateAvatar: (String?) -> Unit,
@@ -614,7 +619,7 @@ fun IdentitySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AvatarIdentityBadge(
-                avatarDataUrl = profile?.avatar,
+                avatarDataUrl = avatar,
                 accentColor = accentColor,
                 onAvatarChanged = onUpdateAvatar
             )

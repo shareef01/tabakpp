@@ -1138,13 +1138,19 @@ class RegistryViewModel(
 
     /**
      * Returns false when the tracker was rejected up-front (cap, blocked,
-     * signed out, blank name) so the caller keeps its form open (F-09) - the
+     * offline, signed out, blank name) so the caller keeps its form open (F-09) - the
      * sheet used to close as if the tracker had been saved. True means the
      * write was started; a later failure still surfaces via [error].
      */
     fun addTracker(config: TrackerConfig): Boolean {
         if (mutationBlocked()) return false
         val uid = authUser.value?.uid ?: return false
+        // The Firestore cache is memory-only (SEC-01): a write queued offline is
+        // lost, without any error, if the process dies before reconnecting.
+        if (!networkObserver.isOnline.value) {
+            setError(Exception("offline"), "Connect to the internet to add a tracker.")
+            return false
+        }
         val currentConfigs = configs.value
         // Client-side cap matching firestore.rules' trackerSnapshots bound
         // (AUD-005) so a 9th tracker is rejected up-front instead of failing a
@@ -1320,6 +1326,10 @@ class RegistryViewModel(
     fun updateAvatar(avatar: String?) {
         if (mutationBlocked()) return
         val uid = authUser.value?.uid ?: return
+        if (!networkObserver.isOnline.value) {
+            setError(Exception("offline"), "Connect to the internet to change your photo.")
+            return
+        }
         viewModelScope.launch {
             try {
                 registryRepository.updateAvatar(uid, avatar)
@@ -1332,6 +1342,10 @@ class RegistryViewModel(
     fun updateProfile(updater: (UserProfile) -> UserProfile) {
         if (mutationBlocked()) return
         val uid = authUser.value?.uid ?: return
+        if (!networkObserver.isOnline.value) {
+            setError(Exception("offline"), "Connect to the internet to change your settings.")
+            return
+        }
         viewModelScope.launch {
             profileWriteMutex.withLock {
                 val current = lastSubmittedProfile ?: userProfile.value ?: return@withLock
@@ -1361,6 +1375,10 @@ class RegistryViewModel(
 
     fun updateDisplayName(name: String) {
         if (mutationBlocked()) return
+        if (!networkObserver.isOnline.value) {
+            setError(Exception("offline"), "Connect to the internet to change your settings.")
+            return
+        }
         viewModelScope.launch {
             authRepository.updateDisplayName(name)
                 .onFailure { setError(it, "Could not update your display name. Try again.") }

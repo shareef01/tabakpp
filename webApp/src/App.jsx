@@ -328,6 +328,14 @@ const AppContent = () => {
   }, [user?.uid]);
   const handleUpdateSettings = useCallback(async (upd) => {
     if (!user) return;
+    // The Firestore cache is memory-only: a write queued offline is lost if the
+    // tab closes before reconnecting, so refuse it instead.
+    if (!isOnline) {
+      const err = new Error('Connect to the internet to change your settings.');
+      err.code = 'offline';
+      setSettingsError(err.message);
+      throw err;
+    }
     try {
       await RegistryService.updateProfileSettings(user.uid, upd);
       setSettingsError(null);
@@ -336,7 +344,7 @@ const AppContent = () => {
       setSettingsError('Could not save settings. Try again.');
       throw e;
     }
-  }, [user]);
+  }, [user, isOnline]);
 
   const handleAddProtocol = async (data) => {
     try { await addProtocol(data); setIsAddOpen(false); } catch (e) { console.error(e); throw e; }

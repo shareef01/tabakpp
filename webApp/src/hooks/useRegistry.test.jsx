@@ -461,6 +461,24 @@ describe('useRegistry lifecycle', () => {
     expect(cap.unsub.ledgers).toHaveBeenCalled();
   });
 
+  it.each([
+    ['addProtocol', (r) => r.addProtocol({ name: 'New' }), 'Connect to the internet to add a tracker.'],
+    ['updateProtocol', (r) => r.updateProtocol('cig', { limit: 15 }), 'Connect to the internet to update this tracker.'],
+    ['updateAvatar', (r) => r.updateAvatar('data:x'), 'Connect to the internet to change your photo.'],
+  ])('R-02: %s is refused offline and works again once online', async (method, call, message) => {
+    const { result } = mountHydrated({ configs: [CIG] });
+    act(() => window.dispatchEvent(new Event('offline')));
+    await act(async () => {
+      await expect(call(result.current)).rejects.toMatchObject({ code: 'offline', message });
+    });
+    expect(RegistryService[method]).not.toHaveBeenCalled();
+    expect(result.current.registryError).toBe(message);
+
+    act(() => window.dispatchEvent(new Event('online')));
+    await act(async () => { await call(result.current); });
+    expect(RegistryService[method]).toHaveBeenCalledTimes(1);
+  });
+
   it('tracks connectivity via window online/offline events', () => {
     const { result } = mountHydrated();
     act(() => window.dispatchEvent(new Event('offline')));

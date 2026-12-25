@@ -793,7 +793,7 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     }
   }, []);
 
-  const requireOnline = useCallback((_actionName) => {
+  const requireOnline = useCallback((_actionName, offlineMessage = 'Connect to the internet to update this count.') => {
     const state = accountWriteState.current;
     if (state?.deleting || state?.leaseUntil > Date.now()) {
       const message = state.deleting ? 'Account deletion is in progress. Retry deletion from Settings.' : 'History migration is in progress. Try again shortly.';
@@ -801,9 +801,9 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
       throw new Error(state.deleting ? 'ACCOUNT_DELETING' : 'MIGRATION_IN_PROGRESS');
     }
     if (!isOnlineRef.current) {
-      const err = new Error('Connect to the internet to update this count.');
+      const err = new Error(offlineMessage);
       err.code = 'offline';
-      setRegistryError('Connect to the internet to update this count.');
+      setRegistryError(offlineMessage);
       throw err;
     }
   }, []);
@@ -1060,6 +1060,8 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     // A second call while one is in flight shares its outcome, so a caller
     // that awaits it can never treat "skipped" as "saved".
     if (addInFlightRef.current) return addInFlightRef.current;
+    // The cache is memory-only: a tracker queued offline is lost if the tab closes.
+    requireOnline('addProtocol', 'Connect to the internet to add a tracker.');
     // Client-side cap matching firestore.rules' trackerSnapshots bound (AUD-005)
     // so a 9th tracker is rejected up-front instead of failing a day write.
     // It REJECTS (F-09): resolving here let the add form close as if the
@@ -1074,23 +1076,23 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
     ).finally(() => { addInFlightRef.current = null; });
     addInFlightRef.current = pending;
     return pending;
-  }, [uid, configs.length, runMutation]);
+  }, [uid, configs.length, runMutation, requireOnline]);
 
   const updateProtocol = useCallback(async (id, data) => {
     if (!uid) return;
-    // Online: transactionally restamp today's open-day snapshot (DOM-02).
-    // Offline: keep the queueable plain config edit (no restamp possible now).
+    requireOnline('updateProtocol', 'Connect to the internet to update this tracker.');
+    // Transactionally restamp today's open-day snapshot (DOM-02).
     // MIGRATING/OPTION_B accounts cannot write `days` directly (rules lock
     // financial state); skip the restamp so the tracker edit itself still
     // succeeds through the trusted boundary's later recompute (dormant Option B
     // parity — Phase 2 D4).
     const locked = financialMode === 'MIGRATING' || financialMode === 'OPTION_B';
-    const trackingDate = isOnlineRef.current && !locked ? resolveTrackingDateForMutation() : null;
+    const trackingDate = !locked ? resolveTrackingDateForMutation() : null;
     return runMutation(
       () => RegistryService.updateProtocol(uid, id, data, trackingDate, effectiveUnitPrice),
       'Could not update tracker.'
     );
-  }, [uid, runMutation, resolveTrackingDateForMutation, effectiveUnitPrice, financialMode]);
+  }, [uid, runMutation, requireOnline, resolveTrackingDateForMutation, effectiveUnitPrice, financialMode]);
 
   const deleteProtocol = useCallback(async (id) => {
     if (!uid) return;
@@ -1103,11 +1105,12 @@ export const useRegistry = (user, today, unitPrice = 0.5, onTrackingDayChange = 
 
   const updateAvatar = useCallback(async (nextAvatar) => {
     if (!uid) return;
+    requireOnline('updateAvatar', 'Connect to the internet to change your photo.');
     return runMutation(
       () => RegistryService.updateAvatar(uid, nextAvatar),
       'Could not update avatar.'
     );
-  }, [uid, runMutation]);
+  }, [uid, runMutation, requireOnline]);
 
   return {
     configs, logs, dayDocs, metrics, loading, isEndingDay, isOnline, profileSettings, profileLoaded,
