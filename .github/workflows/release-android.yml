@@ -7,6 +7,11 @@ on:
         description: Release version, e.g. 1.2.3
         required: true
         type: string
+      publish:
+        description: Publish the release. Leave unticked for a signed test build only
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -292,12 +297,27 @@ jobs:
             exit 1
           fi
 
+      # Test build: the same validated commit and signature as a release, so it
+      # installs over a published version, but nothing is tagged or released.
+      # In a public repository any signed-in GitHub user can download it.
+      - name: Upload signed test build
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tabakpp-${{ needs.require-ci.outputs.release_version }}-signed-test-build
+          path: |
+            dist/tabakpp-${{ needs.require-ci.outputs.release_version }}.apk
+            dist/tabakpp-${{ needs.require-ci.outputs.release_version }}.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+
       # Create the version tag ONLY after the APK builds and passes signature
       # verification AND the release notes file exists. If signing or build or
       # notes validation fails, no tag is created.
       # Idempotent: a retry of a partially failed run finds the tag already at
       # this exact SHA and reuses it. A tag at any other commit is never moved.
       - name: Create annotated version tag
+        if: ${{ inputs.publish }}
         run: |
           VERSION="$RELEASE_VERSION"
           RELEASE_SHA=$(git rev-parse HEAD)
@@ -317,6 +337,7 @@ jobs:
           git push origin "v${VERSION}"
 
       - name: Create GitHub Release
+        if: ${{ inputs.publish }}
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
           tag_name: v${{ needs.require-ci.outputs.release_version }}

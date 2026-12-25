@@ -245,14 +245,16 @@ Without all four variables, Gradle still produces an unsigned release artifact
 for R8 verification.
 
 ### GitHub Releases (Android APK)
-Push a version tag to publish a signed APK:
+GitHub Actions → **Release Android APK** → Run workflow on `main`, with the version
+(for example `1.0.26`). Do not create the tag yourself: the workflow does, after the
+APK is built and its signature verified.
 
-```bash
-git tag v1.0.1
-git push origin v1.0.1
-```
+- **Publish unticked** (default): builds a signed test APK as a workflow artifact, kept
+  for 7 days. It installs over a published version. Nothing is tagged or released.
+- **Publish ticked:** also creates the tag and the GitHub Release.
 
-Workflow: `.github/workflows/release-android.yml`. Required repo secrets:
+Workflow: `.github/workflows/release-android.yml`. Required secrets, in the protected
+`release` environment:
 
 ```text
 TABAKPP_KEYSTORE_BASE64

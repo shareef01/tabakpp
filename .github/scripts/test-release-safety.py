@@ -107,6 +107,16 @@ class ReleaseSafetyTest(unittest.TestCase):
         self.assertNotIn("git tag -f", step)
         self.assertNotIn("git push origin :", step)
 
+    def test_nothing_is_published_unless_publish_is_ticked(self):
+        workflow = (ROOT / ".github/workflows/release-android.yml").read_text()
+        publish_input = workflow.split("      publish:", 1)[1].split("permissions:", 1)[0]
+        self.assertIn("default: false", publish_input)
+        for name in ("Create annotated version tag", "Create GitHub Release"):
+            step = workflow.split(f"- name: {name}", 1)[1].split("- name:", 1)[0]
+            self.assertIn("if: ${{ inputs.publish }}", step)
+        self.assertEqual(workflow.count("git push"), 1)
+        self.assertEqual(workflow.count("action-gh-release@"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
