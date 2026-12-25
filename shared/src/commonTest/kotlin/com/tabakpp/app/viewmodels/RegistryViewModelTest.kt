@@ -201,7 +201,10 @@ private class FakeRegistryRepository : RegistryRepository {
             logs = logsFlow.value,
             ledgers = ledgersFlow.value,
             sourceFinancialMode = financialMode,
+            consistency = exportConsistency,
         )
+
+    var exportConsistency: com.tabakpp.app.domain.ExportConsistency? = null
 }
 
 private class FakeLocalSettings : LocalSettings {
@@ -1534,6 +1537,24 @@ class RegistryViewModelTest {
         val ready = vm.exportState.value as com.tabakpp.app.domain.ExportState.Ready
         assertTrue(ready.content.contains("\"dailyFinancials\""), ready.content)
         assertTrue(ready.content.contains("\"OPTION_B_CANONICAL_SOURCE\""))
+    }
+
+    // F-06 (Android parity): an export that never settled is delivered with a warning.
+    @Test
+    fun export_carriesStabilityToTheUi() {
+        val (vm, reg, _) = build()
+        fun export(): com.tabakpp.app.domain.ExportState.Ready {
+            vm.exportData(com.tabakpp.app.domain.ExportFormat.CSV)
+            scheduler.runCurrent()
+            return vm.exportState.value as com.tabakpp.app.domain.ExportState.Ready
+        }
+        reg.exportConsistency = com.tabakpp.app.domain.ExportConsistency(stable = false, attempts = 3)
+        val unstable = export()
+        assertTrue(unstable.content.startsWith("date,source"))
+        assertTrue(unstable.inconsistencyWarning!!.contains("changed while exporting"))
+
+        reg.exportConsistency = com.tabakpp.app.domain.ExportConsistency(stable = true, attempts = 2)
+        assertEquals(null, export().inconsistencyWarning)
     }
 
     // A-1: a failed mode read must not silently become LEGACY money.

@@ -6,6 +6,7 @@ import com.tabakpp.app.data.LogEntry
 import com.tabakpp.app.data.TrackerConfig
 import com.tabakpp.app.data.UnresolvedComponents
 import com.tabakpp.app.data.UserProfile
+import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -264,6 +265,7 @@ object ExportBuilder {
      * - Fields containing comma, quote, CR, or LF are wrapped in double quotes
      * - Internal double-quotes are doubled
      * - Null fields become empty strings
+     * - Doubles are plain decimals, never scientific notation (see [plainDecimal])
      * - Formula-prefix neutralization for user-controlled text cells (spec item 12)
      */
     private fun csvLine(row: CsvActivityRow): String {
@@ -282,7 +284,7 @@ object ExportBuilder {
 
     private fun csvField(value: Any?): String {
         if (value == null) return ""
-        val s = value.toString()
+        val s = if (value is Double) plainDecimal(value) else value.toString()
         if (s.isEmpty()) return ""
         // Formula-injection neutralization (spec item 12): prefix with single quote
         // so spreadsheet software treats it as text, not a formula.
@@ -300,6 +302,23 @@ object ExportBuilder {
             return "\"$escaped\""
         }
         return neutralized
+    }
+
+    /**
+     * Shortest decimal text of [value] without an exponent, always with a
+     * fraction ("3.0", "0.00065", "10000000.0"). Mirrors the web ExportBuilder's
+     * `plainDecimal`; both are pinned by the shared export fixtures.
+     */
+    private fun plainDecimal(value: Double): String {
+        if (value.isNaN() || value.isInfinite()) return value.toString()
+        val parts = abs(value).toString().split('E', 'e')
+        val mantissa = parts[0].split('.')
+        val fraction = mantissa.getOrElse(1) { "" }
+        val digits = mantissa[0] + fraction
+        val point = mantissa[0].length + (parts.getOrNull(1)?.toInt() ?: 0)
+        val whole = digits.take(maxOf(0, point)).padEnd(maxOf(0, point), '0').trimStart('0').ifEmpty { "0" }
+        val decimals = ("0".repeat(maxOf(0, -point)) + digits.drop(maxOf(0, point))).trimEnd('0').ifEmpty { "0" }
+        return (if (value < 0) "-" else "") + whole + "." + decimals
     }
 
     /**
