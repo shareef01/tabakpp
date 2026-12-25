@@ -212,7 +212,7 @@ There are two subtler cases:
 **Problem.** Hand-mirrored code drifts slowly, for example when a rounding rule changes
 on one side only.
 
-**Implementation.** The 83 contract vectors in `shared-tests/` fail CI on both
+**Implementation.** The 96 contract vectors in `shared-tests/` fail CI on both
 platforms if they disagree. Any new domain rule should come with a vector.
 
 **Trade-off.** It is still two implementations. The fixtures detect drift, they don't
@@ -233,14 +233,14 @@ Both trade-offs are documented in [SECURITY.md](SECURITY.md).
 
 | Suite | What it protects |
 |---|---|
-| Web unit (Vitest, 650 tests) | Components, hooks, services, domain math |
-| Contract (83 vectors, JS + Kotlin) | JS ⇄ Kotlin domain parity |
-| Firestore rules (205 tests, emulator) | Owner isolation, schema bounds, frozen history: allows *and* denials |
+| Web unit (Vitest, 709 tests) | Components, hooks, services, domain math |
+| Contract (96 vectors, JS + Kotlin) | JS ⇄ Kotlin domain parity |
+| Firestore rules (257 tests, emulator) | Owner isolation, schema bounds, frozen history: allows *and* denials |
 | Kotlin shared + Compose UI (JVM/Robolectric) | Domain, repositories, view models, screens |
-| Android instrumentation (33 tests, emulator) | Real SDK against Auth/Firestore/Functions emulators |
+| Android instrumentation (54 tests, emulator) | Real SDK against Auth/Firestore/Functions emulators |
 | PWA (27 scenarios, real Chromium) | Offline shell, update and stale-cache eviction, nothing lazy on first paint |
 | Accessibility (axe-core) | 4 views × 4 viewports, all 10 accents, 200% zoom reflow |
-| Functions (76 tests + emulator integration) | The undeployed trusted ledger |
+| Functions (77 tests + emulator integration) | The undeployed trusted ledger |
 
 Five required checks gate `main`: `web-and-rules`, `mobile`, `functions`, `test`
 (instrumentation) and `validate-action-pins`.
@@ -258,7 +258,8 @@ A few practices I'd point to:
   becomes part of the suite.
 
 Full audit history: [`docs/`](docs/). The most recent one is
-[`docs/audit-2026-12-08/`](docs/audit-2026-12-08/README.md).
+[`docs/audit-2026-12-17/`](docs/audit-2026-12-17/README.md), concluded by the
+[v1.0.25 release verdict](docs/audit-2026-12-17-phase4/FINAL_RELEASE_VERDICT.md).
 
 ## Security and privacy
 
@@ -271,8 +272,9 @@ Full audit history: [`docs/`](docs/). The most recent one is
 - The Firebase client config is public by design. API-key restrictions limit casual
   reuse, but they are not authorization and not a substitute for App Check, which this
   project does not use.
-- The web app keeps Firestore data in memory only, not IndexedDB. Android disables
-  backups. No analytics, no ads, no third-party trackers.
+- Both clients keep Firestore data in memory only. Since v1.0.25, Android also removes
+  the on-disk cache left by older versions. Android disables backups. No analytics, no
+  ads, no third-party trackers.
 
 Details: [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md)
 
@@ -294,10 +296,14 @@ Details: [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md)
 
 ## Project status
 
-- **Published:** [v1.0.24](https://github.com/shareef01/tabakpp/releases/latest) (Android
+- **Published:** [v1.0.25](https://github.com/shareef01/tabakpp/releases/latest) (Android
   APK with checksum) and the web app at [tabakpp.web.app](https://tabakpp.web.app).
-  See the [release notes](.github/release-notes/v1.0.24.md); v1.0.23 shipped the
-  fixes from the [December 2026 audit](docs/audit-2026-12-08/README.md).
+  See the [release notes](.github/release-notes/v1.0.25.md). It ships the fixes
+  from the [17 December 2026 audit](docs/audit-2026-12-17/README.md).
+- **Before updating Android to v1.0.25:** open tabak++ while connected to the internet
+  and let any offline changes synchronize. Changes that have not synchronized before the
+  update may be lost. Data already synchronized with your account is not deleted. See
+  [issue #211](https://github.com/shareef01/tabakpp/issues/211).
 - **Platforms:** Android (minSdk 26) and modern browsers. iOS is not a target: the
   Compose shell shows an explicit "unsupported" screen.
 - **Known limitations:** logging needs a connection; up to 8 trackers; euros only;
