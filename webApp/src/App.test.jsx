@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   auth: { current: null },
   registry: null,
   historyProps: { current: null },
+  settingsProps: { current: null },
   updateHistoricalDay: null,
   getHistoricalDay: null,
   navigate: null,
@@ -49,7 +50,9 @@ vi.mock('./hooks/useRegistry', () => ({
 vi.mock('./components/auth/AuthScreen', () => ({ AuthScreen: () => <div>auth-screen</div> }));
 vi.mock('./components/dashboard/TrackerCard', () => ({ TrackerCard: () => <div data-testid="tracker-card" /> }));
 vi.mock('./components/dashboard/MetricBanner', () => ({ MetricBanner: () => <div /> }));
-vi.mock('./components/settings/SettingsScreen', () => ({ SettingsScreen: () => <div>settings-screen</div> }));
+vi.mock('./components/settings/SettingsScreen', () => ({
+  SettingsScreen: (props) => { h.settingsProps.current = props; return <div>settings-screen</div>; },
+}));
 vi.mock('./components/dashboard/GettingStartedCard', () => ({ GettingStartedCard: () => null }));
 vi.mock('./components/dashboard/DashboardSkeleton', () => ({ DashboardSkeleton: () => <div>skeleton</div> }));
 vi.mock('./components/layout/TopBanner', () => ({ TopBanner: () => <div data-testid="top-banner" /> }));
@@ -91,6 +94,7 @@ vi.mock('./components/modals/EditOverlay', () => ({
 }));
 
 import App from './App';
+import { RegistryService } from './services/registryService';
 
 const USER_A = { uid: 'alice', displayName: 'Alice', email: 'a@example.com', photoURL: null };
 const USER_B = { uid: 'bob', displayName: 'Bob', email: 'b@example.com', photoURL: null };
@@ -162,6 +166,24 @@ describe('QA-02 — account switch resets App-level editor state', () => {
     expect(screen.queryByText('"cig":7')).toBeNull();
     expect(h.updateHistoricalDay).not.toHaveBeenCalled();
     expect(h.registry.updateHistoricalDay).not.toHaveBeenCalled();
+  });
+
+  it('R-02: refuses a settings save while offline and allows it once online', async () => {
+    window.history.replaceState({}, '', '/settings');
+    h.registry = { ...h.registry, isOnline: false };
+    const view = render(<App />);
+    await settle();
+    const message = 'Connect to the internet to change your settings.';
+    await act(async () => {
+      await expect(h.settingsProps.current.onUpd({ dayStartHour: 4 })).rejects.toMatchObject({ code: 'offline', message });
+    });
+    expect(RegistryService.updateProfileSettings).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe(message);
+
+    h.registry = { ...h.registry, isOnline: true };
+    view.rerender(<App />);
+    await act(async () => { await h.settingsProps.current.onUpd({ dayStartHour: 4 }); });
+    expect(RegistryService.updateProfileSettings).toHaveBeenCalledWith('alice', { dayStartHour: 4 });
   });
 
   it('keeps the session mounted across a token refresh (same uid)', async () => {
