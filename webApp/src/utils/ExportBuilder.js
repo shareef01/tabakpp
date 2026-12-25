@@ -12,6 +12,21 @@ import { resolveDateFinancial, aggregateFinancials } from '../services/financial
 import { SmokingCalculator } from './smokingCalculator';
 
 /**
+ * Code-unit text order, identical to Kotlin's String.compareTo. Dates sort as
+ * text, never through `new Date`, which rolls a malformed '2026-02-31' over to
+ * March 3; localeCompare would order mixed-case ids differently from Android.
+ */
+function compareText(a, b) {
+  const left = a || '';
+  const right = b || '';
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
+/** Mirrors Kotlin sortLogsForExport: ascending by (logDate, id). */
+const compareLogs = (a, b) => compareText(a.logDate, b.logDate) || compareText(a.id, b.id);
+
+/**
  * Date-level canonical financial projection for an export (Task A).
  *
  * For OPTION_B / MIGRATING, each date's authoritative money comes from the
@@ -65,7 +80,7 @@ export function buildJson(snapshot, generatedAt = null) {
 
   const orderedConfigs = (snapshot.configs || [])
     .slice()
-    .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.id || '').localeCompare(b.id || ''))
+    .sort((a, b) => (a.order || 0) - (b.order || 0) || compareText(a.id, b.id))
     .map((c) => {
       const obj = {
         id: c.id,
@@ -85,7 +100,7 @@ export function buildJson(snapshot, generatedAt = null) {
 
   const orderedDays = (snapshot.days || [])
     .slice()
-    .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+    .sort((a, b) => compareText(a.date, b.date))
     .map((d) => {
       const obj = {
         date: d.date,
@@ -110,10 +125,7 @@ export function buildJson(snapshot, generatedAt = null) {
 
   const orderedLogs = (snapshot.logs || [])
     .slice()
-    .sort((a, b) => {
-      if (a.logDate !== b.logDate) return a.logDate.localeCompare(b.logDate);
-      return (a.id || '').localeCompare(b.id || '');
-    })
+    .sort(compareLogs)
     .map((l) => {
       const obj = {
         id: l.id,
@@ -210,7 +222,7 @@ export function buildCsv(snapshot, _defaultUnitPrice = 0.5) {
 
   // Day documents: use stamped trackerSnapshots for historical economics (spec item 9)
   const sortedDays = (snapshot.days || []).slice().sort((a, b) =>
-    (a.date || '').localeCompare(b.date || '')
+    compareText(a.date, b.date)
   );
   for (const day of sortedDays) {
     const counts = day.counts || {};
@@ -237,12 +249,7 @@ export function buildCsv(snapshot, _defaultUnitPrice = 0.5) {
   }
 
   // Logs: manual entries and legacy archives
-  const sortedLogs = (snapshot.logs || []).slice().sort((a, b) => {
-    const da = new Date(a.logDate).getTime();
-    const db = new Date(b.logDate).getTime();
-    if (da !== db) return da - db;
-    return (a.id || '').localeCompare(b.id || '');
-  });
+  const sortedLogs = (snapshot.logs || []).slice().sort(compareLogs);
   for (const log of sortedLogs) {
     const isArchive =
       log.origin === 'DAY_RESET' || (log.id || '').endsWith('_DAY');
@@ -384,19 +391,26 @@ function csvField(value) {
   return s;
 }
 
-/**
- * Format a numeric value as a string matching Kotlin's Double.toString() semantics (spec item 10):
- * - Whole-number doubles (e.g. 3.0) render as "3.0", not "3"
- * - Other doubles use JS default string representation
- * - Strings pass through
- */
+/** Text for a CSV cell (spec item 10): numbers via plainDecimal, strings pass through. */
 function stringValue(value) {
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number') {
-    if (Number.isInteger(value)) return value.toFixed(1);
-    return String(value);
-  }
-  return String(value);
+  return typeof value === 'number' ? plainDecimal(value) : String(value);
+}
+
+/**
+ * Shortest decimal text of a number without an exponent, always with a fraction
+ * ("3.0", "0.00065", "10000000.0"). Mirrors Kotlin ExportBuilder.plainDecimal;
+ * both are pinned by the shared export fixtures.
+ */
+function plainDecimal(value) {
+  if (!Number.isFinite(value)) return String(value);
+  const [mantissa, exponent = '0'] = String(Math.abs(value)).split('e');
+  const [int, fraction = ''] = mantissa.split('.');
+  const digits = int + fraction;
+  const point = int.length + Number(exponent);
+  const split = Math.max(0, point);
+  const whole = digits.slice(0, split).padEnd(split, '0').replace(/^0+/, '') || '0';
+  const decimals = ('0'.repeat(Math.max(0, -point)) + digits.slice(split)).replace(/0+$/, '') || '0';
+  return `${value < 0 ? '-' : ''}${whole}.${decimals}`;
 }
 
 /**

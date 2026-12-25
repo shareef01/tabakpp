@@ -559,6 +559,46 @@
       "expected": { "exportVersion": 1, "daysCount": 3, "logsCount": 0,
         "dayDates": ["2025-01-15", "2025-02-15", "2025-03-15"] } },
 
+    { "case": "export_csv_plain_decimals_never_scientific", "op": "export",
+      "input": {
+        "configs": [], "logs": [], "profile": null,
+        "days": [
+          { "date": "2026-01-01", "counts": { "c1": 1 }, "trackerSnapshots": { "c1": { "name": "Pouch", "target": 20, "baseline": null, "unitPrice": 0.00065 } }, "status": "closed" },
+          { "date": "2026-01-02", "counts": { "c1": 1 }, "trackerSnapshots": { "c1": { "name": "Pouch", "target": 20, "baseline": null, "unitPrice": 0.000001 } }, "status": "closed" },
+          { "date": "2026-01-03", "counts": { "c1": 1 }, "trackerSnapshots": { "c1": { "name": "Pouch", "target": 20, "baseline": null, "unitPrice": 5e-7 } }, "status": "closed" },
+          { "date": "2026-01-04", "counts": { "c1": 1 }, "trackerSnapshots": { "c1": { "name": "Pouch", "target": 20, "baseline": null, "unitPrice": 0.002 } }, "status": "closed" },
+          { "date": "2026-01-05", "counts": { "c1": 1 }, "trackerSnapshots": { "c1": { "name": "Pouch", "target": 20, "baseline": null, "unitPrice": 10000000 } }, "status": "closed" },
+          { "date": "2026-01-06", "counts": { "c1": 1 }, "trackerSnapshots": { "c1": { "name": "Pouch", "target": 20, "baseline": null, "unitPrice": 12345678.5 } }, "status": "closed" }
+        ]
+      },
+      "expected": { "csvLines": [
+        "date,source,tracker_id,tracker_name,count,target,baseline,unit_price,spent,saved,status",
+        "2026-01-01,day,c1,Pouch,1.0,20,,0.00065,0.0,0.01,closed",
+        "2026-01-02,day,c1,Pouch,1.0,20,,0.000001,0.0,0.0,closed",
+        "2026-01-03,day,c1,Pouch,1.0,20,,0.0000005,0.0,0.0,closed",
+        "2026-01-04,day,c1,Pouch,1.0,20,,0.002,0.0,0.04,closed",
+        "2026-01-05,day,c1,Pouch,1.0,20,,10000000.0,10000000.0,190000000.0,closed",
+        "2026-01-06,day,c1,Pouch,1.0,20,,12345678.5,12345678.5,234567891.5,closed"
+      ] } },
+    { "case": "export_csv_malformed_dates_and_ids_sort_as_text", "op": "export",
+      "input": {
+        "configs": [], "days": [], "profile": null,
+        "logs": [
+          { "id": "mar", "logDate": "2026-03-01", "counts": { "mar": 1 }, "origin": "MANUAL_ENTRY" },
+          { "id": "garbage", "logDate": "not-a-date", "counts": { "garbage": 1 }, "origin": "MANUAL_ENTRY" },
+          { "id": "feb31", "logDate": "2026-02-31", "counts": { "feb31": 1 }, "origin": "MANUAL_ENTRY" },
+          { "id": "a", "logDate": "2026-01-01", "counts": { "a": 1 }, "origin": "MANUAL_ENTRY" },
+          { "id": "B", "logDate": "2026-01-01", "counts": { "B": 1 }, "origin": "MANUAL_ENTRY" }
+        ]
+      },
+      "expected": { "csvLines": [
+        "date,source,tracker_id,tracker_name,count,target,baseline,unit_price,spent,saved,status",
+        "2026-01-01,manual_entry,B,,1.0,,,,,,",
+        "2026-01-01,manual_entry,a,,1.0,,,,,,",
+        "2026-02-31,manual_entry,feb31,,1.0,,,,,,",
+        "2026-03-01,manual_entry,mar,,1.0,,,,,,",
+        "not-a-date,manual_entry,garbage,,1.0,,,,,,"
+      ] } },
     { "case": "export_multi_year_history", "op": "export",
       "input": {
         "configs": [{ "id": "c1", "name": "Cigarettes", "limit": 20, "order": 0 }],

@@ -798,8 +798,8 @@ shows closed-day `lifetimeAggregates` only, so an OPTION_B account never
 displays legacy-derived money. Write routing already re-read the mode and is
 unchanged. The mode is read again when the screen resubscribes.
 
-**Export consistency.** `readCompleteExportSnapshot` reads collections
-sequentially (the web SDK has no multi-query snapshot). It re-reads the profile
+**Export consistency (web and Android).** `readCompleteExportSnapshot` reads
+collections sequentially (the client SDKs have no multi-query snapshot). It re-reads the profile
 afterwards and retries (up to 3 passes) when `lifetimeAggregates`,
 `financialMode` or `deleting` changed mid-export; the result carries
 `consistency: { stable, attempts }` and the UI warns when `stable` is false.

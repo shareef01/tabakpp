@@ -216,7 +216,8 @@ interface RegistryRepository {
      * Returns raw, unsorted snapshot data — the caller (ExportBuilder)
      * applies deterministic ordering. Strictly read-only: does NOT close
      * days, reconcile stale days, migrate active counts, or update any
-     * document (spec items 16, 26).
+     * document (spec items 16, 26). `consistency` reports whether the read
+     * settled or the account kept changing while it was exported.
      */
     suspend fun readCompleteExportSnapshot(uid: String): com.tabakpp.app.domain.CompleteExportSnapshot
 }
