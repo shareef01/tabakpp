@@ -5,7 +5,7 @@ one product, a native Android client and an installable web PWA, sharing domain 
 and a Firebase backend, on the free tier.
 
 Everything below describes the implementation as it exists in this repository at
-`v1.0.24` (8 December 2026; the audit behind `v1.0.23` ran the same day). No usage
+`v1.0.25` (18 December 2026; the audit behind it is dated 17 December). No usage
 figures, team sizes or business outcomes are claimed. There are none to claim: this is a
 personal project with a single maintainer.
 
@@ -87,7 +87,7 @@ implementation* held to the same contract by fixtures.
 The web and Android clients cannot share executable code, so the domain math is
 hand-mirrored — the classic source of slow divergence (a rounding rule changes on one
 side only). The fix is a shared fixture set: `shared-tests/` holds semantic vectors that
-both implementations must satisfy, and `npm run test:contract` runs 83 assertions
+both implementations must satisfy, and `npm run test:contract` runs 96 assertions
 against the JavaScript port while the Kotlin suites run the same vectors. Drift now
 fails a build instead of producing two different histories for the same account.
 
@@ -103,7 +103,7 @@ Repricing a tracker today must not change what last month cost. When a day close
 tracker snapshot is stamped and frozen — enforced in `firestore.rules`,
 not only in the client — so later repricing cannot change what that day cost or meant. Counts stay
 owner-editable within rules-validated bounds (the deliberate correction path for a
-mistyped day); the snapshot and one-way status rules are covered by the 205-test
+mistyped day); the snapshot and one-way status rules are covered by the 257-test
 emulator suite, including the denial cases.
 
 **4. A CI job that reported success while the test run had failed.**
@@ -121,7 +121,7 @@ On the Spark plan, rules can validate the shape and ownership of a write but can
 recompute money, so an account owner can rewrite their own aggregates. Rather than
 hide this, the trusted path is implemented and tested but not deployed: three callables
 (`executeFinancialOperation`, `migrateAccount`, `deleteAccountData`) reconcile the four
-canonical ledger metrics atomically server-side, exercised by 76 unit tests and 30
+canonical ledger metrics atomically server-side, exercised by 77 unit tests and 30
 emulator integration suites. Production stays client-computed, with the trust boundary
 documented in `README.md` and `SECURITY.md`. The upgrade is a deployment decision, not
 a rewrite.
@@ -154,20 +154,20 @@ a rewrite.
 
 ## Testing and validation
 
-Counts from the local verification run of 8 December 2026 (see
-[`audit-2026-12-08`](audit-2026-12-08/README.md)):
+Counts from the local verification run of 17 December 2026 (see the
+[v1.0.25 verification matrix](audit-2026-12-17-phase4/FINAL_VERIFICATION_MATRIX.md)):
 
 | Suite | Count | What it protects |
 |---|---|---|
-| Web unit | 650 | UI and domain behaviour |
-| Contract | 83 | JS ↔ Kotlin semantic parity |
-| Firestore rules + emulator | 205 | Real rules against the emulator, allows *and* denials |
-| Kotlin shared | 234 | KMP domain, repositories, view models |
-| Compose UI (Robolectric) | 86 | Screens and components |
-| Android instrumentation | 33 (AVD API 35, 2026-12-08) | Behaviour on a real emulator, behind the fail-closed gate |
+| Web unit | 709 | UI and domain behaviour |
+| Contract | 96 | JS ↔ Kotlin semantic parity |
+| Firestore rules + emulator | 257 | Real rules against the emulator, allows *and* denials |
+| Kotlin shared | 291 | KMP domain, repositories, view models |
+| Compose UI (Robolectric) | 90 | Screens and components |
+| Android instrumentation | 54 (AVD API 37, 2026-12-17) | Behaviour on a real emulator, behind the fail-closed gate |
 | PWA | 27 scenarios | Offline shell, update and eviction, nothing lazy on first paint |
 | Accessibility | 16 view × viewport combinations, 10 accents | axe-core, contrast, 200% reflow |
-| Functions unit | 76 | Trusted-ledger math and validation |
+| Functions unit | 77 | Trusted-ledger math and validation |
 
 CI: `web-and-rules`, `mobile`, `functions`, `test`, `validate-action-pins`. All five are
 required on `main`. Actions are SHA-pinned, a pin-check job asserts that, and the
@@ -189,7 +189,7 @@ The audit was a reminder that "all tests green" and "correct" are different clai
   "improvement", a 0-day streak in success green, and savings in the red accent were all
   numerically right and still misleading. Colour now has one rule on both clients.
 
-## Capabilities (v1.0.24)
+## Capabilities (v1.0.25)
 
 Dated counts with undo · per-tracker daily limits and burn-down · spend, savings and
 streak analytics with an optional personal baseline · editable and backfillable history
