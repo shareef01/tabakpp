@@ -1091,9 +1091,15 @@ fun ExportDataSection(
     accentColor: Color
 ) {
     val copyToClipboard = rememberClipboardCopier()
+    // The file (or clipboard) has the export: finish, but keep a visible notice
+    // when the account changed while it was being read (web Settings parity).
+    val finishExport = {
+        val warning = (exportState as? ExportState.Ready)?.inconsistencyWarning
+        if (warning != null) onSaveError(warning) else onClear()
+    }
     val fileSaver = rememberExportFileSaver { success: Boolean, error: String? ->
         if (success) {
-            onClear()
+            finishExport()
         } else if (error != null) {
             onSaveError(error)
         }
@@ -1248,7 +1254,7 @@ fun ExportDataSection(
                         Surface(
                             onClick = {
                                 copyToClipboard(content, "Export (${format.name})")
-                                onClear()
+                                finishExport()
                             },
                             modifier = Modifier
                                 .fillMaxWidth()

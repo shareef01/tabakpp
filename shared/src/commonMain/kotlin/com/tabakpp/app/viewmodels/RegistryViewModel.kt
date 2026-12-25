@@ -1427,7 +1427,9 @@ class RegistryViewModel(
                         financialMode = snapshot.sourceFinancialMode, ledgers = snapshot.ledgers,
                     )
                 }
-                _exportState.value = ExportState.Ready(result, format)
+                _exportState.value = ExportState.Ready(
+                    result, format, stable = snapshot.consistency?.stable != false,
+                )
             } catch (e: Exception) {
                 _exportState.value = ExportState.Error(
                     e.message ?: "Could not export your data. Try again."

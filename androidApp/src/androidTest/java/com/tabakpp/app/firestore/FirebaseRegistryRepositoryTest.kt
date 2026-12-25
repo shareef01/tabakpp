@@ -16,6 +16,7 @@ import com.tabakpp.app.data.LogEntry
 import com.tabakpp.app.data.DailyFinancialRecord
 import com.tabakpp.app.data.LifetimeAggregates
 import com.tabakpp.app.data.TrackerSnapshot
+import com.tabakpp.app.domain.ExportConsistency
 import com.tabakpp.app.domain.SmokingCalculator
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
@@ -368,6 +369,25 @@ class FirebaseRegistryRepositoryTest {
 
     private suspend fun getCountsRetry(uid: String, date: String): Double =
         withRetry { getCounts(uid, date) }
+
+    // ============================================================
+    // Export consistency (F-06) — production reads, quiet account
+    // ============================================================
+
+    @Test
+    fun exportSnapshot_quietAccount_isStableInOnePass() {
+        runBlocking {
+            repository.updateLiveCounter(testUid, TEST_TRACKER_ID, 2.0, TEST_DATE, 0.5)
+            repository.closeDay(testUid, TEST_DATE)
+
+            val snapshot = repository.readCompleteExportSnapshot(testUid)
+
+            assertEquals(ExportConsistency(stable = true, attempts = 1), snapshot.consistency)
+            assertEquals("LEGACY", snapshot.sourceFinancialMode)
+            assertEquals(listOf(TEST_DATE), snapshot.days.map { it.date })
+            assertEquals(1.0, snapshot.profile!!.lifetimeAggregates.wasted, 0.001)
+        }
+    }
 
     // ============================================================
     // TEST A — New Day Lifecycle (production repository, real Firestore)
