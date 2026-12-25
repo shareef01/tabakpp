@@ -66,6 +66,8 @@ data class CompleteExportSnapshot(
     @Transient val ledgers: List<DailyFinancialRecord> = emptyList(),
     /** Server mode as read for the export; input to the projection, never serialized. */
     @Transient val sourceFinancialMode: String = "LEGACY",
+    /** Whether the read settled (see [readConsistentExport]); drives the UI warning, never serialized. */
+    @Transient val consistency: ExportConsistency? = null,
 )
 
 /**
@@ -168,12 +170,22 @@ enum class ExportFormat {
  * UI-visible export state for the ViewModel.
  * - Idle: nothing in progress
  * - Exporting: snapshot read in progress
- * - Ready: export string is available for download
+ * - Ready: export string is available for download; `stable` is false when the
+ *   account kept changing while it was read
  * - Error: a failure occurred, message is available
  */
 sealed class ExportState {
     object Idle : ExportState()
     object Exporting : ExportState()
-    data class Ready(val content: String, val format: ExportFormat) : ExportState()
+    data class Ready(
+        val content: String,
+        val format: ExportFormat,
+        val stable: Boolean = true,
+    ) : ExportState() {
+        /** Shown once the export has been handed over (web Settings parity); null when it is consistent. */
+        val inconsistencyWarning: String?
+            get() = if (stable) null else
+                "${format.name} exported, but your data changed while exporting. Export again for a consistent copy."
+    }
     data class Error(val message: String) : ExportState()
 }

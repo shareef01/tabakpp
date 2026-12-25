@@ -28,6 +28,7 @@ matches the other fails CI on **both** `npm run test:contract` (web) and
 | `baselineSavings` | `calculateBaselineSavings` | Money saved from baseline vs. actual — must never match a `target`-based computation (item 3). |
 | `dayCredit` | `computeDayCredit` | The dated-daily-document model's self-contained per-day financial stamp (item 2) — computed only from `trackerSnapshots`, never live config. |
 | `formatCurrency` | `formatCurrency` | Cross-platform cent-rounding parity (already a known historical drift point). |
+| `export` | `buildJson` / `buildCsv` | `csvLines` pins the whole CSV: plain-decimal numbers (never scientific notation) and text ordering of dates and ids, including malformed dates. |
 | `backfillAllowed` | `isBackfillDateAllowed` | Manual-entry date bound. |
 
 ## Running

@@ -272,6 +272,7 @@ class DomainContractFixturesTest {
                 exp["csvHeader"]?.jsonPrimitive?.let { assertEquals(it.content, lines[0], "csvHeader") }
                 exp["dayRow0"]?.jsonPrimitive?.let { assertEquals(it.content, lines[1], "dayRow0") }
                 exp["logRow0"]?.jsonPrimitive?.let { assertEquals(it.content, lines[1], "logRow0") }
+                exp["csvLines"]?.jsonArray?.let { assertEquals(it.map { l -> l.jsonPrimitive.content }, lines, "csvLines") }
                 exp["csvRows"]?.jsonPrimitive?.let { assertEquals(it.int, lines.size, "csvRows") }
                 exp["dayDates"]?.jsonArray?.let {
                     val actualDates = days.sortedBy { it.date }.map { it.date }
@@ -314,6 +315,7 @@ class DomainContractFixturesTest {
             isArchive = isArchive,
             isManual = origin == "MANUAL_ENTRY",
             origin = origin,
+            trackerSnapshots = obj["trackerSnapshots"]?.jsonObject?.mapValues { (_, v) -> parseSnapshot(v.jsonObject) } ?: emptyMap(),
             aggregateCredit = obj["aggregateCredit"]?.let { if (it is JsonNull) null else parseLifetimeAggregates(it.jsonObject) }
         )
     }

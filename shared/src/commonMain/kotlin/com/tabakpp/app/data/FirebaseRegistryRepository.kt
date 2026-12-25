@@ -2,6 +2,8 @@ package com.tabakpp.app.data
 
 import com.tabakpp.app.domain.CompleteExportSnapshot
 import com.tabakpp.app.domain.ProfileMetaExport
+import com.tabakpp.app.domain.exportFingerprint
+import com.tabakpp.app.domain.readConsistentExport
 import com.tabakpp.app.domain.RegistryMutations
 import com.tabakpp.app.domain.SmokingCalculator
 import com.tabakpp.app.domain.HistoryCursor
@@ -335,15 +337,19 @@ class FirebaseRegistryRepository(
         return out
     }
 
-    private suspend fun getUserProfileOnce(uid: String): UserProfile? {
+    /**
+     * Profile and financial mode from ONE read of `users/{uid}`, so an export
+     * never pairs a profile with a mode that was switched in between.
+     */
+    private suspend fun getExportProfileOnce(uid: String): Pair<UserProfile?, String> {
         val snap = firestore.collection("users").document(uid).get()
-        return if (snap.exists) {
-            try {
-                snap.data<UserProfile>()
-            } catch (_: Exception) {
-                null
-            }
-        } else null
+        if (!snap.exists) return null to "LEGACY"
+        val profile = try {
+            snap.data<UserProfile>()
+        } catch (_: Exception) {
+            null
+        }
+        return profile to snap.data<FinancialModeDoc>().financialMode
     }
 
     private suspend fun getProfileExtraOnce(uid: String): ProfileExtra? {
@@ -363,16 +369,28 @@ class FirebaseRegistryRepository(
      * Uses unbounded, paginated reads — NOT the bounded live-query collections
      * (limit(1200) for logs, limit(400) for days). Safe to call from ViewModel
      * without triggering migrations, day-close, or any writes.
+     *
+     * Retried when another device changes the account mid-export; see
+     * [readConsistentExport].
      */
-    override suspend fun readCompleteExportSnapshot(uid: String): CompleteExportSnapshot {
-        val profile = getUserProfileOnce(uid)
+    override suspend fun readCompleteExportSnapshot(uid: String): CompleteExportSnapshot =
+        readConsistentExport(
+            readOnce = { readExportSnapshotOnce(uid) },
+            readFingerprint = {
+                val (profile, mode) = getExportProfileOnce(uid)
+                exportFingerprint(profile, mode)
+            },
+        )
+
+    /** One sequential, unbounded, read-only pass over every exported collection. */
+    private suspend fun readExportSnapshotOnce(uid: String): CompleteExportSnapshot {
+        val (profile, mode) = getExportProfileOnce(uid)
         val profileExtra = getProfileExtraOnce(uid)
         val configs = getConfigsOnce(uid)
         val days = getAllDaysOnce(uid)
         val logs = getAllLogsOnce(uid)
         // Canonical ledgers: full paginated history (the live listener is
         // bounded), read only for accounts that have them (web parity).
-        val mode = getFinancialMode(uid)
         val ledgers = if (mode == "LEGACY") emptyList() else getAllLedgersOnce(uid)
         return CompleteExportSnapshot(
             generatedAt = kotlin.time.Clock.System.now().toString(),

@@ -133,6 +133,7 @@ describe('cross-platform domain contract fixtures', () => {
         exp.csvHeader !== undefined && expect(actual.lines[0]).toBe(exp.csvHeader);
         exp.dayRow0 !== undefined && expect(actual.lines[1]).toBe(exp.dayRow0);
         exp.logRow0 !== undefined && expect(actual.lines[1]).toBe(exp.logRow0);
+        exp.csvLines !== undefined && expect(actual.lines).toEqual(exp.csvLines);
         exp.csvRows !== undefined && expect(actual.lines.length).toBe(exp.csvRows);
         if (exp.dayDates) {
           const actualDates = actual.days.slice().sort((a, b) => a.date.localeCompare(b.date)).map(d => d.date);
