@@ -244,6 +244,9 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
     }
   };
 
+  const savedDayStartRef = useRef(settings.dayStartHour ?? 6);
+  savedDayStartRef.current = settings.dayStartHour ?? 6;
+
   const commitDayStart = async (nextHour = pendingDayStart) => {
     const hour = Math.max(0, Math.min(23, Number(nextHour) || 0));
     if (hour === (settings.dayStartHour ?? 6)) return;
@@ -252,6 +255,8 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
       setNotification({ title: 'Day start', message: `Resets at ${formatDayStart(hour)}.`, type: 'success' });
     } catch (err) {
       console.error(err);
+      // Undo only the refused hour: a newer choice may be waiting for its own save.
+      setPendingDayStart((pending) => (pending === hour ? savedDayStartRef.current : pending));
       setNotification({ title: 'Day start', message: offlineMessage(err) || 'Could not update day start.', type: 'error' });
     }
   };

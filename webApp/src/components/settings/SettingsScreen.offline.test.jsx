@@ -27,14 +27,13 @@ const settings = {
   unitsPerPack: 20,
 };
 
-const renderSettings = (error) => {
-  const onUpd = vi.fn().mockRejectedValue(error);
+const renderSettings = (error, onUpd = vi.fn().mockRejectedValue(error)) => {
   const onUpdAvatar = vi.fn().mockRejectedValue(error);
-  const view = render(
+  const screenWith = (overrides) => (
     <SettingsScreen
       configs={[]}
       user={{ uid: 'u1', email: 'sam@example.com', displayName: 'Sam' }}
-      settings={settings}
+      settings={{ ...settings, ...overrides }}
       onAdd={vi.fn()}
       onReo={vi.fn()}
       onEditP={vi.fn()}
@@ -43,7 +42,18 @@ const renderSettings = (error) => {
       onUpdAvatar={onUpdAvatar}
     />
   );
-  return { ...view, onUpd, onUpdAvatar };
+  const view = render(screenWith());
+  const updateSettings = (overrides) => view.rerender(screenWith(overrides));
+  return { ...view, onUpd, onUpdAvatar, updateSettings };
+};
+
+const daySlider = () => screen.getByRole('slider', { name: 'Day start hour' });
+const moveDaySlider = (hour) => fireEvent.change(daySlider(), { target: { value: String(hour) } });
+const advance = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+const expectDayStart = (hour, text) => {
+  expect(daySlider()).toHaveValue(String(hour));
+  expect(daySlider()).toHaveAttribute('aria-valuetext', text);
 };
 
 const expectAlert = async (title, message) => {
@@ -105,6 +115,28 @@ describe.each([
     await expectAlert('Day start', offline ? SETTINGS_COPY : 'Could not update day start.');
   });
 
+  it('puts the day start slider back', async () => {
+    vi.useFakeTimers();
+    const { onUpd } = renderSettings(settingsError());
+    moveDaySlider(9);
+    expectDayStart(9, '9:00 AM');
+    await advance(600);
+    expect(onUpd).toHaveBeenCalledWith({ dayStartHour: 9 });
+    expectDayStart(6, '6:00 AM');
+  });
+
+  it('puts the slider back after a day start preset and does not retry', async () => {
+    vi.useFakeTimers();
+    const { onUpd } = renderSettings(settingsError());
+    fireEvent.click(screen.getByRole('button', { name: 'Noon' }));
+    await advance(0);
+    expectDayStart(6, '6:00 AM');
+    await advance(600);
+    expectDayStart(6, '6:00 AM');
+    expect(onUpd).toHaveBeenCalledOnce();
+    expect(onUpd).toHaveBeenCalledWith({ dayStartHour: 12 });
+  });
+
   it('explains the appearance failure', async () => {
     const { onUpd } = renderSettings(settingsError());
     fireEvent.click(screen.getByRole('radio', { name: 'Compact' }));
@@ -126,5 +158,52 @@ describe.each([
     await expectAlert('Avatar', offline ? PHOTO_COPY : 'Could not remove avatar.');
     expect(onUpdAvatar).toHaveBeenCalledWith(null);
     expect(container.querySelector('img')).toHaveAttribute('src', settings.avatar);
+  });
+});
+
+describe('Day start changes around a save', () => {
+  it('keeps a newer choice when an earlier save is refused late', async () => {
+    vi.useFakeTimers();
+    let refuse;
+    const onUpd = vi.fn()
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => { refuse = reject; }))
+      .mockResolvedValue(undefined);
+    renderSettings(null, onUpd);
+    moveDaySlider(9);
+    await advance(600);
+    expect(onUpd).toHaveBeenCalledWith({ dayStartHour: 9 });
+    moveDaySlider(12);
+    await act(async () => refuse(offlineError(SETTINGS_COPY)));
+    expectDayStart(12, '12:00 PM');
+    await advance(600);
+    expect(onUpd).toHaveBeenCalledTimes(2);
+    expect(onUpd).toHaveBeenLastCalledWith({ dayStartHour: 12 });
+    expectDayStart(12, '12:00 PM');
+  });
+
+  it('goes back to the hour that is saved when the refusal arrives', async () => {
+    vi.useFakeTimers();
+    let refuse;
+    const onUpd = vi.fn(() => new Promise((_resolve, reject) => { refuse = reject; }));
+    const { updateSettings } = renderSettings(null, onUpd);
+    moveDaySlider(9);
+    await advance(600);
+    updateSettings({ dayStartHour: 8 });
+    moveDaySlider(9);
+    await act(async () => refuse(offlineError(SETTINGS_COPY)));
+    expectDayStart(8, '8:00 AM');
+  });
+
+  it('keeps the new hour after a successful save', async () => {
+    vi.useFakeTimers();
+    const onUpd = vi.fn().mockResolvedValue(undefined);
+    const { updateSettings } = renderSettings(null, onUpd);
+    moveDaySlider(9);
+    await advance(600);
+    expectDayStart(9, '9:00 AM');
+    updateSettings({ dayStartHour: 9 });
+    await advance(600);
+    expectDayStart(9, '9:00 AM');
+    expect(onUpd).toHaveBeenCalledOnce();
   });
 });
