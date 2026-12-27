@@ -206,4 +206,101 @@ describe('Day start changes around a save', () => {
     expectDayStart(9, '9:00 AM');
     expect(onUpd).toHaveBeenCalledOnce();
   });
+
+  describe.each([
+    ['settings roll back before the refusal arrives', true],
+    ['the refusal arrives before settings roll back', false],
+  ])('when %s', (_label, rollbackFirst) => {
+    const setup = () => {
+      vi.useFakeTimers();
+      let refuse;
+      const onUpd = vi.fn()
+        .mockImplementationOnce(() => new Promise((_resolve, reject) => { refuse = reject; }))
+        .mockResolvedValue(undefined);
+      const { updateSettings } = renderSettings(null, onUpd);
+      const steps = [
+        () => updateSettings({ dayStartHour: 6 }),
+        () => act(async () => refuse(offlineError(SETTINGS_COPY))),
+      ];
+      if (!rollbackFirst) steps.reverse();
+      return { onUpd, updateSettings, steps };
+    };
+
+    it('keeps a newer slider choice and sends it once', async () => {
+      const { onUpd, updateSettings, steps } = setup();
+      moveDaySlider(9);
+      await advance(600);
+      expect(onUpd).toHaveBeenCalledWith({ dayStartHour: 9 });
+      updateSettings({ dayStartHour: 9 });
+      moveDaySlider(12);
+      for (const step of steps) {
+        await advance(100);
+        await step();
+        expectDayStart(12, '12:00 PM');
+      }
+      expect(onUpd).toHaveBeenCalledOnce();
+      await advance(600);
+      expect(onUpd).toHaveBeenCalledTimes(2);
+      expect(onUpd).toHaveBeenLastCalledWith({ dayStartHour: 12 });
+      updateSettings({ dayStartHour: 12 });
+      await advance(1200);
+      expectDayStart(12, '12:00 PM');
+      expect(onUpd).toHaveBeenCalledTimes(2);
+    });
+
+    it('puts the slider back without a retry when nothing newer was chosen', async () => {
+      const { onUpd, updateSettings, steps } = setup();
+      moveDaySlider(9);
+      await advance(600);
+      updateSettings({ dayStartHour: 9 });
+      for (const step of steps) await step();
+      expectDayStart(6, '6:00 AM');
+      await advance(1200);
+      expectDayStart(6, '6:00 AM');
+      expect(onUpd).toHaveBeenCalledOnce();
+    });
+
+    it('puts a preset back without a retry when nothing newer was chosen', async () => {
+      const { onUpd, updateSettings, steps } = setup();
+      fireEvent.click(screen.getByRole('button', { name: 'Noon' }));
+      await advance(0);
+      updateSettings({ dayStartHour: 12 });
+      for (const step of steps) await step();
+      expectDayStart(6, '6:00 AM');
+      await advance(1200);
+      expectDayStart(6, '6:00 AM');
+      expect(onUpd).toHaveBeenCalledOnce();
+      expect(onUpd).toHaveBeenCalledWith({ dayStartHour: 12 });
+    });
+  });
+
+  it('follows an hour saved elsewhere when no choice is waiting', async () => {
+    vi.useFakeTimers();
+    const { onUpd, updateSettings } = renderSettings(null);
+    updateSettings({ dayStartHour: 8 });
+    expectDayStart(8, '8:00 AM');
+    // A choice taken back before its delay is not waiting any more.
+    moveDaySlider(12);
+    moveDaySlider(8);
+    updateSettings({ dayStartHour: 10 });
+    expectDayStart(10, '10:00 AM');
+    await advance(1200);
+    expect(onUpd).not.toHaveBeenCalled();
+  });
+
+  it('follows an hour saved elsewhere after a refusal put a repeated choice back', async () => {
+    vi.useFakeTimers();
+    let refuse;
+    const onUpd = vi.fn(() => new Promise((_resolve, reject) => { refuse = reject; }));
+    const { updateSettings } = renderSettings(null, onUpd);
+    moveDaySlider(9);
+    await advance(600);
+    updateSettings({ dayStartHour: 8 });
+    moveDaySlider(9);
+    await act(async () => refuse(offlineError(SETTINGS_COPY)));
+    updateSettings({ dayStartHour: 10 });
+    expectDayStart(10, '10:00 AM');
+    await advance(1200);
+    expect(onUpd).toHaveBeenCalledOnce();
+  });
 });
