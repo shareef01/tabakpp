@@ -183,6 +183,8 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
   const [pouchPrice, setPouchPrice] = useState(defaultPouchPrice(settings));
   const [estimatedYield, setEstimatedYield] = useState(settings.estimatedYield || 60);
   const [pendingDayStart, setPendingDayStart] = useState(settings.dayStartHour ?? 6);
+  // Slider hour that still waits for its delay before it is sent, or null.
+  const waitingDayStartRef = useRef(null);
 
   useEffect(() => {
     setDisplayName(user?.displayName || settings.name || '');
@@ -193,7 +195,11 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
   }, [settings.avatar]);
 
   useEffect(() => {
-    setPendingDayStart(settings.dayStartHour ?? 6);
+    const saved = settings.dayStartHour ?? 6;
+    // An earlier save can still be rolled back here; that must not drop a newer choice.
+    if (waitingDayStartRef.current !== null && waitingDayStartRef.current !== saved) return;
+    waitingDayStartRef.current = null;
+    setPendingDayStart(saved);
   }, [settings.dayStartHour]);
 
   useEffect(() => {
@@ -247,7 +253,13 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
   const savedDayStartRef = useRef(settings.dayStartHour ?? 6);
   savedDayStartRef.current = settings.dayStartHour ?? 6;
 
+  const chooseDayStart = (hour) => {
+    waitingDayStartRef.current = hour === savedDayStartRef.current ? null : hour;
+    setPendingDayStart(hour);
+  };
+
   const commitDayStart = async (nextHour = pendingDayStart) => {
+    waitingDayStartRef.current = null;
     const hour = Math.max(0, Math.min(23, Number(nextHour) || 0));
     if (hour === (settings.dayStartHour ?? 6)) return;
     try {
@@ -256,6 +268,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
     } catch (err) {
       console.error(err);
       // Undo only the refused hour: a newer choice may be waiting for its own save.
+      if (waitingDayStartRef.current === hour) waitingDayStartRef.current = null;
       setPendingDayStart((pending) => (pending === hour ? savedDayStartRef.current : pending));
       setNotification({ title: 'Day start', message: offlineMessage(err) || 'Could not update day start.', type: 'error' });
     }
@@ -661,7 +674,7 @@ export const SettingsScreen = ({ configs, user, settings, onAdd, onReo, onEditP,
                 value={pendingDayStart}
                 aria-label="Day start hour"
                 aria-valuetext={formatDayStart(pendingDayStart)}
-                onChange={(e) => setPendingDayStart(Number(e.target.value))}
+                onChange={(e) => chooseDayStart(Number(e.target.value))}
                 className="w-full h-11 bg-transparent rounded-full appearance-none cursor-pointer touch-manipulation accent-(--accent) outline-hidden focus-visible:ring-2 focus-visible:ring-accent
                   [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full
                   [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:-mt-[5px]
