@@ -41,6 +41,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 // --- fakes ----------------------------------------------------------------
 
@@ -228,8 +230,8 @@ private class FakeTrustedFinancial : TrustedFinancial {
 }
 
 /** Deterministic clock for tracking-day tests — advance [now] to cross boundaries. */
-private class FakeClock(var now: kotlinx.datetime.Instant) : kotlinx.datetime.Clock {
-    override fun now(): kotlinx.datetime.Instant = now
+private class FakeClock(var now: Instant) : Clock {
+    override fun now(): Instant = now
 }
 
 // --- tests ----------------------------------------------------------------
@@ -250,7 +252,7 @@ class RegistryViewModelTest {
         auth: FakeAuthRepository = FakeAuthRepository(user),
         reg: FakeRegistryRepository = FakeRegistryRepository(),
         networkObserver: FakeNetworkObserver = FakeNetworkObserver(),
-        clock: FakeClock = FakeClock(kotlinx.datetime.Instant.parse("2026-06-01T12:00:00Z")),
+        clock: FakeClock = FakeClock(Instant.parse("2026-06-01T12:00:00Z")),
         timeZoneProvider: () -> kotlinx.datetime.TimeZone = { kotlinx.datetime.TimeZone.UTC },
         configure: RegistryViewModel.() -> Unit = {},
     ): Triple<RegistryViewModel, FakeRegistryRepository, FakeNetworkObserver> {
@@ -1682,9 +1684,9 @@ class RegistryViewModelTest {
         // Clock is set to 2026-06-01T12:00:00Z, and lease expires 5 minutes later
         // (2026-06-01T12:05:00Z), which is in the past relative to wall-clock Clock.System.now()
         // but in the future relative to the injected clock.
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-06-01T12:00:00Z"))
+        val clock = FakeClock(Instant.parse("2026-06-01T12:00:00Z"))
         val leaseUntil = dev.gitlive.firebase.firestore.Timestamp(
-            kotlinx.datetime.Instant.parse("2026-06-01T12:05:00Z").epochSeconds,
+            Instant.parse("2026-06-01T12:05:00Z").epochSeconds,
             0
         )
         val (vm, reg, _) = build(clock = clock)
@@ -1698,7 +1700,7 @@ class RegistryViewModelTest {
 
         // Advance injected clock past lease expiry -> mutation is allowed
         vm.clearError()
-        clock.now = kotlinx.datetime.Instant.parse("2026-06-01T12:06:00Z")
+        clock.now = Instant.parse("2026-06-01T12:06:00Z")
         vm.increment("cig")
         scheduler.runCurrent()
         assertEquals(1, reg.liveCounterCalls.size)
@@ -1785,7 +1787,7 @@ class RegistryViewModelTest {
         // dayStartHour = 0 -> the day rolls at 00:00 local. The poll (30s) has
         // NOT fired and the profile has NOT changed: only the tap itself knows
         // the boundary was crossed.
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-03-07T23:59:59Z"))
+        val clock = FakeClock(Instant.parse("2026-03-07T23:59:59Z"))
         val (vm, reg, _) = build(clock = clock)
         reg.profileFlow.value = UserProfile(dayStartHour = 0)
         reg.dayFlow.value = DayDocument(date = "2026-03-07", counts = mapOf("cig" to 2.0))
@@ -1793,7 +1795,7 @@ class RegistryViewModelTest {
         assertEquals("2026-03-07", vm.trackingDay.value)
         assertEquals(2.0, vm.activeCounts.value["cig"])
 
-        clock.now = kotlinx.datetime.Instant.parse("2026-03-08T00:00:01Z")
+        clock.now = Instant.parse("2026-03-08T00:00:01Z")
         vm.increment("cig")
         scheduler.runCurrent()
 
@@ -1814,13 +1816,13 @@ class RegistryViewModelTest {
     fun increment_atCustomDayStart_datesCountToTheNextDay() {
         // dayStartHour = 23 -> 22:59 belongs to "yesterday" (the running day
         // started at 23:00 the calendar day before).
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-06-01T22:59:59Z"))
+        val clock = FakeClock(Instant.parse("2026-06-01T22:59:59Z"))
         val (vm, reg, _) = build(clock = clock)
         reg.profileFlow.value = UserProfile(dayStartHour = 23)
         scheduler.runCurrent()
         assertEquals("2026-05-31", vm.trackingDay.value)
 
-        clock.now = kotlinx.datetime.Instant.parse("2026-06-01T23:00:01Z")
+        clock.now = Instant.parse("2026-06-01T23:00:01Z")
         vm.increment("cig")
         scheduler.runCurrent()
 
@@ -1833,7 +1835,7 @@ class RegistryViewModelTest {
         // Europe/London 2026-03-29: local times 01:00-01:59 do not exist
         // (clocks jump 01:00 GMT -> 02:00 BST). The date must follow LOCAL
         // wall-clock hours, not fixed offsets.
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-03-29T00:30:00Z")) // local 00:30 GMT
+        val clock = FakeClock(Instant.parse("2026-03-29T00:30:00Z")) // local 00:30 GMT
         val (vm, reg, _) = build(clock = clock, timeZoneProvider = { kotlinx.datetime.TimeZone.of("Europe/London") })
         reg.profileFlow.value = UserProfile(dayStartHour = 6)
         scheduler.runCurrent()
@@ -1843,7 +1845,7 @@ class RegistryViewModelTest {
         scheduler.runCurrent()
         assertEquals("2026-03-28", reg.liveCounterCalls[0].trackingDate)
 
-        clock.now = kotlinx.datetime.Instant.parse("2026-03-29T05:30:00Z") // local 06:30 BST
+        clock.now = Instant.parse("2026-03-29T05:30:00Z") // local 06:30 BST
         vm.increment("cig")
         scheduler.runCurrent()
         assertEquals("2026-03-29", reg.liveCounterCalls[1].trackingDate) // 06:30 >= 06:00 -> new day
@@ -1852,19 +1854,19 @@ class RegistryViewModelTest {
     @Test
     fun increment_acrossDstFallBack_datesCountToLocalDay() {
         // Europe/London 2026-10-25: 02:00 BST -> 01:00 GMT (local hour repeats).
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-10-25T00:30:00Z")) // local 01:30 BST
+        val clock = FakeClock(Instant.parse("2026-10-25T00:30:00Z")) // local 01:30 BST
         val (vm, reg, _) = build(clock = clock, timeZoneProvider = { kotlinx.datetime.TimeZone.of("Europe/London") })
         reg.profileFlow.value = UserProfile(dayStartHour = 6)
         scheduler.runCurrent()
         assertEquals("2026-10-24", vm.trackingDay.value)
 
-        clock.now = kotlinx.datetime.Instant.parse("2026-10-25T05:30:00Z") // local 05:30 GMT
+        clock.now = Instant.parse("2026-10-25T05:30:00Z") // local 05:30 GMT
         vm.increment("cig")
         scheduler.runCurrent()
         // Still before 06:00 local despite being 05:30Z — no spurious rollover.
         assertEquals("2026-10-24", reg.liveCounterCalls[0].trackingDate)
 
-        clock.now = kotlinx.datetime.Instant.parse("2026-10-25T06:30:00Z") // local 06:30 GMT
+        clock.now = Instant.parse("2026-10-25T06:30:00Z") // local 06:30 GMT
         vm.increment("cig")
         scheduler.runCurrent()
         assertEquals("2026-10-25", reg.liveCounterCalls[1].trackingDate)
@@ -1876,7 +1878,7 @@ class RegistryViewModelTest {
         // the injected provider is re-evaluated at every mutation, so the date
         // follows the zone in effect at tap time.
         var tz: kotlinx.datetime.TimeZone = kotlinx.datetime.TimeZone.UTC
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-06-01T20:00:00Z"))
+        val clock = FakeClock(Instant.parse("2026-06-01T20:00:00Z"))
         val (vm, reg, _) = build(clock = clock, timeZoneProvider = { tz })
         assertEquals("2026-06-01", vm.trackingDay.value) // 20:00 local UTC
 
@@ -1910,7 +1912,7 @@ class RegistryViewModelTest {
         // custom boundary would be dated with the default hour and land on the
         // wrong days/{date} document. Taps must be blocked, then dated with
         // the real setting once the profile lands.
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-06-01T22:30:00Z"))
+        val clock = FakeClock(Instant.parse("2026-06-01T22:30:00Z"))
         val reg = FakeRegistryRepository()
         val vm = RegistryViewModel(
             FakeAuthRepository(user), reg, FakeLocalSettings(), FakeNetworkObserver(), clock
@@ -1933,13 +1935,13 @@ class RegistryViewModelTest {
 
     @Test
     fun endDay_afterRollover_closesTheFreshlyDerivedDay() {
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-03-07T23:59:59Z"))
+        val clock = FakeClock(Instant.parse("2026-03-07T23:59:59Z"))
         val (vm, reg, _) = build(clock = clock)
         reg.profileFlow.value = UserProfile(dayStartHour = 0)
         scheduler.runCurrent()
         assertEquals("2026-03-07", vm.trackingDay.value)
 
-        clock.now = kotlinx.datetime.Instant.parse("2026-03-08T00:00:01Z")
+        clock.now = Instant.parse("2026-03-08T00:00:01Z")
         vm.endDay()
         scheduler.runCurrent()
         assertEquals(1, reg.closeDayCalls.size)
@@ -1948,7 +1950,7 @@ class RegistryViewModelTest {
 
     @Test
     fun profileEmission_recomputesTrackingDayImmediately_withProfileDayStartHour() {
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-06-01T22:30:00Z"))
+        val clock = FakeClock(Instant.parse("2026-06-01T22:30:00Z"))
         val (vm, reg, _) = build(clock = clock)
         assertEquals("2026-06-01", vm.trackingDay.value) // default hour 6: 22 >= 6 -> today
 
@@ -2036,7 +2038,7 @@ class RegistryViewModelTest {
         // F-01: increment at 05:59:58 with a 06:00 day start (tracking day
         // 2026-03-07), Undo at 06:00:02 (tracking day 2026-03-08). The undo must
         // hit 2026-03-07; it used to re-derive the date and hit 2026-03-08.
-        val clock = FakeClock(kotlinx.datetime.Instant.parse("2026-03-08T05:59:58Z"))
+        val clock = FakeClock(Instant.parse("2026-03-08T05:59:58Z"))
         val (vm, reg, _) = build(clock = clock)
         reg.profileFlow.value = UserProfile(dayStartHour = 6)
         reg.dayFlow.value = DayDocument(date = "2026-03-07", counts = mapOf("cig" to 0.0))
@@ -2047,7 +2049,7 @@ class RegistryViewModelTest {
         scheduler.runCurrent()
         assertEquals("2026-03-07", landedOn)
 
-        clock.now = kotlinx.datetime.Instant.parse("2026-03-08T06:00:02Z")
+        clock.now = Instant.parse("2026-03-08T06:00:02Z")
         vm.undoIncrement("cig", landedOn)
         scheduler.runCurrent()
 

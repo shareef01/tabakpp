@@ -6,6 +6,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.round
+import kotlin.time.Instant
 
 object SmokingCalculator {
     const val DEFAULT_DAY_START_HOUR = 6
@@ -1103,7 +1104,7 @@ object SmokingCalculator {
             val date = LocalDate.parse(dateStr)
             val day = date.dayOfWeek.name.take(3)
             val month = date.month.name.take(3)
-            "$day, $month ${date.dayOfMonth}".uppercase()
+            "$day, $month ${date.day}".uppercase()
         } catch (_: Exception) {
             "ERR_DATE"
         }
