@@ -109,7 +109,11 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
+          # The last one is the default (Gradle). Java 25 is for the emulators of
+          # the firebase-tools version in webApp's lockfile.
+          java-version: |
+            25
+            21
           cache: gradle
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -157,7 +161,7 @@ jobs:
         run: |
           bash .github/scripts/gradle-retry.sh require-ci-suite :shared:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:testDebugUnitTest :androidApp:lintDebug :androidApp:assembleDebug :androidApp:assembleRelease --no-daemon
           npm --prefix functions audit --omit=dev --audit-level=high && npm --prefix functions test
-          cd webApp && npm run lint && npm run audit:prod && npm run test:run && npm run test:contract && npm run test:rules && npm run build && npm run test:pwa
+          cd webApp && npm run lint && npm run audit:prod && npm run test:run && npm run test:contract && JAVA_HOME="$JAVA_HOME_25_X64" PATH="$JAVA_HOME_25_X64/bin:$PATH" npm run test:rules && npm run build && npm run test:pwa
 
       - name: Require exact-SHA main CI and Android instrumentation acceptance
         env:
@@ -204,7 +208,7 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           # Gradle User Home caching is already owned by actions/setup-java
           # (`cache: gradle`) above. Upstream docs advise against running both
@@ -338,7 +342,7 @@ jobs:
 
       - name: Create GitHub Release
         if: ${{ inputs.publish }}
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           tag_name: v${{ needs.require-ci.outputs.release_version }}
           # Release notes files are versioned WITH the v prefix (see the

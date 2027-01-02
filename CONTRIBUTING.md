@@ -17,7 +17,7 @@ catch you.
 |---|---|
 | Web | Node **24.21.0** ([`.nvmrc`](.nvmrc)), npm **10.9.8** (`packageManager`) |
 | Android | **JDK 21** and Android Studio, plus `androidApp/google-services.json` ([SETUP_GUIDE.md](SETUP_GUIDE.md)) |
-| Rules / Functions tests | Firebase CLI — the emulator is enough, **no Firebase project required** |
+| Rules / Functions tests | **JDK 25** and the Firebase CLI — the emulator is enough, **no Firebase project required** |
 
 ```bash
 cd webApp
