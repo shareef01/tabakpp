@@ -208,7 +208,7 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           # Gradle User Home caching is already owned by actions/setup-java
           # (`cache: gradle`) above. Upstream docs advise against running both
@@ -342,7 +342,7 @@ jobs:
 
       - name: Create GitHub Release
         if: ${{ inputs.publish }}
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           tag_name: v${{ needs.require-ci.outputs.release_version }}
           # Release notes files are versioned WITH the v prefix (see the
