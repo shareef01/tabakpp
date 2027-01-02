@@ -39,9 +39,7 @@
     "@firebase/firestore": {
       "@grpc/grpc-js": "^1.14.7"
     },
-    "glob": "^15.0.20",
-    "tar": "^8.2.3",
-    "uuid": "^11.1.1"
+    "glob": "^15.0.20"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -49,22 +47,22 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.14",
-    "@types/react": "^19.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.7.1",
     "axe-core": "^4.14.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "firebase-tools": "^15.38.1",
-    "globals": "^17.15.0",
-    "jsdom": "^31.0.1",
-    "postcss": "^8.5.34",
-    "puppeteer-core": "^26.0.0",
+    "firebase-tools": "^16.0.1",
+    "globals": "^17.15.1",
+    "jsdom": "^31.3.0",
+    "postcss": "^8.5.35",
+    "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.2"
   }

@@ -109,7 +109,11 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
+          # The last one is the default (Gradle). Java 25 is for the emulators of
+          # the firebase-tools version in webApp's lockfile.
+          java-version: |
+            25
+            21
           cache: gradle
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -157,7 +161,7 @@ jobs:
         run: |
           bash .github/scripts/gradle-retry.sh require-ci-suite :shared:testDebugUnitTest :composeApp:testDebugUnitTest :androidApp:testDebugUnitTest :androidApp:lintDebug :androidApp:assembleDebug :androidApp:assembleRelease --no-daemon
           npm --prefix functions audit --omit=dev --audit-level=high && npm --prefix functions test
-          cd webApp && npm run lint && npm run audit:prod && npm run test:run && npm run test:contract && npm run test:rules && npm run build && npm run test:pwa
+          cd webApp && npm run lint && npm run audit:prod && npm run test:run && npm run test:contract && JAVA_HOME="$JAVA_HOME_25_X64" PATH="$JAVA_HOME_25_X64/bin:$PATH" npm run test:rules && npm run build && npm run test:pwa
 
       - name: Require exact-SHA main CI and Android instrumentation acceptance
         env:
